@@ -71,8 +71,11 @@ export async function POST(request: Request) {
       const percentage = body.percentage == null ? null : Number(body.percentage);
       if (fixedAmountHt !== null && (!Number.isFinite(fixedAmountHt) || fixedAmountHt < 0)) return NextResponse.json({ error: "Forfait HT invalide." }, { status: 400 });
       if (percentage !== null && (!Number.isFinite(percentage) || percentage < 0)) return NextResponse.json({ error: "Pourcentage invalide." }, { status: 400 });
+      const legalSettings = await getOwnerBillingLegalSettings();
+      const configuredVatRate = legalSettings.vatRegime === "FRANCHISE_BASE" ? 0 : Number(body.vatRate ?? 20);
+      if (!Number.isFinite(configuredVatRate) || configuredVatRate < 0 || configuredVatRate > 100) return NextResponse.json({ error: "TVA invalide." }, { status: 400 });
       const rule = await prisma.recruitmentBillingRule.create({
-        data: { jobId, billingType, fixedAmountHt, percentage, vatRate: Number(body.vatRate ?? 20), currency: String(body.currency || "EUR"), paymentTerms: body.paymentTerms || null },
+        data: { jobId, billingType, fixedAmountHt, percentage, vatRate: configuredVatRate, currency: String(body.currency || "EUR"), paymentTerms: body.paymentTerms || null },
       });
       await prisma.auditLog.create({ data: { actorUserId: actor.id, actorRole: actor.role, action: "CREATE_BILLING_RULE", targetType: "RECRUITMENT_BILLING_RULE", targetId: rule.id, details: { jobId, billingType } } });
       return NextResponse.json({ rule }, { status: 201 });
