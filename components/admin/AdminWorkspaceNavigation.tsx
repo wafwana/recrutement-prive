@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useI18n } from "@/lib/i18n/context";
 import type { Permission } from "@/lib/auth/permissions";
 
-type NavItem = { href: string; labelKey: string; permission: Permission };
+type NavItem = { href: string; labelKey: string; permission: Permission | Permission[] };
 type NavGroup = { titleKey: string; links: NavItem[] };
 
 const groups: NavGroup[] = [
@@ -48,6 +48,13 @@ const groups: NavGroup[] = [
       { href: "/espace/owner/solutions-tech", labelKey: "ws_owner_tech_solutions", permission: "TECH_SOLUTIONS_MANAGE" },
     ],
   },
+  {
+    titleKey: "ws_admin_group_communication",
+    links: [
+      { href: "/espace/messages", labelKey: "ws_admin_enterprise_messaging", permission: "MESSAGING_CLIENTS_ENTERPRISE" },
+      { href: "/espace/admin/contacts-securises", labelKey: "ws_admin_secure_contacts", permission: ["SECURE_CONTACTS_AUTHORIZE", "FACTURATION"] },
+    ],
+  },
 ];
 
 function isActive(pathname: string, href: string): boolean {
@@ -62,7 +69,9 @@ export default function AdminWorkspaceNavigation({ permissions }: { permissions:
   const visibleGroups = groups
     .map((group) => ({
       ...group,
-      links: group.links.filter((item) => allowed.has(item.permission)),
+      links: group.links.filter((item) =>
+        (Array.isArray(item.permission) ? item.permission : [item.permission]).some((permission) => allowed.has(permission)),
+      ),
     }))
     .filter((group) => group.links.length > 0);
   const isDeepAdminRoute = visibleGroups.some((group) => group.links.some((item) => isActive(pathname, item.href)));

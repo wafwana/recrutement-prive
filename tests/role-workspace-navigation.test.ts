@@ -57,10 +57,10 @@ test("every hard-coded role workspace destination resolves to a page and every i
 test("ADMIN navigation exposes only routes with a matching persisted permission and verified page", () => {
   const nav = read("components/admin/AdminWorkspaceNavigation.tsx");
   const layout = read("app/espace/layout.tsx");
-  for (const permission of ["CANDIDATES_VIEW", "CV_INTAKE", "DOCUMENTS_DEPOSIT", "DOCUMENTS_VIEW", "CV_LIBRARY", "CV_MATCHING", "METIERS_DOSSIERS", "SOURCING", "OFFRES_VIVIER", "COMPANIES_MANAGE", "JOBS_MANAGE", "PARTNERS_MANAGE", "TECH_SOLUTIONS_MANAGE", "ENTERPRISE_OFFER_SOURCING"]) {
+  for (const permission of ["CANDIDATES_VIEW", "CV_INTAKE", "DOCUMENTS_DEPOSIT", "DOCUMENTS_VIEW", "CV_LIBRARY", "CV_MATCHING", "METIERS_DOSSIERS", "SOURCING", "OFFRES_VIVIER", "COMPANIES_MANAGE", "JOBS_MANAGE", "PARTNERS_MANAGE", "TECH_SOLUTIONS_MANAGE", "ENTERPRISE_OFFER_SOURCING", "MESSAGING_CLIENTS_ENTERPRISE"]) {
     assert.ok(nav.includes(`permission: "${permission}"`), `missing ADMIN navigation mapping: ${permission}`);
   }
-  assert.ok(nav.includes("allowed.has(item.permission)"));
+  assert.ok(nav.includes("allowed.has(permission)"));
   assert.ok(layout.includes("getUserPermissions(session.user.id)"));
   assert.ok(layout.includes("?? []"));
   for (const forbidden of ["/espace/owner/contacts-securises", "/espace/owner/entreprises/nouvelle", "/espace/owner/offres/nouvelle"]) {
@@ -79,6 +79,26 @@ test("ADMIN navigation exposes only routes with a matching persisted permission 
   assert.equal((read("lib/i18n/dictionaries.ts").match(/"ws_owner_tech_solutions":/g) || []).length, 7);
   assert.equal((read("lib/i18n/dictionaries.ts").match(/"ws_admin_document_deposit":/g) || []).length, 7);
   assert.equal((read("lib/i18n/dictionaries.ts").match(/"ws_admin_enterprise_offer_sourcing":/g) || []).length, 7);
+  assert.equal((read("lib/i18n/dictionaries.ts").match(/"ws_admin_group_communication":/g) || []).length, 7);
+  assert.equal((read("lib/i18n/dictionaries.ts").match(/"ws_admin_enterprise_messaging":/g) || []).length, 7);
+  assert.equal((read("lib/i18n/dictionaries.ts").match(/"ws_admin_secure_contacts":/g) || []).length, 7);
+  assert.ok(nav.includes('permission: ["SECURE_CONTACTS_AUTHORIZE", "FACTURATION"]'));
+  assert.ok(nav.includes("Array.isArray(item.permission)"));
+  const secureContactsPage = read("app/espace/admin/contacts-securises/page.tsx");
+  const secureContactsClient = read("app/espace/admin/contacts-securises/AdminSecureContactQueue.tsx");
+  assert.ok(secureContactsPage.includes('hasPermission(userId, role, "SECURE_CONTACTS_AUTHORIZE")'));
+  assert.ok(secureContactsPage.includes('hasPermission(userId, role, "FACTURATION")'));
+  assert.ok(secureContactsClient.includes('action: "authorize"'));
+  assert.ok(secureContactsClient.includes('action: "confirm_transfer"'));
+  assert.ok(!secureContactsPage.includes("candidateId"));
+  assert.ok(!secureContactsPage.includes("email"));
+  assert.ok(!secureContactsClient.includes("candidateId"));
+  assert.ok(!secureContactsClient.includes("email"));
+  assert.ok(secureContactsClient.includes('candidateAlias: string | null'));
+  assert.ok(secureContactsClient.includes('companyAlias: string | null'));
+  const messagingPage = read("app/espace/messages/page.tsx");
+  assert.ok(messagingPage.includes('hasPermission(session.user.id, role, "MESSAGING_CLIENTS_ENTERPRISE")'));
+  assert.ok(messagingPage.includes("getMessageRecipientRoles(role, canMessageClients)"));
   const offerSourcingPage = read("app/espace/owner/sourcing/offres/page.tsx");
   const offerSourcingApi = read("app/api/sourcing/global-jobs/route.ts");
   assert.ok(offerSourcingPage.includes('hasPermission(userId, role, "ENTERPRISE_OFFER_SOURCING")'));
