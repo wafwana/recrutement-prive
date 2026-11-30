@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 
 const DOCUMENT_TYPES = [
   ["CV", "CV"],
@@ -18,8 +18,9 @@ export default function AdminDocumentDepositForm() {
   const [error, setError] = useState("");
   const [confirmation, setConfirmation] = useState("");
 
-  async function submit(event: React.FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const formElement = event.currentTarget;
     if (!file) {
       setError("Sélectionnez un document avant de valider.");
       return;
@@ -40,7 +41,7 @@ export default function AdminDocumentDepositForm() {
         : "Document transmis avec succès.");
       setFile(null);
       setDocType("AUTRE");
-      event.currentTarget.reset();
+      formElement.reset();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Le dépôt du document a échoué.");
     } finally {
