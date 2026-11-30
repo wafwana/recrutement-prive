@@ -12,7 +12,11 @@ async function requireStaffPermission() {
   const userId = typeof session?.user?.id === "string" ? session.user.id : undefined;
   const role = typeof session?.user?.role === "string" ? session.user.role : undefined;
   if (!userId || !["OWNER", "ADMIN", "CONSULTANT"].includes(role ?? "")) return null;
-  if (!(await hasPermission(userId, role, "SOURCING"))) return null;
+  const [canSource, canSourceEnterpriseOffers] = await Promise.all([
+    hasPermission(userId, role, "SOURCING"),
+    hasPermission(userId, role, "ENTERPRISE_OFFER_SOURCING"),
+  ]);
+  if (!canSource && !canSourceEnterpriseOffers) return null;
   return userId;
 }
 export async function POST(request: Request) {
