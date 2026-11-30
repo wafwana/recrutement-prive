@@ -190,7 +190,17 @@ export default async function AdminPage() {
 
         {(canViewCandidates || isOwner) && (
           <section id="candidats" className="border border-white/10 p-8">
-            <p className="text-[10px] uppercase tracking-[0.25em] text-[#c7a15a]">{isOwner ? "Utilisateurs" : "Candidats"}</p>
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <p className="text-[10px] uppercase tracking-[0.25em] text-[#c7a15a]">{isOwner ? "Utilisateurs" : "Candidats"}</p>
+              {canViewCandidates && (
+                <Link
+                  href="/espace/owner/candidats"
+                  className="inline-flex items-center justify-center border border-[#c7a15a]/50 px-4 py-2 text-[10px] uppercase tracking-[0.16em] text-[#c7a15a] hover:bg-[#c7a15a] hover:text-black"
+                >
+                  Ouvrir le vivier candidats →
+                </Link>
+              )}
+            </div>
             <div className="mt-6 space-y-3">
               {users.slice(0, 12).map((user) => (
                 <div key={user.id} className="border border-white/10 p-4">

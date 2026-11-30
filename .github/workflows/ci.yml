@@ -115,6 +115,7 @@ jobs:
       - run: npm run test:sector-visuals
       - run: npm run test:owner-permissions-governance
       - run: npm run test:api-authorization-matrix
+      - run: npm run test:admin-owner-security-access
       - run: npm run test:owner-candidates-directory
       - run: npm run test:owner-workspace-navigation
       - run: npm run test:role-workspace-navigation
