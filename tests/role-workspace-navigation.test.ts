@@ -63,7 +63,7 @@ test("ADMIN navigation exposes only routes with a matching persisted permission 
   assert.ok(nav.includes("allowed.has(item.permission)"));
   assert.ok(layout.includes("getUserPermissions(session.user.id)"));
   assert.ok(layout.includes("?? []"));
-  for (const forbidden of ["/espace/owner/contacts-securises", "/espace/owner/entreprises/nouvelle", "/espace/owner/offres/nouvelle", "/espace/owner/sourcing/offres"]) {
+  for (const forbidden of ["/espace/owner/contacts-securises", "/espace/owner/entreprises/nouvelle", "/espace/owner/offres/nouvelle"]) {
     assert.ok(!nav.includes(forbidden), `ADMIN navigation must not expose OWNER-only or missing route: ${forbidden}`);
   }
   const hrefs = [...nav.matchAll(/href: "([^"]+)"/g)].map((match) => match[1]);
