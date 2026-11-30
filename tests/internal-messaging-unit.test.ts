@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { getMessageRecipientRoles } from "../lib/messaging/recipient-scope";
 
 function checkDocumentDownloadPermission(userRole: string, downloadRequested: boolean) {
   if (downloadRequested && userRole !== "OWNER" && userRole !== "CANDIDAT") {
@@ -52,4 +53,17 @@ test("Unit tests: Internal Messaging & Document Confidentiality logic", async (t
     const recipientForAdmin = resolveInternalMessagingRecipient("ADMIN", collaboratorId, ownerId);
     assert.equal(recipientForAdmin, collaboratorId);
   });
+});
+
+
+test("New-message recipient discovery is limited to the authenticated role and messaging permission", () => {
+  assert.equal(getMessageRecipientRoles("OWNER"), null, "OWNER retains the full back-office recipient view");
+  assert.deepEqual(getMessageRecipientRoles("ADMIN", true), ["ENTREPRISE"]);
+  assert.deepEqual(getMessageRecipientRoles("CONSULTANT", true), ["ENTREPRISE"]);
+  assert.deepEqual(getMessageRecipientRoles("ADMIN", false), []);
+  assert.deepEqual(getMessageRecipientRoles("CONSULTANT", false), []);
+  assert.deepEqual(getMessageRecipientRoles("CANDIDAT"), ["OWNER", "ADMIN", "CONSULTANT"]);
+  assert.deepEqual(getMessageRecipientRoles("ENTREPRISE"), ["OWNER"]);
+  assert.deepEqual(getMessageRecipientRoles("SPONSOR"), ["OWNER"]);
+  assert.deepEqual(getMessageRecipientRoles("UNKNOWN"), []);
 });
