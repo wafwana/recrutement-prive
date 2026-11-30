@@ -30,6 +30,7 @@ export default async function OwnerCommercialCrmPage() {
   const userId = session?.user?.id;
   const role = session?.user?.role;
   if (!userId || !role) redirect("/connexion");
+  const homeHref = role === "OWNER" ? "/espace/owner" : role === "ADMIN" ? "/espace/admin" : "/espace/consultant";
   if (!(await hasPermission(userId, role, "CRM"))) {
     redirect(role === "ADMIN" ? "/espace/admin" : role === "CONSULTANT" ? "/espace/consultant" : "/espace");
   }
@@ -108,6 +109,8 @@ export default async function OwnerCommercialCrmPage() {
   const invoicedTotal = invoices.reduce((sum, item) => sum + item.amountTtc, 0);
   const collectedTotal = invoices.reduce((sum, item) => sum + item.payments.reduce((paid, payment) => paid + payment.amount, 0), 0);
 
+  const canAdminSecureContacts = role === "ADMIN" && (canBilling || await hasPermission(userId, role, "SECURE_CONTACTS_AUTHORIZE"));
+
   const metrics = [
     { label: "Entreprises suivies", value: canCompanies ? companies.length : "—", hint: "Répertoire existant" },
     { label: "Offres qualifiées", value: canSourcing ? qualifiedOffers : "—", hint: "Signaux de recrutement" },
@@ -131,14 +134,14 @@ export default async function OwnerCommercialCrmPage() {
                 Les données proviennent des modules Pôle 1 déjà en place : aucune ressaisie ni nouveau modèle CRM parallèle.
               </p>
             </div>
-            <Link href="/espace/owner" className="w-fit border border-white/15 px-4 py-3 text-[10px] uppercase tracking-[0.16em] text-white/65">Retour au cockpit OWNER</Link>
+            <Link href={homeHref} className="w-fit border border-white/15 px-4 py-3 text-[10px] uppercase tracking-[0.16em] text-white/65">Retour à mon espace</Link>
           </div>
           <nav className="mt-5 flex flex-wrap gap-2">
-            {canCompanies && <Link href="/espace/owner/entreprises/nouvelle" className="border border-[#c7a15a]/60 px-3 py-2 text-[10px] uppercase tracking-[0.14em] text-[#c7a15a]">Ajouter une entreprise</Link>}
+            {role === "OWNER" && canCompanies && <Link href="/espace/owner/entreprises/nouvelle" className="border border-[#c7a15a]/60 px-3 py-2 text-[10px] uppercase tracking-[0.14em] text-[#c7a15a]">Ajouter une entreprise</Link>}
             {canSourcing && <Link href="/espace/owner/sourcing" className="border border-[#F97316]/60 px-3 py-2 text-[10px] uppercase tracking-[0.14em] text-[#F97316]">Sourcing entreprises</Link>}
-            {canOutreach && <Link href="/espace/owner/contacts-securises" className="border border-white/15 px-3 py-2 text-[10px] uppercase tracking-[0.14em] text-white/65">Contacts & réponses</Link>}
-            {canPresentations && <Link href="/espace/owner/contacts-securises" className="border border-white/15 px-3 py-2 text-[10px] uppercase tracking-[0.14em] text-white/65">Présentations & rendez-vous</Link>}
-            {canBilling && <Link href="/espace/owner/facturation" className="border border-white/15 px-3 py-2 text-[10px] uppercase tracking-[0.14em] text-white/65">Facturation</Link>}
+            {role === "OWNER" && canOutreach && <Link href="/espace/owner/contacts-securises" className="border border-white/15 px-3 py-2 text-[10px] uppercase tracking-[0.14em] text-white/65">Contacts & réponses</Link>}
+            {role === "OWNER" && canPresentations && <Link href="/espace/owner/contacts-securises" className="border border-white/15 px-3 py-2 text-[10px] uppercase tracking-[0.14em] text-white/65">Présentations & rendez-vous</Link>}{canAdminSecureContacts && <Link href="/espace/admin/contacts-securises" className="border border-white/15 px-3 py-2 text-[10px] uppercase tracking-[0.14em] text-white/65">Autorisations ADMIN</Link>}
+            {role === "OWNER" && canBilling && <Link href="/espace/owner/facturation" className="border border-white/15 px-3 py-2 text-[10px] uppercase tracking-[0.14em] text-white/65">Facturation</Link>}
           </nav>
         </header>
 
