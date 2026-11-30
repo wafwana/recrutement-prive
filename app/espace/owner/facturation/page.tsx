@@ -50,7 +50,7 @@ export default function OwnerFacturationPage() {
         return response.json();
       })
       .then(data => {
-        if (data.profile) setProfile({ ...defaultProfile, ...data.profile });
+        if (data.profile) setProfile({ ...defaultProfile, ...Object.fromEntries(Object.entries(data.profile).map(([key, value]) => [key, value ?? defaultProfile[key as keyof Profile]])) });
         if (data.legal) setLegal({ ...defaultLegal, ...data.legal });
         if (data.monitoring) setMonitoring(data.monitoring);
       })
