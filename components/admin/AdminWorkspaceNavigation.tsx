@@ -36,6 +36,11 @@ const groups: NavGroup[] = [
     titleKey: "ws_owner_group_partners_finance",
     links: [
       { href: "/espace/admin/partenaires", labelKey: "ws_owner_partners_sources", permission: "PARTNERS_MANAGE" },
+    ],
+  },
+  {
+    titleKey: "ws_owner_group_technology",
+    links: [
       { href: "/espace/owner/solutions-tech", labelKey: "ws_owner_tech_solutions", permission: "TECH_SOLUTIONS_MANAGE" },
     ],
   },
