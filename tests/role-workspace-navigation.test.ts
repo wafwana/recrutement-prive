@@ -60,7 +60,7 @@ test("ADMIN navigation exposes only routes with a matching persisted permission 
   for (const permission of ["CANDIDATES_VIEW", "CV_INTAKE", "DOCUMENTS_DEPOSIT", "DOCUMENTS_VIEW", "CV_LIBRARY", "CV_MATCHING", "METIERS_DOSSIERS", "SOURCING", "OFFRES_VIVIER", "COMPANIES_MANAGE", "JOBS_MANAGE", "PARTNERS_MANAGE", "TECH_SOLUTIONS_MANAGE", "ENTERPRISE_OFFER_SOURCING", "MESSAGING_CLIENTS_ENTERPRISE"]) {
     assert.ok(nav.includes(`permission: "${permission}"`), `missing ADMIN navigation mapping: ${permission}`);
   }
-  assert.ok(nav.includes("allowed.has(item.permission)"));
+  assert.ok(nav.includes("allowed.has(permission)"));
   assert.ok(layout.includes("getUserPermissions(session.user.id)"));
   assert.ok(layout.includes("?? []"));
   for (const forbidden of ["/espace/owner/contacts-securises", "/espace/owner/entreprises/nouvelle", "/espace/owner/offres/nouvelle"]) {
