@@ -78,7 +78,8 @@ export async function GET() {
 
 export async function PUT(request: Request) {
   const session = await owner();
-  if (!session) return NextResponse.json({ error: "Accès réservé à l'OWNER." }, { status: 403 });
+  if (!session?.user?.id) return NextResponse.json({ error: "Accès réservé à l'OWNER." }, { status: 403 });
+  const actorUserId = session.user.id;
   let body: unknown;
   try { body = await request.json(); } catch { return NextResponse.json({ error: "JSON invalide." }, { status: 400 }); }
   const input = z.object({ profile: profileSchema, legal: legalSchema }).safeParse(body);
@@ -96,7 +97,7 @@ export async function PUT(request: Request) {
     }),
     prisma.auditLog.create({
       data: {
-        actorUserId: session.user.id,
+        actorUserId,
         actorRole: "OWNER",
         action: "UPDATE_OWNER_BILLING_PROFILE",
         targetType: "OWNER_BILLING_PROFILE",
