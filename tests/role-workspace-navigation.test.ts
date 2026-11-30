@@ -81,6 +81,9 @@ test("ADMIN navigation exposes only routes with a matching persisted permission 
   const depositPage = read("app/espace/admin/documents/depot/page.tsx");
   assert.ok(depositPage.includes('hasPermission(userId, role, "DOCUMENTS_DEPOSIT")'));
   assert.ok(!depositPage.includes("DOCUMENTS_VIEW"));
+  assert.ok(depositPage.includes('allowSensitiveDocuments={role === "OWNER"}'));
+  const depositForm = read("app/espace/admin/documents/depot/AdminDocumentDepositForm.tsx");
+  assert.ok(depositForm.includes('allowSensitiveDocuments || value !== "CONTRAT"'));
   assert.equal((read("lib/i18n/dictionaries.ts").match(/"ws_owner_group_technology":/g) || []).length, 7);
 });
 
