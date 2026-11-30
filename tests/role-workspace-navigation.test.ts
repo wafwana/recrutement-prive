@@ -57,7 +57,7 @@ test("every hard-coded role workspace destination resolves to a page and every i
 test("ADMIN navigation exposes only routes with a matching persisted permission and verified page", () => {
   const nav = read("components/admin/AdminWorkspaceNavigation.tsx");
   const layout = read("app/espace/layout.tsx");
-  for (const permission of ["CANDIDATES_VIEW", "CV_INTAKE", "CV_LIBRARY", "CV_MATCHING", "METIERS_DOSSIERS", "SOURCING", "OFFRES_VIVIER", "COMPANIES_MANAGE", "JOBS_MANAGE", "PARTNERS_MANAGE", "TECH_SOLUTIONS_MANAGE"]) {
+  for (const permission of ["CANDIDATES_VIEW", "CV_INTAKE", "DOCUMENTS_DEPOSIT", "CV_LIBRARY", "CV_MATCHING", "METIERS_DOSSIERS", "SOURCING", "OFFRES_VIVIER", "COMPANIES_MANAGE", "JOBS_MANAGE", "PARTNERS_MANAGE", "TECH_SOLUTIONS_MANAGE"]) {
     assert.ok(nav.includes(`permission: "${permission}"`), `missing ADMIN navigation mapping: ${permission}`);
   }
   assert.ok(nav.includes("allowed.has(item.permission)"));
@@ -77,6 +77,10 @@ test("ADMIN navigation exposes only routes with a matching persisted permission 
     }
   }
   assert.equal((read("lib/i18n/dictionaries.ts").match(/"ws_owner_tech_solutions":/g) || []).length, 7);
+  assert.equal((read("lib/i18n/dictionaries.ts").match(/"ws_admin_document_deposit":/g) || []).length, 7);
+  const depositPage = read("app/espace/admin/documents/depot/page.tsx");
+  assert.ok(depositPage.includes('hasPermission(userId, role, "DOCUMENTS_DEPOSIT")'));
+  assert.ok(!depositPage.includes("DOCUMENTS_VIEW"));
   assert.equal((read("lib/i18n/dictionaries.ts").match(/"ws_owner_group_technology":/g) || []).length, 7);
 });
 
