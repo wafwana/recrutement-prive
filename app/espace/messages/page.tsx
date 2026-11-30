@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
+import type { Role } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { hasPermission } from "@/lib/auth/permissions";
 import { getMessageRecipientRoles } from "@/lib/messaging/recipient-scope";
@@ -24,7 +25,7 @@ export default async function MessagesPage() {
     where: {
       id: { not: session.user.id },
       status: "ACTIVE",
-      ...(allowedRecipientRoles === null ? {} : { role: { in: allowedRecipientRoles as never[] } }),
+      ...(allowedRecipientRoles === null ? {} : { role: { in: allowedRecipientRoles as Role[] } }),
     },
     orderBy: [{ name: "asc" }, { email: "asc" }],
     take: 100,
