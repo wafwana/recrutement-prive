@@ -111,7 +111,7 @@ async function main() {
       let received = Buffer.alloc(0);
       socket.on("data", (chunk) => {
         received = Buffer.concat([received, chunk]);
-        if (received.length >= 4 && received.subarray(-4).equals(Buffer.alloc(4))) socket.end("stream: OK\\0");
+        if (received.length >= 4 && received.subarray(-4).equals(Buffer.alloc(4))) socket.end("stream: OK\0");
       });
     });
     clamavServer = scannerServer;
