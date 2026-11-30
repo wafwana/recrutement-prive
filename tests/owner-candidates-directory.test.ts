@@ -28,6 +28,10 @@ test("Candidate document uploads require view, manage and deposit permissions an
   }
   assert.match(route, /actorRole === "OWNER" \? "OWNER_CANDIDATE_DOCUMENT_UPLOAD" : "ADMIN_CANDIDATE_DOCUMENT_UPLOAD"/);
   assert.match(route, /provenance: actorRole === "OWNER" \? "OWNER_MANUAL_UPLOAD" : "ADMIN_MANUAL_UPLOAD"/);
+  assert.match(route, /scan\.status === "infected"[\s\S]*?status: 422/);
+  assert.match(route, /scan\.status === "unavailable"[\s\S]*?status: 503/);
+  assert.match(route, /"Retry-After": "60"/);
+  assert.doesNotMatch(route, /antivirus unavailable; upload continues/);
 });
 
 test("Owner cockpit count matches active CANDIDAT accounts and links the dedicated directory", () => {
