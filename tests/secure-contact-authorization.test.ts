@@ -32,3 +32,23 @@ test("owner cockpit exposes operational Executive Search tabs and the authorizat
   assert.match(tabs, /id: "outreach"/);
   assert.match(tabs, /AuthorizationQueue/);
 });
+
+
+test("delegated secure-contact actions return only a minimized meeting summary to ADMIN", () => {
+  const route = fs.readFileSync(path.join(root, "app/api/contacts/secure/route.ts"), "utf8");
+  const marker = 'const meetingResponse = session.user.role === "OWNER" ? updated : {';
+  const blocks = route.split(marker).slice(1);
+  assert.equal(blocks.length, 2, "both delegated actions must sanitize their response");
+  for (const remainder of blocks) {
+    const block = remainder.split("};", 1)[0];
+    assert.ok(block.includes("id: updated.id"));
+    assert.ok(block.includes("status: updated.status"));
+    assert.ok(block.includes("paymentStatus: updated.paymentStatus"));
+    assert.ok(!block.includes("candidateId"));
+    assert.ok(!block.includes("companyId"));
+    assert.ok(!block.includes("presentationId"));
+    assert.ok(!block.includes("securityDetails"));
+    assert.ok(!block.includes("recordingRef"));
+  }
+  assert.equal(route.split("return NextResponse.json({ meeting: meetingResponse });").length - 1, 2);
+});
