@@ -14,6 +14,7 @@ const groups: NavGroup[] = [
     links: [
       { href: "/espace/owner/candidats", labelKey: "ws_owner_candidates", permission: "CANDIDATES_VIEW" },
       { href: "/espace/owner/cv-intake", labelKey: "ws_owner_cv_intake", permission: "CV_INTAKE" },
+      { href: "/espace/admin/documents/depot", labelKey: "ws_admin_document_deposit", permission: "DOCUMENTS_DEPOSIT" },
       { href: "/espace/documents/cv-library", labelKey: "ws_owner_cv_library", permission: "CV_LIBRARY" },
       { href: "/espace/owner/cv-matching", labelKey: "ws_owner_matching", permission: "CV_MATCHING" },
     ],
