@@ -77,6 +77,7 @@ test("ADMIN navigation exposes only routes with a matching persisted permission 
     }
   }
   assert.equal((read("lib/i18n/dictionaries.ts").match(/"ws_owner_tech_solutions":/g) || []).length, 7);
+  assert.equal((read("lib/i18n/dictionaries.ts").match(/"ws_owner_group_technology":/g) || []).length, 7);
 });
 
 test("enterprise navigation preserves the selected company when jumping between dashboard sections", () => {
