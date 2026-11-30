@@ -2,8 +2,9 @@ import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { DEFAULT_OWNER_BILLING_LEGAL, OWNER_BILLING_LEGAL_KEY, type OwnerBillingLegalSettings } from "@/lib/owner/billing-legal-settings";
 
-const schema = z.object({
+const profileSchema = z.object({
   legalName: z.string().max(200).optional(),
   accountHolder: z.string().max(200).optional(),
   address: z.string().max(300).optional(),
@@ -18,6 +19,21 @@ const schema = z.object({
   currency: z.string().length(3).default("EUR"),
 });
 
+const legalSchema = z.object({
+  legalName: z.string().min(1).max(200),
+  legalForm: z.enum(["ENTREPRENEUR_INDIVIDUEL", "EURL", "SASU", "SARL", "SAS", "AUTRE"]),
+  commercialName: z.string().max(200),
+  siren: z.string().regex(/^\\d{9}$/),
+  siret: z.string().regex(/^\\d{14}$/),
+  apeCode: z.string().max(10),
+  vatRegime: z.enum(["FRANCHISE_BASE", "VAT_REGISTERED"]),
+  vatMention: z.string().max(240),
+  vatServiceThreshold: z.number().positive().max(1000000),
+  vatServiceMajorThreshold: z.number().positive().max(1000000),
+  companyTransitionReviewRevenue: z.number().positive().max(10000000).nullable(),
+  companyTransitionReviewProfit: z.number().positive().max(10000000).nullable(),
+});
+
 async function owner() {
   const session = await auth();
   if (!session?.user?.id || session.user.role !== "OWNER") return null;
@@ -26,19 +42,42 @@ async function owner() {
 
 export async function GET() {
   if (!(await owner())) return NextResponse.json({ error: "Accès réservé à l'OWNER." }, { status: 403 });
-  const profile = await prisma.ownerBillingProfile.findFirst();
-  return NextResponse.json({ profile });
+  const [profile, setting] = await Promise.all([
+    prisma.ownerBillingProfile.findFirst(),
+    prisma.systemSetting.findUnique({ where: { key: OWNER_BILLING_LEGAL_KEY } }),
+  ]);
+  const legal = { ...DEFAULT_OWNER_BILLING_LEGAL, ...(setting?.value as Partial<OwnerBillingLegalSettings> | undefined) };
+  return NextResponse.json({ profile, legal });
 }
 
 export async function PUT(request: Request) {
-  if (!(await owner())) return NextResponse.json({ error: "Accès réservé à l'OWNER." }, { status: 403 });
+  const session = await owner();
+  if (!session) return NextResponse.json({ error: "Accès réservé à l'OWNER." }, { status: 403 });
   let body: unknown;
   try { body = await request.json(); } catch { return NextResponse.json({ error: "JSON invalide." }, { status: 400 }); }
-  const parsed = schema.safeParse(body);
-  if (!parsed.success) return NextResponse.json({ error: "Données de facturation invalides." }, { status: 400 });
+  const input = z.object({ profile: profileSchema, legal: legalSchema }).safeParse(body);
+  if (!input.success) return NextResponse.json({ error: "Données de facturation ou informations légales invalides." }, { status: 400 });
+
   const existing = await prisma.ownerBillingProfile.findFirst();
-  const profile = existing
-    ? await prisma.ownerBillingProfile.update({ where: { id: existing.id }, data: parsed.data })
-    : await prisma.ownerBillingProfile.create({ data: parsed.data });
-  return NextResponse.json({ profile });
+  const [profile] = await prisma.$transaction([
+    existing
+      ? prisma.ownerBillingProfile.update({ where: { id: existing.id }, data: input.data.profile })
+      : prisma.ownerBillingProfile.create({ data: input.data.profile }),
+    prisma.systemSetting.upsert({
+      where: { key: OWNER_BILLING_LEGAL_KEY },
+      create: { key: OWNER_BILLING_LEGAL_KEY, value: input.data.legal },
+      update: { value: input.data.legal },
+    }),
+    prisma.auditLog.create({
+      data: {
+        actorUserId: session.user.id,
+        actorRole: "OWNER",
+        action: "UPDATE_OWNER_BILLING_PROFILE",
+        targetType: "OWNER_BILLING_PROFILE",
+        targetId: existing?.id ?? "OWNER",
+        details: { legalForm: input.data.legal.legalForm, vatRegime: input.data.legal.vatRegime, bankDetailsUpdated: true },
+      },
+    }),
+  ]);
+  return NextResponse.json({ profile, legal: input.data.legal });
 }
