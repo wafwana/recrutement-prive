@@ -37,14 +37,14 @@ async function withClamAvResponse(response: string, run: () => Promise<void>) {
 }
 
 test("ClamAV INSTREAM parser accepts NUL-terminated clean responses", async () => {
-  await withClamAvResponse("stream: OK\\0", async () => {
+  await withClamAvResponse("stream: OK\0", async () => {
     const result = await scanBufferWithClamAV(Buffer.from("%PDF-1.7 synthetic clean document"));
     assert.deepEqual(result, { status: "clean" });
   });
 });
 
 test("ClamAV INSTREAM parser recognizes infected responses with NUL terminators", async () => {
-  await withClamAvResponse("stream: Eicar-Test-Signature FOUND\\0", async () => {
+  await withClamAvResponse("stream: Eicar-Test-Signature FOUND\0", async () => {
     const result = await scanBufferWithClamAV(Buffer.from("synthetic infected payload"));
     assert.equal(result.status, "infected");
     if (result.status === "infected") assert.match(result.reason, /FOUND/i);
