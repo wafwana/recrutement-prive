@@ -25,7 +25,7 @@ export default async function AdminDocumentDepositPage() {
         </div>
         <Link href="/espace/admin" className="border border-white/10 px-4 py-3 text-[10px] uppercase tracking-[0.18em] text-white/55">Retour ADMIN</Link>
       </div>
-      <AdminDocumentDepositForm />
+      <AdminDocumentDepositForm allowSensitiveDocuments={role === "OWNER"} />
     </main>
   );
 }
