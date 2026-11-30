@@ -81,6 +81,17 @@ test("ADMIN navigation exposes only routes with a matching persisted permission 
   assert.equal((read("lib/i18n/dictionaries.ts").match(/"ws_admin_enterprise_offer_sourcing":/g) || []).length, 7);
   assert.equal((read("lib/i18n/dictionaries.ts").match(/"ws_admin_group_communication":/g) || []).length, 7);
   assert.equal((read("lib/i18n/dictionaries.ts").match(/"ws_admin_enterprise_messaging":/g) || []).length, 7);
+  assert.equal((read("lib/i18n/dictionaries.ts").match(/"ws_admin_secure_contacts":/g) || []).length, 7);
+  assert.ok(nav.includes('permission: ["SECURE_CONTACTS_AUTHORIZE", "FACTURATION"]'));
+  assert.ok(nav.includes("Array.isArray(item.permission)"));
+  const secureContactsPage = read("app/espace/admin/contacts-securises/page.tsx");
+  const secureContactsClient = read("app/espace/admin/contacts-securises/AdminSecureContactQueue.tsx");
+  assert.ok(secureContactsPage.includes('hasPermission(userId, role, "SECURE_CONTACTS_AUTHORIZE")'));
+  assert.ok(secureContactsPage.includes('hasPermission(userId, role, "FACTURATION")'));
+  assert.ok(secureContactsClient.includes('action: "authorize"'));
+  assert.ok(secureContactsClient.includes('action: "confirm_transfer"'));
+  assert.ok(!secureContactsPage.includes("candidateId"));
+  assert.ok(!secureContactsPage.includes("email"));
   const messagingPage = read("app/espace/messages/page.tsx");
   assert.ok(messagingPage.includes('hasPermission(session.user.id, role, "MESSAGING_CLIENTS_ENTERPRISE")'));
   assert.ok(messagingPage.includes("getMessageRecipientRoles(role, canMessageClients)"));
