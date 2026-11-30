@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { auth, getActiveSessionContext } from "@/auth";
 import { ingestGlobalJobs } from "@/lib/sourcing/ingest";
-import { configuredSources } from "@/lib/sourcing/global";
+import { getConfiguredSourcesAsync } from "@/lib/sourcing/global";
 import { hasPermission } from "@/lib/auth/permissions";
 import { readBatchOffset, writeBatchOffset } from "@/lib/sourcing/batch-state";
 import { selectNextSource } from "@/lib/sourcing/source-rotation";

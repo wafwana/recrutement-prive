@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { recordTechnicalIncident } from "@/lib/monitoring/incident-history";
-import { configuredSources, fetchGlobalJobs } from "@/lib/sourcing/global";
+import { fetchGlobalJobs, getConfiguredSourcesAsync } from "@/lib/sourcing/global";
 import { analyzeExternalOffer } from "@/lib/sourcing/offer-analyzer";
 import { matchCandidateToJob } from "@/lib/matching/candidate-job";
 import { extractOfferContactEmail, generateExternalOfferOutreach, sendExternalOfferOutreach } from "@/lib/sourcing/outreach";
@@ -40,7 +40,7 @@ export async function GET(request: Request) {
     }))
     .filter((item) => item.companyId && item.countries.length);
 
-  const sources = configuredSources("RP_GLOBAL_JOB_SOURCES");
+  const sources = await getConfiguredSourcesAsync("RP_GLOBAL_JOB_SOURCES");
   if (!sources.length) return NextResponse.json({ ok: true, companies: companies.length, sources: 0, offers: 0, matches: 0 });
 
   const taxonomy = await prisma.jobCategory.findMany({

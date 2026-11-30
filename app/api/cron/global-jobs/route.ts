@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { configuredSources } from "@/lib/sourcing/global";
+import { getConfiguredSourcesAsync } from "@/lib/sourcing/global";
 import { ingestGlobalJobs, refreshProactiveCandidatePool } from "@/lib/sourcing/ingest";
 import { readBatchOffset, writeBatchOffset } from "@/lib/sourcing/batch-state";
 import { selectNextSource } from "@/lib/sourcing/source-rotation";
@@ -14,7 +14,7 @@ export async function GET(request: Request) {
   const owner = await prisma.user.findFirst({ where: { role: "OWNER", status: "ACTIVE" }, select: { id: true } });
   if (!owner) return NextResponse.json({ error: "OWNER actif introuvable." }, { status: 503 });
 
-  const sources = configuredSources("RP_GLOBAL_JOB_SOURCES");
+  const sources = await getConfiguredSourcesAsync("RP_GLOBAL_JOB_SOURCES");
   const results = [];
   const sourceRotationKey = "sourcing:global-jobs-source-rotation";
   const sourceOffset = await readBatchOffset(sourceRotationKey, sources.length);

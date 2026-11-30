@@ -3,7 +3,7 @@ import type { Prisma } from "@prisma/client";
 import { auth, getActiveSessionContext } from "@/auth";
 import { hasPermission } from "@/lib/auth/permissions";
 import { prisma } from "@/lib/prisma";
-import { configuredSources } from "@/lib/sourcing/global";
+import { getConfiguredSourcesAsync } from "@/lib/sourcing/global";
 import { ingestGlobalJobs } from "@/lib/sourcing/ingest";
 
 type Criterion = { sectorCode: string; professionCode: string; professionName: string; profileTitle?: string };
@@ -34,7 +34,7 @@ export async function POST(request: Request) {
     typeof item.professionName !== "string" || (item.profileTitle !== undefined && typeof item.profileTitle !== "string")
   )) return NextResponse.json({ error: "Sélection de métiers invalide (1 à 40 critères)." }, { status: 400 });
 
-  const sources = configuredSources("RP_GLOBAL_JOB_SOURCES").slice(0, 4);
+  const sources = (await getConfiguredSourcesAsync("RP_GLOBAL_JOB_SOURCES")).slice(0, 4);
   if (!sources.length) return NextResponse.json({ error: "Aucune source d'offres HTTPS configurée." }, { status: 400 });
 
   const terms = Array.from(new Set(criteria.flatMap((item) => [item.profileTitle, item.professionName]).filter((term): term is string => Boolean(term?.trim())))).slice(0, 40);
