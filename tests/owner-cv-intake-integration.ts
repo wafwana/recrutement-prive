@@ -164,6 +164,13 @@ async function main() {
     assert.equal(session?.user?.id, owner.id, "Real Auth.js session cookie must resolve the test Owner");
     assert.equal(session?.user?.role, "OWNER", "Auth.js must preserve the OWNER role in the signed session");
 
+    const crmPageResponse = await fetch(`${BASE_URL}/espace/owner/crm`, {
+      headers: { Cookie: cookieHeader(jar) },
+    });
+    assert.equal(crmPageResponse.status, 200, `OWNER CRM cockpit must render against the CI PostgreSQL database: ${(await crmPageResponse.clone().text()).slice(0, 500)}`);
+    const crmPageHtml = await crmPageResponse.text();
+    assert.match(crmPageHtml, /CRM commercial/, "CRM cockpit must render its Pôle 1 title");
+
     const adminCsrfResponse = await fetch(`${BASE_URL}/api/auth/csrf`);
     setCookiesFromResponse(adminCsrfResponse, adminJar);
     const adminCsrf = await adminCsrfResponse.json() as { csrfToken?: string };
