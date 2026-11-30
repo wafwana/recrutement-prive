@@ -26,6 +26,7 @@ const groups: NavGroup[] = [
       { href: "/espace/owner/metiers", labelKey: "ws_owner_jobs_taxonomy", permission: "METIERS_DOSSIERS" },
       { href: "/espace/owner/sourcing", labelKey: "ws_owner_sourcing", permission: "SOURCING" },
       { href: "/espace/owner/offres-vivier", labelKey: "ws_owner_offer_pool", permission: "OFFRES_VIVIER" },
+      { href: "/espace/owner/sourcing/offres", labelKey: "ws_admin_enterprise_offer_sourcing", permission: "ENTERPRISE_OFFER_SOURCING" },
     ],
   },
   {
