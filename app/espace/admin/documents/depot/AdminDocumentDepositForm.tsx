@@ -11,7 +11,7 @@ const DOCUMENT_TYPES = [
   ["AUTRE", "Autre document"],
 ] as const;
 
-export default function AdminDocumentDepositForm() {
+export default function AdminDocumentDepositForm({ allowSensitiveDocuments }: { allowSensitiveDocuments: boolean }) {
   const [file, setFile] = useState<File | null>(null);
   const [docType, setDocType] = useState("AUTRE");
   const [sending, setSending] = useState(false);
@@ -71,7 +71,7 @@ export default function AdminDocumentDepositForm() {
           onChange={(event) => setDocType(event.target.value)}
           className="w-full border border-white/10 bg-[#0b0b0b] px-4 py-3 text-sm text-white"
         >
-          {DOCUMENT_TYPES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          {DOCUMENT_TYPES.filter(([value]) => allowSensitiveDocuments || value !== "CONTRAT").map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </select>
       </div>
       <div className="flex flex-wrap gap-3">
