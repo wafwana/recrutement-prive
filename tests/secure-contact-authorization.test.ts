@@ -1,7 +1,5 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -37,14 +35,20 @@ test("owner cockpit exposes operational Executive Search tabs and the authorizat
 
 
 test("delegated secure-contact actions return only a minimized meeting summary to ADMIN", () => {
-  const route = readFileSync(resolve(process.cwd(), "app/api/contacts/secure/route.ts"), "utf8");
-  const blocks = route.match(/const meetingResponse = session\\.user\\.role === "OWNER" \\? updated : \\{[\\s\\S]*?\\n    \\};/g) || [];
+  const route = fs.readFileSync(path.join(root, "app/api/contacts/secure/route.ts"), "utf8");
+  const marker = 'const meetingResponse = session.user.role === "OWNER" ? updated : {';
+  const blocks = route.split(marker).slice(1);
   assert.equal(blocks.length, 2, "both delegated actions must sanitize their response");
-  for (const block of blocks) {
-    assert.match(block, /id: updated\\.id/);
-    assert.match(block, /status: updated\\.status/);
-    assert.match(block, /paymentStatus: updated\\.paymentStatus/);
-    assert.doesNotMatch(block, /candidateId|companyId|presentationId|securityDetails|recordingRef/);
+  for (const remainder of blocks) {
+    const block = remainder.split("};", 1)[0];
+    assert.ok(block.includes("id: updated.id"));
+    assert.ok(block.includes("status: updated.status"));
+    assert.ok(block.includes("paymentStatus: updated.paymentStatus"));
+    assert.ok(!block.includes("candidateId"));
+    assert.ok(!block.includes("companyId"));
+    assert.ok(!block.includes("presentationId"));
+    assert.ok(!block.includes("securityDetails"));
+    assert.ok(!block.includes("recordingRef"));
   }
-  assert.equal((route.match(/return NextResponse\\.json\\(\\{ meeting: meetingResponse \\}\\)/g) || []).length, 2);
+  assert.equal(route.split("return NextResponse.json({ meeting: meetingResponse });").length - 1, 2);
 });
