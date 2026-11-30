@@ -6,7 +6,7 @@ type Recipient = { id: string; name: string | null; email: string; role: string 
 type Message = { id: string; body: string; createdAt: string; sender: { id: string; name: string | null; email: string } };
 type Conversation = { id: string; subject: string; participants: { user: Recipient }[]; messages: Message[] };
 
-export default function MessageCenter({ currentUserId, recipients }: { currentUserId: string; recipients: Recipient[] }) {
+export default function MessageCenter({ currentUserId, currentUserRole, recipients }: { currentUserId: string; currentUserRole: string; recipients: Recipient[] }) {
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [selectedId, setSelectedId] = useState<string>();
   const [messages, setMessages] = useState<Message[]>([]);
@@ -19,8 +19,7 @@ export default function MessageCenter({ currentUserId, recipients }: { currentUs
   const [collaboratorUserId, setCollaboratorUserId] = useState("");
   const [transferScope, setTransferScope] = useState("");
 
-  const currentUser = useMemo(() => recipients.find((r) => r.id === currentUserId), [recipients, currentUserId]);
-  const isOwner = currentUser?.role === "OWNER";
+  const isOwner = currentUserRole === "OWNER";
   const staffCollaborators = useMemo(() => recipients.filter((r) => (r.role === "ADMIN" || r.role === "CONSULTANT") && r.id !== currentUserId), [recipients, currentUserId]);
 
   const loadConversations = async () => {
