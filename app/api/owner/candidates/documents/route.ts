@@ -44,7 +44,11 @@ export async function POST(request: Request) {
     const scan = await scanBufferWithClamAV(buffer);
     if (scan.status === "infected") return NextResponse.json({ error: "Le fichier a été bloqué par l’antivirus." }, { status: 422 });
     if (scan.status === "unavailable") {
-      console.warn("[owner-candidate-document] antivirus unavailable; upload continues after signature validation", scan.reason);
+      console.error("[owner-candidate-document] antivirus unavailable; upload blocked", scan.reason);
+      return NextResponse.json(
+        { error: "Le contrôle antivirus est temporairement indisponible. Le document n’a pas été enregistré. Réessayez ultérieurement." },
+        { status: 503, headers: { "Retry-After": "60" } },
+      );
     }
 
     const docType = DOC_TYPES.has(requestedType) ? requestedType : "AUTRE";
