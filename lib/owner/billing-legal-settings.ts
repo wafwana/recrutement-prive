@@ -31,7 +31,9 @@ export const DEFAULT_OWNER_BILLING_LEGAL: OwnerBillingLegalSettings = {
   vatServiceThreshold: 37500,
   vatServiceMajorThreshold: 41250,
   companyTransitionReviewRevenue: null,
-  companyTransitionReviewProfit: null,\n  annualRevenueOutsidePlatform: 0,\n  annualNetProfitEstimate: 0,
+  companyTransitionReviewProfit: null,
+  annualRevenueOutsidePlatform: 0,
+  annualNetProfitEstimate: 0,
 };
 
 export async function getOwnerBillingLegalSettings(): Promise<OwnerBillingLegalSettings> {
