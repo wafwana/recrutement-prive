@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { auth, getActiveSessionContext } from "@/auth";
 import { prisma } from "@/lib/prisma";
-import { hasPermission } from "@/lib/auth/permissions";\nimport { getOwnerBillingLegalSettings } from "@/lib/owner/billing-legal-settings";
+import { hasPermission } from "@/lib/auth/permissions";
+import { getOwnerBillingLegalSettings } from "@/lib/owner/billing-legal-settings";
 
 async function requireBillingAccess() {
   const activeSession = getActiveSessionContext();
@@ -109,7 +110,8 @@ export async function POST(request: Request) {
     const jobId = body.jobId ? String(body.jobId) : null;
     const presentationId = body.presentationId ? String(body.presentationId) : null;
     const amountHt = Number(body.amountHt);
-    const legalSettings = await getOwnerBillingLegalSettings();\n    const vatRate = legalSettings.vatRegime === "FRANCHISE_BASE" ? 0 : Number(body.vatRate ?? 20);
+    const legalSettings = await getOwnerBillingLegalSettings();
+    const vatRate = legalSettings.vatRegime === "FRANCHISE_BASE" ? 0 : Number(body.vatRate ?? 20);
     if (!companyId || !Number.isFinite(amountHt) || amountHt <= 0) return NextResponse.json({ error: "Entreprise et montant HT obligatoires." }, { status: 400 });
     if (!Number.isFinite(vatRate) || vatRate < 0 || vatRate > 100) return NextResponse.json({ error: "TVA invalide." }, { status: 400 });
 
@@ -133,7 +135,7 @@ export async function POST(request: Request) {
         currency: String(body.currency || "EUR"),
         issuedAt: body.issueNow ? new Date() : null,
         dueAt,
-        notes: [body.notes ? String(body.notes) : null, legalSettings.vatRegime === "FRANCHISE_BASE" ? legalSettings.vatMention : null].filter(Boolean).join("\\n") || null,
+        notes: [body.notes ? String(body.notes) : null, legalSettings.vatRegime === "FRANCHISE_BASE" ? legalSettings.vatMention : null].filter(Boolean).join("\n") || null,
       },
     });
     await prisma.auditLog.create({ data: { actorUserId: actor.id, actorRole: actor.role, action: "CREATE_RECRUITMENT_INVOICE", targetType: "RECRUITMENT_INVOICE", targetId: invoice.id, details: { invoiceNumber: invoice.invoiceNumber, companyId, jobId, presentationId, amountHt: invoice.amountHt, amountTtc: invoice.amountTtc } } });
