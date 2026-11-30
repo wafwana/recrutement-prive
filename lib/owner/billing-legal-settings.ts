@@ -11,6 +11,7 @@ export type OwnerBillingLegalSettings = {
   apeCode: string;
   vatRegime: "FRANCHISE_BASE" | "VAT_REGISTERED";
   vatMention: string;
+  vatNumber: string;
   vatServiceThreshold: number;
   vatServiceMajorThreshold: number;
   companyTransitionReviewRevenue: number | null;
@@ -28,6 +29,7 @@ export const DEFAULT_OWNER_BILLING_LEGAL: OwnerBillingLegalSettings = {
   apeCode: "8230Z",
   vatRegime: "FRANCHISE_BASE",
   vatMention: "TVA non applicable, article 293 B du CGI",
+  vatNumber: "",
   vatServiceThreshold: 37500,
   vatServiceMajorThreshold: 41250,
   companyTransitionReviewRevenue: null,
