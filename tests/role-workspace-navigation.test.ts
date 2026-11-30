@@ -57,7 +57,7 @@ test("every hard-coded role workspace destination resolves to a page and every i
 test("ADMIN navigation exposes only routes with a matching persisted permission and verified page", () => {
   const nav = read("components/admin/AdminWorkspaceNavigation.tsx");
   const layout = read("app/espace/layout.tsx");
-  for (const permission of ["CANDIDATES_VIEW", "CV_INTAKE", "CV_LIBRARY", "METIERS_DOSSIERS", "SOURCING", "OFFRES_VIVIER", "COMPANIES_MANAGE", "JOBS_MANAGE", "PARTNERS_MANAGE", "TECH_SOLUTIONS_MANAGE"]) {
+  for (const permission of ["CANDIDATES_VIEW", "CV_INTAKE", "CV_LIBRARY", "CV_MATCHING", "METIERS_DOSSIERS", "SOURCING", "OFFRES_VIVIER", "COMPANIES_MANAGE", "JOBS_MANAGE", "PARTNERS_MANAGE", "TECH_SOLUTIONS_MANAGE"]) {
     assert.ok(nav.includes(`permission: "${permission}"`), `missing ADMIN navigation mapping: ${permission}`);
   }
   assert.ok(nav.includes("allowed.has(item.permission)"));
