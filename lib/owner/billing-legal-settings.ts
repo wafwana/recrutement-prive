@@ -14,7 +14,9 @@ export type OwnerBillingLegalSettings = {
   vatServiceThreshold: number;
   vatServiceMajorThreshold: number;
   companyTransitionReviewRevenue: number | null;
-  companyTransitionReviewProfit: number | null;\n  annualRevenueOutsidePlatform: number;\n  annualNetProfitEstimate: number;
+  companyTransitionReviewProfit: number | null;
+  annualRevenueOutsidePlatform: number;
+  annualNetProfitEstimate: number;
 };
 
 export const DEFAULT_OWNER_BILLING_LEGAL: OwnerBillingLegalSettings = {
