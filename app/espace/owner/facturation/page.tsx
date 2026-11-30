@@ -52,7 +52,8 @@ export default function OwnerFacturationPage() {
       .then(data => {
         if (data.profile) setProfile({ ...defaultProfile, ...Object.fromEntries(Object.entries(data.profile).map(([key, value]) => [key, value ?? defaultProfile[key as keyof Profile]])) });
         if (data.legal) setLegal({ ...defaultLegal, ...data.legal });
-        if (data.monitoring) setMonitoring(data.monitoring);
+        const refreshed = await fetch("/api/owner/billing-profile");
+    if (refreshed.ok) { const latest = await refreshed.json(); if (latest.monitoring) setMonitoring(latest.monitoring); }
       })
       .catch(() => setMessage("Impossible de charger le profil. Réessaie depuis ton espace OWNER."))
       .finally(() => setLoading(false));
