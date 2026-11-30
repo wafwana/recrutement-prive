@@ -44,12 +44,35 @@ async function owner() {
 
 export async function GET() {
   if (!(await owner())) return NextResponse.json({ error: "Accès réservé à l'OWNER." }, { status: 403 });
-  const [profile, setting] = await Promise.all([
+  const yearStart = new Date(new Date().getFullYear(), 0, 1);
+  const [profile, setting, invoices] = await Promise.all([
     prisma.ownerBillingProfile.findFirst(),
     prisma.systemSetting.findUnique({ where: { key: OWNER_BILLING_LEGAL_KEY } }),
+    prisma.recruitmentInvoice.findMany({
+      where: { issuedAt: { gte: yearStart }, status: { in: ["ISSUED", "PARTIALLY_PAID", "PAID"] } },
+      select: { amountHt: true },
+    }),
   ]);
   const legal = { ...DEFAULT_OWNER_BILLING_LEGAL, ...(setting?.value as Partial<OwnerBillingLegalSettings> | undefined) };
-  return NextResponse.json({ profile, legal });
+  const platformTurnoverHt = invoices.reduce((sum, invoice) => sum + invoice.amountHt, 0);
+  const annualTurnoverHt = platformTurnoverHt + legal.annualRevenueOutsidePlatform;
+  const vatAlert = legal.vatRegime === "FRANCHISE_BASE"
+    ? annualTurnoverHt >= legal.vatServiceMajorThreshold
+      ? "MAJOR_THRESHOLD_REACHED"
+      : annualTurnoverHt >= legal.vatServiceThreshold
+        ? "BASE_THRESHOLD_REACHED"
+        : annualTurnoverHt >= legal.vatServiceThreshold * 0.8
+          ? "APPROACHING_THRESHOLD"
+          : "OK"
+    : "VAT_REGISTERED";
+  const companyReviewAlerts = [
+    legal.companyTransitionReviewRevenue !== null && annualTurnoverHt >= legal.companyTransitionReviewRevenue ? "REVENUE_THRESHOLD_REACHED" : null,
+    legal.companyTransitionReviewProfit !== null && legal.annualNetProfitEstimate >= legal.companyTransitionReviewProfit ? "PROFIT_THRESHOLD_REACHED" : null,
+  ].filter(Boolean);
+  return NextResponse.json({
+    profile, legal,
+    monitoring: { year: new Date().getFullYear(), platformTurnoverHt, annualTurnoverHt, vatAlert, companyReviewAlerts },
+  });
 }
 
 export async function PUT(request: Request) {
