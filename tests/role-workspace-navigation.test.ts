@@ -92,6 +92,10 @@ test("ADMIN navigation exposes only routes with a matching persisted permission 
   assert.ok(secureContactsClient.includes('action: "confirm_transfer"'));
   assert.ok(!secureContactsPage.includes("candidateId"));
   assert.ok(!secureContactsPage.includes("email"));
+  assert.ok(!secureContactsClient.includes("candidateId"));
+  assert.ok(!secureContactsClient.includes("email"));
+  assert.ok(secureContactsClient.includes('candidateAlias: string | null'));
+  assert.ok(secureContactsClient.includes('companyAlias: string | null'));
   const messagingPage = read("app/espace/messages/page.tsx");
   assert.ok(messagingPage.includes('hasPermission(session.user.id, role, "MESSAGING_CLIENTS_ENTERPRISE")'));
   assert.ok(messagingPage.includes("getMessageRecipientRoles(role, canMessageClients)"));
