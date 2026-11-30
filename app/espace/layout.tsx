@@ -2,31 +2,24 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { auth } from "@/auth";
 import { CollaboratorActivityTracker } from "@/components/activity/CollaboratorActivityTracker";
+import AdminWorkspaceNavigation from "@/components/admin/AdminWorkspaceNavigation";
 import ContextBackButton from "@/components/navigation/ContextBackButton";
 import OwnerWorkspaceNavigation from "@/components/owner/OwnerWorkspaceNavigation";
-import RoleWorkspaceNavigation, { type WorkspaceNavigationPermission } from "@/components/workspace/RoleWorkspaceNavigation";
-import { hasPermission } from "@/lib/auth/permissions";
+import RoleWorkspaceNavigation from "@/components/workspace/RoleWorkspaceNavigation";
+import { getUserPermissions, type Permission } from "@/lib/auth/permissions";
 import ReturnToSiteLink from "@/components/navigation/ReturnToSiteLink";
 
 export default async function EspaceLayout({ children }: { children: ReactNode }) {
   const session = await auth();
   const role = session?.user?.role;
-  const canManagePlatformSettings = role === "ADMIN" && session?.user?.id
-    ? await hasPermission(session.user.id, role, "PLATFORM_SETTINGS").catch(() => false)
-    : false;
-  const canManagePartners = role === "ADMIN" && session?.user?.id
-    ? await hasPermission(session.user.id, role, "PARTNERS_MANAGE").catch(() => false)
-    : false;
-  const canManageCvIntake = (role === "ADMIN" || role === "CONSULTANT") && session?.user?.id
-    ? await hasPermission(session.user.id, role, "CV_INTAKE").catch(() => false)
-    : false;
-  const allowedAdminPermissions: WorkspaceNavigationPermission[] = [
-    ...(canManagePlatformSettings ? ["PLATFORM_SETTINGS" as const] : []),
-    ...(canManagePartners ? ["PARTNERS_MANAGE" as const] : []),
-    ...(canManageCvIntake ? ["CV_INTAKE" as const] : []),
-  ];
+  // Read the persisted permission set once. A missing/unavailable record yields
+  // an empty list, so ADMIN navigation fails closed without changing any rights.
+  const adminPermissions: Permission[] =
+    role === "ADMIN" && session?.user?.id
+      ? (await getUserPermissions(session.user.id)) ?? []
+      : [];
   const workspaceRole =
-    role === "CANDIDAT" || role === "ENTREPRISE" || role === "CONSULTANT" || role === "ADMIN"
+    role === "CANDIDAT" || role === "ENTREPRISE" || role === "CONSULTANT"
       ? role
       : null;
 
@@ -44,7 +37,8 @@ export default async function EspaceLayout({ children }: { children: ReactNode }
       </header>
       <CollaboratorActivityTracker />
       {role === "OWNER" ? <OwnerWorkspaceNavigation /> : null}
-      {workspaceRole ? <RoleWorkspaceNavigation role={workspaceRole} allowedAdminPermissions={allowedAdminPermissions} /> : null}
+      {role === "ADMIN" ? <AdminWorkspaceNavigation permissions={adminPermissions} /> : null}
+      {workspaceRole ? <RoleWorkspaceNavigation role={workspaceRole} /> : null}
       <ContextBackButton />
       {children}
     </main>
