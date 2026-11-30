@@ -17,6 +17,7 @@ concurrency:
 
 jobs:
   recover-0010:
+    if: github.ref == 'refs/heads/main'
     name: Resolve only migration 0010 as applied
     runs-on: ubuntu-latest
     timeout-minutes: 15
