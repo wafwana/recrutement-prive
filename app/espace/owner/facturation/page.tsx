@@ -135,6 +135,7 @@ export default function OwnerFacturationPage() {
             {legal.vatRegime === "VAT_REGISTERED" && field("Numéro de TVA intracommunautaire", legal.vatNumber, value => setLegalField("vatNumber", value))}\n            {legal.vatRegime === "VAT_REGISTERED" && field("Mention / régime de TVA", legal.vatMention, value => setLegalField("vatMention", value))}
           </div>
           {legal.vatRegime === "FRANCHISE_BASE" && <p className="mt-4 border-l-2 border-[#c7a15a] pl-4 text-sm text-white/70">TVA non applicable, article 293 B du CGI</p>}
+          {legal.vatRegime === "FRANCHISE_BASE" ? <p role="status" className="mt-3 border border-amber-400/30 bg-amber-400/5 p-4 text-sm text-amber-100">Mode sans TVA sélectionné. La mention légale sera ajoutée aux nouvelles factures. Vérifie régulièrement ton éligibilité à la franchise en base.</p> : <p role="status" className="mt-3 border border-emerald-400/30 bg-emerald-400/5 p-4 text-sm text-emerald-100">{legal.vatNumber ? "Mode avec TVA sélectionné. Le numéro de TVA est enregistré pour les prochaines factures." : "Mode avec TVA sélectionné : renseigne ton numéro de TVA intracommunautaire dès qu’il te sera attribué."}</p>}
           <p className="mt-3 text-xs leading-5 text-white/40">Seuils de référence 2026 pour les prestations de services : 37 500 € (seuil de base) et 41 250 € (seuil majoré). Le contrôle porte sur le chiffre d'affaires saisi et les factures enregistrées dans la plateforme ; il ne remplace pas le suivi comptable complet ni la validation du SIE.</p>
         </section>
 
