@@ -11,7 +11,7 @@ type Profile = {
 type Legal = {
   legalName: string; legalForm: "ENTREPRENEUR_INDIVIDUAL" | "EURL" | "SASU" | "SARL" | "SAS" | "AUTRE";
   commercialName: string; siren: string; siret: string; apeCode: string;
-  vatRegime: "FRANCHISE_BASE" | "VAT_REGISTERED"; vatMention: string;
+  vatRegime: "FRANCHISE_BASE" | "VAT_REGISTERED"; vatMention: string; vatNumber: string;
   vatServiceThreshold: number; vatServiceMajorThreshold: number;
   companyTransitionReviewRevenue: number | null; companyTransitionReviewProfit: number | null;
   annualRevenueOutsidePlatform: number; annualNetProfitEstimate: number;
@@ -28,7 +28,7 @@ const defaultLegal: Legal = {
   legalName: "WA KALAMBA WAFWANA", legalForm: "ENTREPRENEUR_INDIVIDUAL",
   commercialName: "Recrutement Privé", siren: "521880005", siret: "52188000500033",
   apeCode: "8230Z", vatRegime: "FRANCHISE_BASE",
-  vatMention: "TVA non applicable, article 293 B du CGI",
+  vatMention: "TVA non applicable, article 293 B du CGI", vatNumber: "",
   vatServiceThreshold: 37500, vatServiceMajorThreshold: 41250,
   companyTransitionReviewRevenue: null, companyTransitionReviewProfit: null,
   annualRevenueOutsidePlatform: 0, annualNetProfitEstimate: 0,
@@ -131,8 +131,8 @@ export default function OwnerFacturationPage() {
         <section className="mt-6 border border-white/10 bg-white/[0.02] p-6">
           <h2 className="text-lg font-semibold">Régime de TVA</h2>
           <div className="mt-5 grid gap-5 md:grid-cols-2">
-            <label className="block"><span className="mb-2 block text-[10px] uppercase tracking-[0.16em] text-white/50">Régime actuel</span><select value={legal.vatRegime} onChange={event => { const regime = event.target.value as Legal["vatRegime"]; setLegal(current => ({ ...current, vatRegime: regime, vatMention: regime === "FRANCHISE_BASE" ? "TVA non applicable, article 293 B du CGI" : "TVA applicable au taux en vigueur" })); }} className="w-full border border-white/10 bg-[#0b1b2b] px-4 py-3 text-sm"><option value="FRANCHISE_BASE">Franchise en base — sans TVA</option><option value="VAT_REGISTERED">Assujetti à la TVA</option></select></label>
-            {field("Mention à afficher sur les factures", legal.vatMention, value => setLegalField("vatMention", value))}
+            <label className="block"><span className="mb-2 block text-[10px] uppercase tracking-[0.16em] text-white/50">Régime actuel</span><select value={legal.vatRegime} onChange={event => { const regime = event.target.value as Legal["vatRegime"]; setLegal(current => ({ ...current, vatRegime: regime, vatMention: regime === "FRANCHISE_BASE" ? "TVA non applicable, article 293 B du CGI" : "TVA applicable au taux en vigueur" })); }} className="w-full border border-white/10 bg-[#0b1b2b] px-4 py-3 text-sm"><option value="FRANCHISE_BASE">Sans TVA — franchise en base</option><option value="VAT_REGISTERED">Avec TVA</option></select></label>
+            {legal.vatRegime === "VAT_REGISTERED" && field("Numéro de TVA intracommunautaire", legal.vatNumber, value => setLegalField("vatNumber", value))}\n            {legal.vatRegime === "VAT_REGISTERED" && field("Mention / régime de TVA", legal.vatMention, value => setLegalField("vatMention", value))}
           </div>
           {legal.vatRegime === "FRANCHISE_BASE" && <p className="mt-4 border-l-2 border-[#c7a15a] pl-4 text-sm text-white/70">TVA non applicable, article 293 B du CGI</p>}
           <p className="mt-3 text-xs leading-5 text-white/40">Seuils de référence 2026 pour les prestations de services : 37 500 € (seuil de base) et 41 250 € (seuil majoré). Le contrôle porte sur le chiffre d'affaires saisi et les factures enregistrées dans la plateforme ; il ne remplace pas le suivi comptable complet ni la validation du SIE.</p>
