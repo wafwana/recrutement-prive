@@ -46,3 +46,9 @@ test("ADMIN candidate permission scopes the dashboard query to candidate account
   assert.match(page, /canViewCandidates \|\| isOwner\s*\?\s*prisma\.user\.findMany\(\{\s*where: isOwner \? undefined : \{ role: "CANDIDAT" \}/);
   assert.match(page, /isOwner \? "Utilisateurs" : "Candidats"/);
 });
+
+test("ADMIN with candidate visibility has a direct link to the dedicated candidate directory", () => {
+  const page = read("app/espace/admin/page.tsx");
+  assert.match(page, /\{canViewCandidates && \([\s\S]*?href="\/espace\/owner\/candidats"/);
+  assert.match(page, /Ouvrir le vivier candidats/);
+});
