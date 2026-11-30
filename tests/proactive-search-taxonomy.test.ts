@@ -107,3 +107,29 @@ test("CV-backed proactive classification states that evidence came from the anal
   assert.equal(result.confidence, "MEDIUM");
   assert.match(result.rationale, /CV analysé/);
 });
+
+test("education taxonomy covers teaching families, levels and subject specialities without breaking folder roots", () => {
+  const sector = RP_TAXONOMY.find((item) => item.code === "EDUCATION");
+  assert.ok(sector);
+  const codes = new Set(sector.subcategories.map((item) => item.code));
+  for (const code of ["ENSEIGNEMENT","PEDAGOGIE","FORMATION_PRO","ENSEIGNEMENT_SCOLAIRE","PROFESSEUR_ECOLES","INSTITUTEUR","ENSEIGNANT_MATERNELLE","ENSEIGNANT_PRIMAIRE","PROFESSEUR_COLLEGE","PROFESSEUR_LYCEE","ENSEIGNANT_SPECIALISE","ENSEIGNEMENT_SUPERIEUR","ENSEIGNANT_UNIVERSITAIRE","MAITRE_CONFERENCES","PROFESSEUR_UNIVERSITES","CHARGE_COURS","ENSEIGNANT_CHERCHEUR","PROF_GRANDE_ECOLE","ENSEIGNEMENT_TECHNIQUE","PROF_LYCEE_PRO","ENSEIGNANT_CFA","FORMATEUR_TECHNIQUE","FORMATEUR_APPRENTISSAGE","ENSEIGNANT_INFORMATIQUE","ENSEIGNEMENT_ADAPTE","ENSEIGNANT_ULIS","ENSEIGNANT_FLE","ENSEIGNANT_ADULTES","ENSEIGNEMENTS_ARTISTIQUES_SPORTIFS","PROFESSEUR_MUSIQUE","PROFESSEUR_DANSE","PROFESSEUR_ARTS_PLASTIQUES","PROFESSEUR_EPS","EDUCATEUR_SPORTIF","PROFESSEUR_MATHEMATIQUES","PROFESSEUR_FRANCAIS","PROFESSEUR_HISTOIRE_GEO","PROFESSEUR_PHYSIQUE_CHIMIE","PROFESSEUR_SVT_BIOLOGIE","PROFESSEUR_LANGUES","PROFESSEUR_ANGLAIS","PROFESSEUR_ECONOMIE_GESTION","PROFESSEUR_PHILOSOPHIE","PROFESSEUR_TECHNOLOGIE"]) {
+    assert.ok(codes.has(code), `Missing education profession: ${code}`);
+  }
+  for (const profession of sector.subcategories) {
+    for (const language of ["fr", "en", "es", "de", "it", "nl", "ar"]) {
+      assert.ok(profession.name[language], `Missing ${language} label for ${profession.code}`);
+    }
+  }
+  assert.equal(buildProfessionRoot("EDUCATION", "PROFESSEUR_MATHEMATIQUES"), "CANDIDATS/EDUCATION/PROFESSEUR_MATHEMATIQUES/DOSSIER_CANDIDAT");
+});
+
+test("education proactive classification recognizes a mathematics teacher from profile evidence", () => {
+  const sector = RP_TAXONOMY.find((item) => item.code === "EDUCATION");
+  assert.ok(sector);
+  const profession = sector.subcategories.find((item) => item.code === "PROFESSEUR_MATHEMATIQUES");
+  assert.ok(profession);
+  const result = classifyProactiveCandidate({ sector, profession, headline: "Professeur de mathématiques au lycée", skills: ["Mathématiques", "Pédagogie"] });
+  assert.equal(result.isClassified, true);
+  assert.equal(result.confidence, "HIGH");
+  assert.equal(result.targetProfession?.code, "PROFESSEUR_MATHEMATIQUES");
+});
