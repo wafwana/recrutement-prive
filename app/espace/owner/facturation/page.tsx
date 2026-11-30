@@ -72,7 +72,7 @@ export default function OwnerFacturationPage() {
     setMessage("");
     const response = await fetch("/api/owner/billing-profile", {
       method: "PUT", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ profile, legal }),
+      body: JSON.stringify({ profile: { ...profile, legalName: legal.legalName }, legal }),
     });
     const data = await response.json();
     if (!response.ok) {
@@ -130,7 +130,7 @@ export default function OwnerFacturationPage() {
         <section className="mt-6 border border-white/10 bg-white/[0.02] p-6">
           <h2 className="text-lg font-semibold">Régime de TVA</h2>
           <div className="mt-5 grid gap-5 md:grid-cols-2">
-            <label className="block"><span className="mb-2 block text-[10px] uppercase tracking-[0.16em] text-white/50">Régime actuel</span><select value={legal.vatRegime} onChange={event => setLegalField("vatRegime", event.target.value as Legal["vatRegime"])} className="w-full border border-white/10 bg-[#0b1b2b] px-4 py-3 text-sm"><option value="FRANCHISE_BASE">Franchise en base — sans TVA</option><option value="VAT_REGISTERED">Assujetti à la TVA</option></select></label>
+            <label className="block"><span className="mb-2 block text-[10px] uppercase tracking-[0.16em] text-white/50">Régime actuel</span><select value={legal.vatRegime} onChange={event => { const regime = event.target.value as Legal["vatRegime"]; setLegal(current => ({ ...current, vatRegime: regime, vatMention: regime === "FRANCHISE_BASE" ? "TVA non applicable, article 293 B du CGI" : "TVA applicable au taux en vigueur" })); }} className="w-full border border-white/10 bg-[#0b1b2b] px-4 py-3 text-sm"><option value="FRANCHISE_BASE">Franchise en base — sans TVA</option><option value="VAT_REGISTERED">Assujetti à la TVA</option></select></label>
             {field("Mention à afficher sur les factures", legal.vatMention, value => setLegalField("vatMention", value))}
           </div>
           {legal.vatRegime === "FRANCHISE_BASE" && <p className="mt-4 border-l-2 border-[#c7a15a] pl-4 text-sm text-white/70">TVA non applicable, article 293 B du CGI</p>}
