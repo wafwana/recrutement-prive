@@ -55,7 +55,14 @@ export async function POST(request: Request) {
     if (session.user.role !== "OWNER" && !(await import("@/lib/auth/permissions")).hasPermission(session.user.id, session.user.role, "FACTURATION")) return NextResponse.json({ error: "Confirmation financière réservée à l’OWNER ou à un ADMIN habilité à la facturation." }, { status: 403 });
     const updated = await prisma.contactMeeting.update({ where: { id: meeting.id }, data: { paymentStatus: "PAID", paidAt: new Date(), paymentProvider: "MANUAL_INVOICE", paymentReference: parsed.data.reference || meeting.paymentReference } });
     await prisma.auditLog.create({ data: { actorUserId: session.user.id, actorRole: session.user.role || "OWNER", action: "SECURE_CONTACT_PAYMENT_CONFIRMED", targetType: "CONTACT_MEETING", targetId: meeting.id, details: { method: "BANK_TRANSFER" } } });
-    return NextResponse.json({ meeting: updated });
+    const meetingResponse = session.user.role === "OWNER" ? updated : {
+      id: updated.id,
+      status: updated.status,
+      paymentStatus: updated.paymentStatus,
+      paymentReference: updated.paymentReference,
+      paidAt: updated.paidAt,
+    };
+    return NextResponse.json({ meeting: meetingResponse });
   }
   if (parsed.data.action === "authorize") {
     if (session.user.role !== "OWNER" && !(await import("@/lib/auth/permissions")).hasPermission(session.user.id, session.user.role, "SECURE_CONTACTS_AUTHORIZE")) return NextResponse.json({ error: "Autorisation réservée à l’OWNER ou à un ADMIN explicitement habilité." }, { status: 403 });
@@ -63,7 +70,14 @@ export async function POST(request: Request) {
     const status = parsed.data.approve ? "CONFIRMED" : "REJECTED";
     const updated = await prisma.contactMeeting.update({ where: { id: meeting.id }, data: { status } });
     await prisma.auditLog.create({ data: { actorUserId: session.user.id, actorRole: session.user.role || "OWNER", action: parsed.data.approve ? "SECURE_CONTACT_AUTHORIZED" : "SECURE_CONTACT_REJECTED", targetType: "CONTACT_MEETING", targetId: meeting.id, details: { delegatedAdmin: session.user.role === "ADMIN" } } });
-    return NextResponse.json({ meeting: updated });
+    const meetingResponse = session.user.role === "OWNER" ? updated : {
+      id: updated.id,
+      status: updated.status,
+      paymentStatus: updated.paymentStatus,
+      paymentReference: updated.paymentReference,
+      paidAt: updated.paidAt,
+    };
+    return NextResponse.json({ meeting: meetingResponse });
   }
   if (meeting.presentation.candidateUserId !== session.user.id && meeting.presentation.companyUserId !== session.user.id) return NextResponse.json({ error: "Accès refusé" }, { status: 403 });
 
