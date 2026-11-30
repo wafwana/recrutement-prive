@@ -28,6 +28,7 @@ const legalSchema = z.object({
   apeCode: z.string().max(10),
   vatRegime: z.enum(["FRANCHISE_BASE", "VAT_REGISTERED"]),
   vatMention: z.string().max(240),
+  vatNumber: z.string().max(32).optional().default(""),
   vatServiceThreshold: z.number().positive().max(1000000),
   vatServiceMajorThreshold: z.number().positive().max(1000000),
   companyTransitionReviewRevenue: z.number().positive().max(10000000).nullable(),
