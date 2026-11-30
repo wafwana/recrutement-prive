@@ -50,7 +50,7 @@ export default async function OwnerCommercialCrmPage() {
       orderBy: { updatedAt: "desc" },
       take: 50,
       select: {
-        id: true, name: true, country: true, sourceType: true, createdAt: true,
+        id: true, name: true, country: true, sourceType: true, sourceUrl: true, sourceCollectedAt: true, createdAt: true,
         _count: { select: { jobs: true, enterpriseSourcedOffers: true, outreachContacts: true, presentations: true, recruitmentInvoices: true } },
       },
     }) : Promise.resolve([]),
@@ -60,14 +60,14 @@ export default async function OwnerCommercialCrmPage() {
       select: {
         id: true, status: true, outreachStatus: true, selectedCountry: true, createdAt: true, analyzedAt: true,
         company: { select: { name: true } },
-        externalJob: { select: { title: true, sourceUrl: true } },
+        externalJob: { select: { title: true, sourceUrl: true, sourceCollectedAt: true } },
       },
     }) : Promise.resolve([]),
     canOutreach ? prisma.outreachContact.findMany({
       orderBy: { updatedAt: "desc" },
       take: 50,
       select: {
-        id: true, recipientType: true, recipientName: true, source: true, status: true,
+        id: true, recipientType: true, source: true, status: true,
         sentAt: true, repliedAt: true, convertedAt: true, optedOutAt: true, createdAt: true,
         company: { select: { name: true } },
       },
@@ -156,7 +156,7 @@ export default async function OwnerCommercialCrmPage() {
           {canCompanies && <section className={panel}>
             <div className="flex items-center justify-between gap-3"><h2 className="font-serif text-2xl">Entreprises & prospects</h2><span className="text-[10px] text-white/35">{companies.length} affichées</span></div>
             {companies.map((company) => <div key={company.id} className={row}>
-              <div><p className="text-sm text-white/85">{company.name}</p><p className="mt-1 text-[10px] text-white/40">{company.country || "Pays non renseigné"} · {company.sourceType || "Origine non renseignée"}</p></div>
+              <div><p className="text-sm text-white/85">{company.name}</p><p className="mt-1 text-[10px] text-white/40">{company.country || "Pays non renseigné"} · {company.sourceType || "Origine non renseignée"} · collecté le {dateLabel(company.sourceCollectedAt)}</p>{company.sourceUrl && <a href={company.sourceUrl} target="_blank" rel="noreferrer" className="mt-1 inline-block text-[10px] text-[#c7a15a] hover:underline">Voir la provenance</a>}</div>
               <p className="text-[10px] text-white/45">{company._count.jobs} mission(s) · {company._count.enterpriseSourcedOffers} signal(aux) · {company._count.outreachContacts} contact(s)</p>
             </div>)}
             {companies.length === 0 && <p className="py-6 text-sm text-white/40">Aucune entreprise enregistrée.</p>}
@@ -165,7 +165,7 @@ export default async function OwnerCommercialCrmPage() {
           {canSourcing && <section className={panel}>
             <div className="flex items-center justify-between gap-3"><h2 className="font-serif text-2xl">Signaux de recrutement</h2><span className="text-[10px] text-white/35">{offers.length} offres suivies</span></div>
             {offers.slice(0, 20).map((offer) => <div key={offer.id} className={row}>
-              <div><p className="text-sm text-white/85">{offer.externalJob.title}</p><p className="mt-1 text-[10px] text-white/40">{offer.company.name} · {offer.selectedCountry}</p></div>
+              <div><p className="text-sm text-white/85">{offer.externalJob.title}</p><p className="mt-1 text-[10px] text-white/40">{offer.company.name} · {offer.selectedCountry} · collecté le {dateLabel(offer.externalJob.sourceCollectedAt)}</p>{offer.externalJob.sourceUrl && <a href={offer.externalJob.sourceUrl} target="_blank" rel="noreferrer" className="mt-1 inline-block text-[10px] text-[#c7a15a] hover:underline">Source de l’offre</a>}</div>
               <div className="text-right"><p className="text-[10px] uppercase text-[#c7a15a]">{statusLabel(offer.status)}</p><p className="mt-1 text-[10px] text-white/40">Approche : {statusLabel(offer.outreachStatus)}</p></div>
             </div>)}
             {offers.length === 0 && <p className="py-6 text-sm text-white/40">Aucun signal de recrutement qualifié pour le moment.</p>}
@@ -174,7 +174,7 @@ export default async function OwnerCommercialCrmPage() {
           {canOutreach && <section className={panel}>
             <div className="flex items-center justify-between gap-3"><h2 className="font-serif text-2xl">Prospection & réponses</h2><Link href="/espace/owner/contacts-securises" className="text-[10px] text-[#F97316]">Ouvrir le suivi →</Link></div>
             {outreach.slice(0, 20).map((contact) => <div key={contact.id} className={row}>
-              <div><p className="text-sm text-white/85">{contact.company?.name || contact.recipientName || (contact.recipientType === "COMPANY" ? "Entreprise" : "Candidat")}</p><p className="mt-1 text-[10px] text-white/40">{contact.source || contact.campaignKey} · créé le {dateLabel(contact.createdAt)}</p></div>
+              <div><p className="text-sm text-white/85">{contact.company?.name || (contact.recipientType === "COMPANY" ? "Entreprise" : "Candidat")}</p><p className="mt-1 text-[10px] text-white/40">{contact.source || contact.campaignKey} · créé le {dateLabel(contact.createdAt)}</p></div>
               <div className="text-right"><p className="text-[10px] uppercase text-[#c7a15a]">{statusLabel(contact.status)}</p><p className="mt-1 text-[10px] text-white/40">{contact.repliedAt ? "Réponse " + dateLabel(contact.repliedAt) : contact.sentAt ? "Envoyé " + dateLabel(contact.sentAt) : "Pas encore envoyé"}</p></div>
             </div>)}
             {outreach.length === 0 && <p className="py-6 text-sm text-white/40">Aucun contact enregistré.</p>}
