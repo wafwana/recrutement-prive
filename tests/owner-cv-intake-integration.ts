@@ -61,6 +61,7 @@ async function main() {
   let candidateUserId: string | null = null;
   let child: ReturnType<typeof spawn> | null = null;
   let clamavServer: Server | null = null;
+  let clamavMode: "clean" | "infected" | "unavailable" = "clean";
   let adminUploadCandidateUserId: string | null = null;
   let adminUploadCandidateProfileId: string | null = null;
   let serverOutput = "";
@@ -111,7 +112,11 @@ async function main() {
       let received = Buffer.alloc(0);
       socket.on("data", (chunk) => {
         received = Buffer.concat([received, chunk]);
-        if (received.length >= 4 && received.subarray(-4).equals(Buffer.alloc(4))) socket.end("stream: OK\0");
+        if (received.length >= 4 && received.subarray(-4).equals(Buffer.alloc(4))) {
+          if (clamavMode === "unavailable") socket.destroy();
+          else if (clamavMode === "infected") socket.end("stream: Eicar-Test-Signature FOUND\0");
+          else socket.end("stream: OK\0");
+        }
       });
     });
     clamavServer = scannerServer;
@@ -289,6 +294,31 @@ async function main() {
     assert.ok(audit, "CV import must produce an audit entry");
     assert.equal((audit.details as Record<string, unknown>).analysisGenerated, false);
 
+    // Fail-closed checks: an infected file and an unavailable scanner must never be persisted.
+    clamavMode = "infected";
+    const infectedForm = new FormData();
+    infectedForm.set("file", new Blob([new Uint8Array(pdfBytes)], { type: "application/pdf" }), "infected-synthetic-cv.pdf");
+    const infectedResponse = await fetch(`${BASE_URL}/api/owner/cv-intake`, {
+      method: "POST",
+      headers: { Cookie: cookieHeader(jar) },
+      body: infectedForm,
+    });
+    assert.equal(infectedResponse.status, 422, "A confirmed infected CV must be rejected");
+    assert.equal(await prisma.cvIntake.findFirst({ where: { name: "infected-synthetic-cv.pdf" }, select: { id: true } }), null);
+
+    clamavMode = "unavailable";
+    const unavailableForm = new FormData();
+    unavailableForm.set("file", new Blob([new Uint8Array(pdfBytes)], { type: "application/pdf" }), "scanner-unavailable-cv.pdf");
+    const unavailableResponse = await fetch(`${BASE_URL}/api/owner/cv-intake`, {
+      method: "POST",
+      headers: { Cookie: cookieHeader(jar) },
+      body: unavailableForm,
+    });
+    assert.equal(unavailableResponse.status, 503, "An unavailable antivirus must block persistence");
+    assert.equal(await prisma.cvIntake.findFirst({ where: { name: "scanner-unavailable-cv.pdf" }, select: { id: true } }), null);
+    clamavMode = "clean";
+
+
     // A manual retry before consent must skip extraction altogether.
     const pendingRetryResponse = await fetch(`${BASE_URL}/api/owner/cv-intake/reprocess`, {
       method: "POST",
@@ -379,6 +409,14 @@ async function main() {
     assert.equal(adminUploadAudit?.actorUserId, admin.id);
     assert.equal(adminUploadAudit?.actorRole, "ADMIN");
     assert.equal((adminUploadAudit?.details as Record<string, unknown> | undefined)?.provenance, "ADMIN_MANUAL_UPLOAD");
+
+    const restoreAdminCvIntakePermission = await fetch(`${BASE_URL}/api/owner/permissions`, {
+      method: "PUT",
+      headers: { Cookie: cookieHeader(jar), "Content-Type": "application/json" },
+      body: JSON.stringify({ userId: admin.id, permissions: ["CV_INTAKE"], reason: "E2E restore synthetic ADMIN CV intake permissions" }),
+    });
+    assert.equal(restoreAdminCvIntakePermission.status, 200);
+
 
     for (const delegatedJar of [adminJar, consultantJar]) {
       const delegatedListResponse = await fetch(`${BASE_URL}/api/owner/cv-intake`, { headers: { Cookie: cookieHeader(delegatedJar) } });
