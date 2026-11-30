@@ -67,7 +67,7 @@ export default async function OwnerCommercialCrmPage() {
       orderBy: { updatedAt: "desc" },
       take: 50,
       select: {
-        id: true, recipientType: true, source: true, status: true,
+        id: true, recipientType: true, source: true, campaignKey: true, status: true,
         sentAt: true, repliedAt: true, convertedAt: true, optedOutAt: true, createdAt: true,
         company: { select: { name: true } },
       },
