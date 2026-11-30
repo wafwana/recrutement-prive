@@ -9,7 +9,7 @@ type Profile = {
   invoiceEmail?: string | null; paymentInstructions?: string | null; currency?: string | null;
 };
 type Legal = {
-  legalName: string; legalForm: "ENTREPRENEUR_INDIVIDUAL" | "EURL" | "SASU" | "SARL" | "SAS" | "AUTRE";
+  legalName: string; legalForm: "ENTREPRENEUR_INDIVIDUEL" | "EURL" | "SASU" | "SARL" | "SAS" | "AUTRE";
   commercialName: string; siren: string; siret: string; apeCode: string;
   vatRegime: "FRANCHISE_BASE" | "VAT_REGISTERED"; vatMention: string; vatNumber: string;
   vatServiceThreshold: number; vatServiceMajorThreshold: number;
@@ -18,14 +18,9 @@ type Legal = {
 };
 type Monitoring = { year: number; platformTurnoverHt: number; annualTurnoverHt: number; vatAlert: string; companyReviewAlerts: string[] };
 
-const defaultProfile: Profile = {
-  legalName: "WA KALAMBA WAFWANA", accountHolder: "WA KALAMBA WAFWANA",
-  bankName: "Revolut France", iban: "FR7628233000010493635942625", bic: "REVOFRP2",
-  address: "13 résidence Les Cascades, avenue des Peupliers", postalCode: "59230",
-  city: "Saint-Amand-les-Eaux", country: "FR", currency: "EUR",
-};
+const defaultProfile: Profile = { country: "FR", currency: "EUR" };
 const defaultLegal: Legal = {
-  legalName: "WA KALAMBA WAFWANA", legalForm: "ENTREPRENEUR_INDIVIDUAL",
+  legalName: "WA KALAMBA WAFWANA", legalForm: "ENTREPRENEUR_INDIVIDUEL",
   commercialName: "Recrutement Privé", siren: "521880005", siret: "52188000500033",
   apeCode: "8230Z", vatRegime: "FRANCHISE_BASE",
   vatMention: "TVA non applicable, article 293 B du CGI", vatNumber: "",
@@ -49,7 +44,7 @@ export default function OwnerFacturationPage() {
         if (!response.ok) throw new Error("Chargement du profil impossible.");
         return response.json();
       })
-      .then(data => {
+      .then(async data => {
         if (data.profile) setProfile({ ...defaultProfile, ...Object.fromEntries(Object.entries(data.profile).map(([key, value]) => [key, value ?? defaultProfile[key as keyof Profile]])) });
         if (data.legal) setLegal({ ...defaultLegal, ...data.legal });
         const refreshed = await fetch("/api/owner/billing-profile");
@@ -103,7 +98,7 @@ export default function OwnerFacturationPage() {
           <p className="mt-2 text-xs leading-5 text-white/45">Le statut actuel doit rester exact sur les factures jusqu'à la date officielle de création de la société. Il ne limite pas l'évolution de la marque ni de la plateforme.</p>
           <div className="mt-6 grid gap-5 md:grid-cols-2">
             {field("Nom légal actuel", legal.legalName, value => setLegalField("legalName", value))}
-            <label className="block"><span className="mb-2 block text-[10px] uppercase tracking-[0.16em] text-white/50">Forme juridique actuelle</span><select value={legal.legalForm} onChange={event => setLegalField("legalForm", event.target.value as Legal["legalForm"])} className="w-full border border-white/10 bg-[#0b1b2b] px-4 py-3 text-sm"><option value="ENTREPRENEUR_INDIVIDUAL">Entreprise individuelle (situation actuelle)</option><option value="EURL">EURL</option><option value="SASU">SASU</option><option value="SARL">SARL</option><option value="SAS">SAS</option><option value="AUTRE">Autre</option></select></label>
+            <label className="block"><span className="mb-2 block text-[10px] uppercase tracking-[0.16em] text-white/50">Forme juridique actuelle</span><select value={legal.legalForm} onChange={event => setLegalField("legalForm", event.target.value as Legal["legalForm"])} className="w-full border border-white/10 bg-[#0b1b2b] px-4 py-3 text-sm"><option value="ENTREPRENEUR_INDIVIDUEL">Entreprise individuelle (situation actuelle)</option><option value="EURL">EURL</option><option value="SASU">SASU</option><option value="SARL">SARL</option><option value="SAS">SAS</option><option value="AUTRE">Autre</option></select></label>
             {field("Nom commercial / marque", legal.commercialName, value => setLegalField("commercialName", value))}
             {field("SIREN", legal.siren, value => setLegalField("siren", value))}
             {field("SIRET de l'établissement actuel", legal.siret, value => setLegalField("siret", value))}
