@@ -216,20 +216,28 @@ export async function getConfiguredSourcesAsync(envName: string): Promise<string
   const envSources = parseEnvironmentSources(envName);
   if (envSources) return envSources;
 
-  if (envName === "RP_GLOBAL_CANDIDATE_SOURCES" && process.env.DATABASE_URL) {
+  const settingKey =
+    envName === "RP_GLOBAL_CANDIDATE_SOURCES" ? "sourcing:candidate_sources" :
+    envName === "RP_GLOBAL_JOB_SOURCES" ? "sourcing:job_sources" :
+    null;
+
+  if (settingKey && process.env.DATABASE_URL) {
     try {
       const record = await prisma.systemSetting.findUnique({
-        where: { key: "sourcing:candidate_sources" },
+        where: { key: settingKey },
         select: { value: true },
       });
       if (record) {
         if (!Array.isArray(record.value)) return [];
-        return record.value
-          .filter((value): value is string => typeof value === "string" && isSafeHttpsUrl(value).safe)
-          .map((value) => isSafeHttpsUrl(value).url || value.trim());
+        const safeSources = record.value.flatMap((value) => {
+          if (typeof value !== "string") return [];
+          const checked = isSafeHttpsUrl(value);
+          return checked.safe && checked.url ? [checked.url] : [];
+        });
+        return [...new Set(safeSources)];
       }
     } catch (err) {
-      console.warn("[getConfiguredSourcesAsync] Failed to fetch DB candidate sources:", err);
+      console.warn(`[getConfiguredSourcesAsync] Failed to fetch ${settingKey}:`, err instanceof Error ? err.name : "UnknownError");
     }
   }
 
