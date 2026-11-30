@@ -14,8 +14,8 @@ type Meeting = {
   paymentReference: string | null;
   priceTtc: number;
   currency: string;
-  candidateAlias: string;
-  companyAlias: string;
+  candidateAlias: string | null;
+  companyAlias: string | null;
   missionTitle: string;
 };
 
@@ -70,7 +70,7 @@ export default function AdminSecureContactQueue({
             <div>
               <p className="text-[10px] uppercase tracking-[0.2em] text-[#c7a15a]">{meeting.channel} · {meeting.status}</p>
               <h2 className="mt-2 font-serif text-xl">{meeting.missionTitle}</h2>
-              <p className="mt-2 text-sm text-white/65">{meeting.candidateAlias} ↔ {meeting.companyAlias}</p>
+              <p className="mt-2 text-sm text-white/65">{meeting.candidateAlias || "Candidat"} ↔ {meeting.companyAlias || "Entreprise"}</p>
               <p className="mt-1 text-xs text-white/35">Demande du {new Date(meeting.createdAt).toLocaleString("fr-FR")}{meeting.scheduledAt ? ` · Prévu le ${new Date(meeting.scheduledAt).toLocaleString("fr-FR")}` : ""}</p>
             </div>
             <div className="text-left md:text-right">
