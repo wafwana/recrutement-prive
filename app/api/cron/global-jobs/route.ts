@@ -15,6 +15,7 @@ export async function GET(request: Request) {
   if (!owner) return NextResponse.json({ error: "OWNER actif introuvable." }, { status: 503 });
 
   const sources = await getConfiguredSourcesAsync("RP_GLOBAL_JOB_SOURCES");
+  if (!sources.length) return NextResponse.json({ ok: true, sourceCount: 0, offers: 0, results: [], message: "Aucune source d’offres configurée." });
   const results = [];
   const sourceRotationKey = "sourcing:global-jobs-source-rotation";
   const sourceOffset = await readBatchOffset(sourceRotationKey, sources.length);
