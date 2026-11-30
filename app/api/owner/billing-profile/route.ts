@@ -31,7 +31,9 @@ const legalSchema = z.object({
   vatServiceThreshold: z.number().positive().max(1000000),
   vatServiceMajorThreshold: z.number().positive().max(1000000),
   companyTransitionReviewRevenue: z.number().positive().max(10000000).nullable(),
-  companyTransitionReviewProfit: z.number().positive().max(10000000).nullable(),\n  annualRevenueOutsidePlatform: z.number().min(0).max(10000000),\n  annualNetProfitEstimate: z.number().min(-10000000).max(10000000),
+  companyTransitionReviewProfit: z.number().positive().max(10000000).nullable(),
+  annualRevenueOutsidePlatform: z.number().min(0).max(10000000),
+  annualNetProfitEstimate: z.number().min(-10000000).max(10000000),
 });
 
 async function owner() {
