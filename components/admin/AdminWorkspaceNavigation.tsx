@@ -48,6 +48,12 @@ const groups: NavGroup[] = [
       { href: "/espace/owner/solutions-tech", labelKey: "ws_owner_tech_solutions", permission: "TECH_SOLUTIONS_MANAGE" },
     ],
   },
+  {
+    titleKey: "ws_admin_group_communication",
+    links: [
+      { href: "/espace/messages", labelKey: "ws_admin_enterprise_messaging", permission: "MESSAGING_CLIENTS_ENTERPRISE" },
+    ],
+  },
 ];
 
 function isActive(pathname: string, href: string): boolean {
