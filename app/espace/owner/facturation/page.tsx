@@ -23,7 +23,7 @@ const defaultBankAccounts: BankAccount[] = [
   { key: "BE", label: "Compte belge", country: "BE", accountHolder: "", bankName: "", iban: "", bic: "", currency: "EUR", paymentInstructions: "" },
 ];
 
-const defaultProfile: Profile = { country: "FR", currency: "EUR" };
+const defaultProfile: Profile = { address: "13 résidence Les Cascades", postalCode: "59230", city: "Saint-Amand-les-Eaux", country: "FR", currency: "EUR" };
 const defaultLegal: Legal = {
   legalName: "WA KALAMBA WAFWANA", legalForm: "ENTREPRENEUR_INDIVIDUEL",
   commercialName: "Recrutement Privé", siren: "521880005", siret: "52188000500033",
