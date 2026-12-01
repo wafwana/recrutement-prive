@@ -71,20 +71,12 @@ export async function callGeminiStructured<T>(
     return null;
   }
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
-  const parts: Array<Record<string, unknown>> = [];
-
-  if (request.fileInput) {
-    const base64Data = request.fileInput.buffer.toString("base64");
-    parts.push({ inline_data: { mime_type: request.fileInput.mimeType, data: base64Data } });
-  }
-
   const textContent = request.systemPrompt
     ? `${request.systemPrompt}\n\n${request.userPrompt}`
     : request.userPrompt;
-  parts.push({ text: textContent });
 
   const payload = {
-    contents: [{ parts }],
+    contents: [{ parts: [{ text: textContent }] }],
     generationConfig: buildGeminiGenerationConfig(request.jsonSchema as Record<string, unknown>),
   };
 
