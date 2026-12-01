@@ -37,6 +37,17 @@ const legalSchema = z.object({
   annualNetProfitEstimate: z.number().min(-10000000).max(10000000),
 });
 
+const BANK_ACCOUNTS_KEY = "owner.billing.bank-accounts";
+const bankAccountSchema = z.object({
+  key: z.enum(["FR", "BE"]), label: z.string().min(1).max(80), country: z.enum(["FR", "BE"]),
+  accountHolder: z.string().max(200), bankName: z.string().max(160), iban: z.string().max(80), bic: z.string().max(40),
+  currency: z.string().length(3), paymentInstructions: z.string().max(2000),
+});
+const defaultBankAccounts = [
+  { key: "FR", label: "Compte français", country: "FR", accountHolder: "", bankName: "", iban: "", bic: "", currency: "EUR", paymentInstructions: "" },
+  { key: "BE", label: "Compte belge", country: "BE", accountHolder: "", bankName: "", iban: "", bic: "", currency: "EUR", paymentInstructions: "" },
+];
+
 async function owner() {
   const session = await auth();
   if (!session?.user?.id || session.user.role !== "OWNER") return null;
@@ -46,13 +57,14 @@ async function owner() {
 async function getBillingSnapshot() {
   const year = new Date().getFullYear();
   const yearStart = new Date(year, 0, 1);
-  const [profile, setting, invoices] = await Promise.all([
+  const [profile, setting, invoices, bankSetting] = await Promise.all([
     prisma.ownerBillingProfile.findFirst(),
     prisma.systemSetting.findUnique({ where: { key: OWNER_BILLING_LEGAL_KEY } }),
     prisma.recruitmentInvoice.findMany({
       where: { issuedAt: { gte: yearStart }, status: { in: ["ISSUED", "PARTIALLY_PAID", "PAID"] } },
       select: { amountHt: true },
     }),
+    prisma.systemSetting.findUnique({ where: { key: BANK_ACCOUNTS_KEY } }),
   ]);
   const legal = { ...DEFAULT_OWNER_BILLING_LEGAL, ...(setting?.value as Partial<OwnerBillingLegalSettings> | undefined) };
   const platformTurnoverHt = invoices.reduce((sum, invoice) => sum + invoice.amountHt, 0);
@@ -70,8 +82,10 @@ async function getBillingSnapshot() {
     legal.companyTransitionReviewRevenue !== null && annualTurnoverHt >= legal.companyTransitionReviewRevenue ? "REVENUE_THRESHOLD_REACHED" : null,
     legal.companyTransitionReviewProfit !== null && legal.annualNetProfitEstimate >= legal.companyTransitionReviewProfit ? "PROFIT_THRESHOLD_REACHED" : null,
   ].filter(Boolean);
+  const savedBankAccounts = Array.isArray(bankSetting?.value) ? bankSetting.value : defaultBankAccounts.map(account => account.key === "FR" && profile ? { ...account, accountHolder: profile.accountHolder ?? "", bankName: profile.bankName ?? "", iban: profile.iban ?? "", bic: profile.bic ?? "", currency: profile.currency ?? "EUR", paymentInstructions: profile.paymentInstructions ?? "" } : account);
   return {
     profile,
+    bankAccounts: savedBankAccounts,
     legal,
     monitoring: { year, platformTurnoverHt, annualTurnoverHt, vatAlert, companyReviewAlerts },
   };
@@ -88,7 +102,7 @@ export async function PUT(request: Request) {
   const actorUserId = session.user.id;
   let body: unknown;
   try { body = await request.json(); } catch { return NextResponse.json({ error: "JSON invalide." }, { status: 400 }); }
-  const input = z.object({ profile: profileSchema, legal: legalSchema }).safeParse(body);
+  const input = z.object({ profile: profileSchema, legal: legalSchema, bankAccounts: z.array(bankAccountSchema).length(2).optional() }).safeParse(body);
   if (!input.success) return NextResponse.json({ error: "Données de facturation ou informations légales invalides." }, { status: 400 });
 
   const existing = await prisma.ownerBillingProfile.findFirst();
@@ -96,6 +110,11 @@ export async function PUT(request: Request) {
     existing
       ? prisma.ownerBillingProfile.update({ where: { id: existing.id }, data: input.data.profile })
       : prisma.ownerBillingProfile.create({ data: input.data.profile }),
+    prisma.systemSetting.upsert({
+      where: { key: BANK_ACCOUNTS_KEY },
+      create: { key: BANK_ACCOUNTS_KEY, value: input.data.bankAccounts ?? defaultBankAccounts },
+      update: { value: input.data.bankAccounts ?? defaultBankAccounts },
+    }),
     prisma.systemSetting.upsert({
       where: { key: OWNER_BILLING_LEGAL_KEY },
       create: { key: OWNER_BILLING_LEGAL_KEY, value: input.data.legal },
