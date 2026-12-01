@@ -44,11 +44,10 @@ export default function OwnerFacturationPage() {
         if (!response.ok) throw new Error("Chargement du profil impossible.");
         return response.json();
       })
-      .then(async data => {
+      .then(data => {
         if (data.profile) setProfile({ ...defaultProfile, ...Object.fromEntries(Object.entries(data.profile).map(([key, value]) => [key, value ?? defaultProfile[key as keyof Profile]])) });
         if (data.legal) setLegal({ ...defaultLegal, ...data.legal });
-        const refreshed = await fetch("/api/owner/billing-profile");
-    if (refreshed.ok) { const latest = await refreshed.json(); if (latest.monitoring) setMonitoring(latest.monitoring); }
+        if (data.monitoring) setMonitoring(data.monitoring);
       })
       .catch(() => setMessage("Impossible de charger le profil. Réessaie depuis ton espace OWNER."))
       .finally(() => setLoading(false));
