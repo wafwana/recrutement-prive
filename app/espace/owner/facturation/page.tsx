@@ -125,11 +125,11 @@ export default function OwnerFacturationPage() {
               <div key={account.key} className="border border-white/10 p-5">
                 <h3 className="mb-4 font-semibold">{account.key === "FR" ? "Compte français" : "Compte belge"}</h3>
                 <div className="grid gap-4">
-                  {field("Titulaire du compte", account.accountHolder, value => setBankAccounts(current => current.map((item, i) => i === index ? { ...item, accountHolder: value } : item))}
-                  {field("Banque", account.bankName, value => setBankAccounts(current => current.map((item, i) => i === index ? { ...item, bankName: value } : item))}
-                  {field("IBAN", account.iban, value => setBankAccounts(current => current.map((item, i) => i === index ? { ...item, iban: value.replace(/\\s/g, "").toUpperCase() } : item))}
-                  {field("BIC / SWIFT", account.bic, value => setBankAccounts(current => current.map((item, i) => i === index ? { ...item, bic: value.toUpperCase() } : item))}
-                  {field("Instructions de virement", account.paymentInstructions, value => setBankAccounts(current => current.map((item, i) => i === index ? { ...item, paymentInstructions: value } : item))}
+                  {field("Titulaire du compte", account.accountHolder, value => setBankAccounts(current => current.map((item, i) => i === index ? { ...item, accountHolder: value } : item))) }
+                  {field("Banque", account.bankName, value => setBankAccounts(current => current.map((item, i) => i === index ? { ...item, bankName: value } : item))) }
+                  {field("IBAN", account.iban, value => setBankAccounts(current => current.map((item, i) => i === index ? { ...item, iban: value.replace(/\\s/g, "").toUpperCase() } : item))) }
+                  {field("BIC / SWIFT", account.bic, value => setBankAccounts(current => current.map((item, i) => i === index ? { ...item, bic: value.toUpperCase() } : item))) }
+                  {field("Instructions de virement", account.paymentInstructions, value => setBankAccounts(current => current.map((item, i) => i === index ? { ...item, paymentInstructions: value } : item))) }
                 </div>
                 <p className="mt-3 text-[11px] text-white/40">{account.iban ? "Compte renseigné" : "À renseigner avant de pouvoir l'affecter à une facture"}</p>
               </div>
