@@ -1,0 +1,97 @@
+# Suivi financier des entreprises et paiements des employés
+
+## Référence et gouvernance
+
+- Dépôt : `wafwana/recrutement-prive`
+- Branche de travail : `feat/company-finance-and-employee-payments-20261201`
+- Base exacte : `main` au commit `214d257c986049a863d8ed3602047ce44a0dd6be` (PR #388 intégré).
+- Aucun changement sur `main`, le compte OWNER, le domaine officiel, le projet Vercel, la base de production ou les données réelles dans ce cadrage.
+- Les fonctionnalités restent en Preview jusqu'à validation des tests et des contrôles OWNER.
+- Les données financières et salariales sont cloisonnées côté serveur, pas seulement masquées dans l'interface.
+
+## Périmètre validé
+
+### A. Suivi entreprise
+
+Chaque entreprise connectée consulte exclusivement ses propres informations :
+- missions et étapes de recrutement ;
+- présentations anonymisées et entretiens autorisés ;
+- forfait d'entretiens acheté (99 €, 179 € ou 249 € TTC), nombre réalisé et solde ;
+- factures, paiements et justificatifs qui lui sont destinés ;
+- sommes à régler avant la prochaine étape payante ;
+- historique et notifications qui la concernent.
+
+Le compte entreprise ne peut consulter aucune note interne OWNER, donnée d'une autre entreprise, marge, négociation interne ou commentaire confidentiel.
+
+### B. Cockpit confidentiel OWNER
+
+Vue globale et fiche détaillée par entreprise :
+- suivi commercial et chronologie ;
+- pipeline de missions et étapes ;
+- forfaits achetés, consommés et disponibles ;
+- factures et règlements ;
+- montants attendus, paiements annoncés, paiements confirmés et soldes ;
+- compte bancaire de destination FR/BE ;
+- alertes de validation, relance et blocage ;
+- notes internes et journal d'audit réservés à l'OWNER.
+
+Les statuts financiers sont distincts : attendu / paiement annoncé / reçu à vérifier / confirmé encaissé / rapproché. Une déclaration de virement ne vaut jamais confirmation d'encaissement.
+
+### C. Règle de paiement préalable des prestations
+
+- L'entreprise est informée du prix, du service, du nombre d'entretiens et des conditions avant toute commande ou étape payante.
+- Le paiement intégral du forfait d'entretiens est requis avant le premier entretien.
+- Une étape payante ne démarre qu'après confirmation effective du règlement requis.
+- Si le règlement n'est pas confirmé, l'étape reste bloquée et l'entreprise reçoit une explication claire.
+- En cas d'embauche, le forfait déjà payé est pris en compte dans le calcul du solde des honoraires convenus ; aucun double encaissement.
+- Les conditions de validité, d'expiration, d'utilisation partielle et de remboursement d'un forfait restent à formaliser avant activation : ne pas inventer de règle.
+- Les factures en retard ne constituent pas le mécanisme normal de suivi : le système suit surtout les paiements préalables attendus et les étapes non débloquées.
+
+### D. Paiements des employés
+
+- Module distinct du paiement client et de la facturation.
+- Référentiel confidentiel des collaborateurs/employés, statut, rémunération contractuelle de référence, périodicité et échéances configurées par l'OWNER.
+- Suivi des montants à payer, paiements préparés, annoncés/émis, vérifiés et confirmés, date, moyen, référence et justificatif.
+- Virements directs vers les comptes des bénéficiaires ; aucune plateforme de séquestre ni nouveau prestataire payant imposé.
+- L'OWNER voit l'ensemble des dossiers et paiements.
+- Chaque employé ne voit que ses propres informations, ses échéances, son historique et les justificatifs qui lui sont destinés. Aucun accès aux rémunérations des collègues.
+- Notification préalable à l'employé avant l'échéance ou le traitement du paiement, puis confirmation après vérification effective.
+- Un paiement ne devient « payé » qu'après vérification du virement. Une préparation ou un ordre émis n'est pas une preuve d'encaissement.
+- Le module est un suivi administratif et de trésorerie : il ne calcule pas automatiquement les bulletins, cotisations, prélèvements, congés ou obligations sociales sans moteur de paie validé et règles pays applicables. Les bulletins et calculs légaux restent établis par le processus de paie compétent.
+
+## Notifications et transparence
+
+Avant chaque commande, paiement ou étape payante côté entreprise, afficher le service, le montant TTC, les conditions, l'effet du paiement et le moyen de règlement. Envoyer également un courriel lorsque le canal est configuré. Après réception, confirmer le paiement uniquement après vérification.
+
+Pour les employés, notifier les échéances et les informations de paiement qui les concernent ; ne jamais divulguer les données des autres employés.
+
+## Contrôles de sécurité obligatoires
+
+- Vérification d'autorisation côté serveur sur chaque lecture et mutation.
+- Cloisonnement par `companyId` et adhésion effective de l'utilisateur à l'entreprise.
+- Notes OWNER et données bancaires privées exclues des réponses entreprise.
+- Données salariales accessibles uniquement à l'OWNER et à l'employé concerné selon une politique minimale.
+- ADMIN et CONSULTANT n'accèdent à aucune donnée salariale par défaut ; toute extension de droit nécessiterait une décision explicite de l'OWNER et une permission dédiée.
+- Journalisation des créations, modifications, validations, rejets, confirmations, remboursements et téléchargements sensibles.
+- Aucun changement de rôle, d'identité ou de permission de l'OWNER.
+- Tests négatifs multi-entreprises et multi-employés obligatoires.
+
+## Ordre d'exécution
+
+1. Cartographier les parcours existants, permissions, notifications, facturation et migrations ; identifier les recouvrements.
+2. Concevoir les modèles et contrats API en réutilisant les modèles existants lorsque cela est sûr.
+3. Construire le suivi entreprise et son cloisonnement.
+4. Construire le cockpit OWNER et les alertes.
+5. Construire le suivi des paiements employés et l'accès individuel.
+6. Ajouter les notifications préalables et les confirmations.
+7. Tests unitaires, API, isolation, OWNER compatibility, typecheck et build.
+8. Preview uniquement ; aucun déploiement production ni migration de production sans précontrôle schéma en lecture seule, sauvegarde vérifiée et validation complète.
+
+## Éléments à ne pas modifier ou inventer
+
+- Ne pas modifier le compte OWNER ni les règles de gouvernance.
+- Ne pas changer le domaine `recrutement-prive.com`, le projet Vercel existant, le dépôt ou la base de production.
+- Ne pas créer de données d'entreprise, de salaire, de contrat, de facture ou de paiement fictives dans les données réelles.
+- Ne pas inventer de politique d'utilisation/remboursement des forfaits.
+- Ne pas assimiler le suivi de paie à un calcul légal de paie.
+- Ne pas créer un fournisseur de paiement, séquestre ou service payant supplémentaire.
