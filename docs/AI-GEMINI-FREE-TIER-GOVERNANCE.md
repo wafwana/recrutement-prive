@@ -40,12 +40,45 @@ Fonctions prévues :
 - Ne pas demander un consentement global ou forcé pour accéder aux fonctions essentielles; l'assistant est facultatif.
 - Ne jamais conserver ou réutiliser les conversations pour enrichir un profil candidat sans information et base juridique appropriées.
 
+## Assistant OWNER — périmètre fonctionnel
+- L'OWNER dispose de l'assistant le plus complet et peut demander des informations ou déclencher des fonctions sur l'ensemble des modules de Recrutement Privé, dans la limite des règles de sécurité et des validations humaines requises.
+- Le périmètre OWNER est déterminé exclusivement par la session authentifiée et le rôle OWNER vérifié côté serveur. Un rôle, un identifiant ou une permission transmis par le navigateur ne constitue jamais une preuve d'autorisation.
+- Les consultations et actions sensibles doivent utiliser les services métier existants, être journalisées et rester soumises aux confirmations et contrôles déjà prévus.
+- L'assistant ne modifie jamais de lui-même les rôles, permissions, identifiants, paramètres de sécurité, secrets ou données OWNER. Il ne peut ni désigner ni créer un ADMIN, ni modifier ou révoquer un OWNER.
+- « Accès global OWNER » signifie accès aux modules de la plateforme selon les droits OWNER existants, et non accès aux dépôts, bases ou secrets des autres plateformes du portefeuille.
+
+## Assistant ENTREPRISE — périmètre fonctionnel
+- L'assistant accompagne les utilisateurs ENTREPRISE dans leurs propres parcours : compréhension des fonctions, préparation des offres, suivi des recrutements et consultation des informations autorisées.
+- L'entreprise active est déterminée côté serveur à partir de la session et de l'adhésion active de l'utilisateur. Un `companyId` fourni par le navigateur ne permet jamais de changer de périmètre.
+- Toutes les lectures et écritures sont limitées aux données de l'entreprise authentifiée. Aucune donnée d'une autre entreprise, aucun dossier candidat non autorisé et aucune note interne OWNER ne sont exposés.
+- Toute action qui crée, modifie, publie, contacte, facture ou engage l'entreprise exige les permissions métier existantes et, lorsque nécessaire, une confirmation explicite de l'utilisateur.
+- Les conversations et propositions ne doivent pas devenir un canal de partage de données entre entreprises.
+
+## Autorité des permissions et architecture commune
+- Un seul client Gemini et un seul orchestrateur IA sont utilisés pour Recrutement Privé et le Pôle 2. Les assistants par profil sont des politiques/capacités appliquées autour de ce moteur, pas des moteurs séparés.
+- Le serveur détermine le profil réel depuis la session Auth.js et les données persistées. Il ne fait jamais confiance au rôle, à l'identifiant utilisateur, à l'entreprise ou aux permissions déclarés par le client.
+- OWNER : capacités OWNER existantes, vérifiées côté serveur.
+- CANDIDAT : uniquement les données et opérations appartenant au compte candidat authentifié.
+- ENTREPRISE : uniquement les données et opérations de l'entreprise active à laquelle le compte est effectivement rattaché.
+- Étape ultérieure ADMIN : chaque capacité dépendra des permissions persistées attribuées par l'OWNER. Aucune permission n'est implicite.
+- Étape ultérieure CONSULTANT : chaque capacité dépendra des missions, dossiers et outils effectivement attribués au consultant.
+- Les permissions doivent être relues côté serveur au moment de chaque action sensible. Une permission absente, invalide ou impossible à vérifier entraîne un refus (fail-closed). Une révocation ou suspension doit bloquer immédiatement l'action suivante; aucun cache de session ne doit prolonger un droit retiré.
+- Ajouter une permission peut rendre disponible une capacité déjà implémentée, mais ne crée jamais automatiquement une permission ni une nouvelle autorité.
+- L'assistant ne peut jamais s'accorder des droits, modifier son propre périmètre, contourner une API métier ou transformer une réponse du modèle en autorisation.
+- Les outils exposés au modèle doivent être une allowlist de fonctions métier. Chaque outil revalide indépendamment l'identité, le périmètre de données, la permission et les conditions d'exécution côté serveur.
+- Les fonctions destructives, financières, contractuelles, de publication, d'envoi externe ou de modification d'accès restent soumises aux confirmations et validations humaines applicables.
+- Seul l'OWNER conserve l'autorité de désigner, modifier, suspendre ou révoquer les ADMIN. L'ADMIN ne peut pas s'auto-promouvoir, créer un OWNER ou modifier/révoquer l'OWNER.
+
+## Limites de données liées au Free Tier
+- Les droits applicatifs ne signifient pas que les données personnelles ou confidentielles peuvent être envoyées au fournisseur.
+- Les données réelles de CV, les coordonnées, les informations nominatives, les dossiers privés candidats, les notes internes OWNER, les données confidentielles d'entreprise et les secrets restent dans l'environnement Recrutement Privé.
+- Les calculs, extractions, filtrages et contrôles qui nécessitent ces données sont exécutés localement dans la plateforme. Gemini ne reçoit que des consignes générales, des données publiques autorisées ou des données synthétiques/minimales validées par allowlist.
+- Si une demande nécessite de transmettre à Gemini des données interdites, l'appel externe est bloqué et l'application utilise les traitements locaux disponibles ou explique la limite. Aucun contournement par pseudonymisation simple n'est permis.
+
 ## Pôle 2
 Le Pôle 2 réutilise le même client IA contrôlé que Recrutement Privé. Il ne doit pas créer une intégration indépendante ni contourner les garde-fous de `lib/ai/privacy.ts`.
 
-
 ## Assistant du Pôle 2 — conseil en solutions technologiques
-
 L'assistant du Pôle 2 doit aider les entreprises qui expriment un problème ou une idée numérique sans connaître précisément la solution technique à demander. Il ne doit pas exiger un cahier des charges complet au premier échange.
 
 - Reformuler le besoin métier en termes simples et faire confirmer la compréhension.
@@ -59,7 +92,6 @@ L'assistant du Pôle 2 doit aider les entreprises qui expriment un problème ou 
 - L'assistant n'engage aucun devis, contrat, achat, déploiement, modification de production ou accès technique. Toute action de ce type exige une validation humaine et les autorisations existantes.
 
 ## Principe conversationnel commun
-
 Pour les assistants RP et Pôle 2, partir de l'intention réelle de l'utilisateur, y compris lorsqu'elle est vague. Reformuler, proposer plusieurs pistes compréhensibles, expliquer les différences, poser une ou deux questions déterminantes à la fois, puis faire évoluer un brief que l'utilisateur peut corriger. Ne jamais inventer des informations factuelles ni rendre l'assistant obligatoire pour accéder aux fonctions essentielles.
 
 ## Activation et contrôle
