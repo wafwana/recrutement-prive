@@ -43,9 +43,9 @@ async function owner() {
   return session;
 }
 
-export async function GET() {
-  if (!(await owner())) return NextResponse.json({ error: "Accès réservé à l'OWNER." }, { status: 403 });
-  const yearStart = new Date(new Date().getFullYear(), 0, 1);
+async function getBillingSnapshot() {
+  const year = new Date().getFullYear();
+  const yearStart = new Date(year, 0, 1);
   const [profile, setting, invoices] = await Promise.all([
     prisma.ownerBillingProfile.findFirst(),
     prisma.systemSetting.findUnique({ where: { key: OWNER_BILLING_LEGAL_KEY } }),
@@ -70,10 +70,16 @@ export async function GET() {
     legal.companyTransitionReviewRevenue !== null && annualTurnoverHt >= legal.companyTransitionReviewRevenue ? "REVENUE_THRESHOLD_REACHED" : null,
     legal.companyTransitionReviewProfit !== null && legal.annualNetProfitEstimate >= legal.companyTransitionReviewProfit ? "PROFIT_THRESHOLD_REACHED" : null,
   ].filter(Boolean);
-  return NextResponse.json({
-    profile, legal,
-    monitoring: { year: new Date().getFullYear(), platformTurnoverHt, annualTurnoverHt, vatAlert, companyReviewAlerts },
-  });
+  return {
+    profile,
+    legal,
+    monitoring: { year, platformTurnoverHt, annualTurnoverHt, vatAlert, companyReviewAlerts },
+  };
+}
+
+export async function GET() {
+  if (!(await owner())) return NextResponse.json({ error: "Accès réservé à l'OWNER." }, { status: 403 });
+  return NextResponse.json(await getBillingSnapshot());
 }
 
 export async function PUT(request: Request) {
@@ -86,7 +92,7 @@ export async function PUT(request: Request) {
   if (!input.success) return NextResponse.json({ error: "Données de facturation ou informations légales invalides." }, { status: 400 });
 
   const existing = await prisma.ownerBillingProfile.findFirst();
-  const [profile] = await prisma.$transaction([
+  await prisma.$transaction([
     existing
       ? prisma.ownerBillingProfile.update({ where: { id: existing.id }, data: input.data.profile })
       : prisma.ownerBillingProfile.create({ data: input.data.profile }),
@@ -106,5 +112,5 @@ export async function PUT(request: Request) {
       },
     }),
   ]);
-  return NextResponse.json({ profile, legal: input.data.legal });
+  return NextResponse.json(await getBillingSnapshot());
 }
