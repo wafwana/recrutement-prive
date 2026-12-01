@@ -41,10 +41,11 @@ export function buildGeminiGenerationConfig(schema: Record<string, unknown>) {
 
 export const GEMINI_REQUEST_TIMEOUT_MS = 15_000;
 const GEMINI_UNAVAILABLE_COOLDOWN_MS = 60_000;
+export const FREE_TIER_GEMINI_MODEL = "gemini-3.5-flash-lite";
 let geminiUnavailableUntil = 0;
 
 export function getGeminiModel(): string {
-  return process.env.GEMINI_MODEL?.trim() || "gemini-3.5-flash-lite";
+  return process.env.GEMINI_MODEL?.trim() || FREE_TIER_GEMINI_MODEL;
 }
 
 export async function callGeminiStructured<T>(
@@ -62,6 +63,13 @@ export async function callGeminiStructured<T>(
   }
 
   const model = request.modelOverride || getGeminiModel();
+  // Free Tier only: reject any model override or environment value outside the
+  // single model currently documented by Google as available on the Free Tier.
+  // Also reject file payloads here as defense in depth, independently of callers.
+  if (model !== FREE_TIER_GEMINI_MODEL || request.fileInput) {
+    safeLogError("GEMINI", "Requête bloquée : modèle hors palier gratuit ou pièce jointe interdite.");
+    return null;
+  }
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
   const parts: Array<Record<string, unknown>> = [];
 
