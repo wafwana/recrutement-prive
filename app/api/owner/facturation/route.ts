@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { auth, getActiveSessionContext } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { hasPermission } from "@/lib/auth/permissions";
+import { getOwnerBillingLegalSettings } from "@/lib/owner/billing-legal-settings";
 
 async function requireBillingAccess() {
   const activeSession = getActiveSessionContext();
@@ -11,6 +12,12 @@ async function requireBillingAccess() {
   if (!userId || !["OWNER", "ADMIN", "CONSULTANT"].includes(role || "")) return null;
   if (!(await hasPermission(userId, role, "FACTURATION"))) return null;
   return { id: userId, role: role || "" };
+}
+
+function invoiceForActor<T extends { bankAccountSnapshot: unknown }>(invoice: T, role: string) {
+  if (role === "OWNER") return invoice;
+  const { bankAccountSnapshot: _privateBankAccountSnapshot, ...safeInvoice } = invoice;
+  return safeInvoice;
 }
 
 function round2(value: number) {
@@ -51,7 +58,7 @@ export async function GET() {
     }),
   ]);
 
-  return NextResponse.json({ invoices, companies, jobs, presentations });
+  return NextResponse.json({ invoices: invoices.map(invoice => invoiceForActor(invoice, actor.role)), companies, jobs, presentations });
 }
 
 export async function POST(request: Request) {
@@ -70,8 +77,11 @@ export async function POST(request: Request) {
       const percentage = body.percentage == null ? null : Number(body.percentage);
       if (fixedAmountHt !== null && (!Number.isFinite(fixedAmountHt) || fixedAmountHt < 0)) return NextResponse.json({ error: "Forfait HT invalide." }, { status: 400 });
       if (percentage !== null && (!Number.isFinite(percentage) || percentage < 0)) return NextResponse.json({ error: "Pourcentage invalide." }, { status: 400 });
+      const legalSettings = await getOwnerBillingLegalSettings();
+      const configuredVatRate = legalSettings.vatRegime === "FRANCHISE_BASE" ? 0 : Number(body.vatRate ?? 20);
+      if (!Number.isFinite(configuredVatRate) || configuredVatRate < 0 || configuredVatRate > 100) return NextResponse.json({ error: "TVA invalide." }, { status: 400 });
       const rule = await prisma.recruitmentBillingRule.create({
-        data: { jobId, billingType, fixedAmountHt, percentage, vatRate: Number(body.vatRate ?? 20), currency: String(body.currency || "EUR"), paymentTerms: body.paymentTerms || null },
+        data: { jobId, billingType, fixedAmountHt, percentage, vatRate: configuredVatRate, currency: String(body.currency || "EUR"), paymentTerms: body.paymentTerms || null },
       });
       await prisma.auditLog.create({ data: { actorUserId: actor.id, actorRole: actor.role, action: "CREATE_BILLING_RULE", targetType: "RECRUITMENT_BILLING_RULE", targetId: rule.id, details: { jobId, billingType } } });
       return NextResponse.json({ rule }, { status: 201 });
@@ -100,25 +110,41 @@ export async function POST(request: Request) {
       if (!invoiceId) return NextResponse.json({ error: "Facture obligatoire." }, { status: 400 });
       const invoice = await prisma.recruitmentInvoice.update({ where: { id: invoiceId }, data: { status: "ISSUED", issuedAt: new Date() } });
       await prisma.auditLog.create({ data: { actorUserId: actor.id, actorRole: actor.role, action: "ISSUE_RECRUITMENT_INVOICE", targetType: "RECRUITMENT_INVOICE", targetId: invoice.id, details: { invoiceNumber: invoice.invoiceNumber } } });
-      return NextResponse.json({ invoice });
+      return NextResponse.json({ invoice: invoiceForActor(invoice, actor.role) });
     }
 
     if (body.action !== "CREATE_INVOICE") return NextResponse.json({ error: "Action inconnue." }, { status: 400 });
 
     const companyId = String(body.companyId || "");
+    const bankAccountKey = body.bankAccountKey === "BE" ? "BE" : "FR";
     const jobId = body.jobId ? String(body.jobId) : null;
     const presentationId = body.presentationId ? String(body.presentationId) : null;
     const amountHt = Number(body.amountHt);
-    const vatRate = Number(body.vatRate ?? 20);
+    const legalSettings = await getOwnerBillingLegalSettings();
+    const vatRate = legalSettings.vatRegime === "FRANCHISE_BASE" ? 0 : Number(body.vatRate ?? 20);
     if (!companyId || !Number.isFinite(amountHt) || amountHt <= 0) return NextResponse.json({ error: "Entreprise et montant HT obligatoires." }, { status: 400 });
     if (!Number.isFinite(vatRate) || vatRate < 0 || vatRate > 100) return NextResponse.json({ error: "TVA invalide." }, { status: 400 });
 
+    const bankSetting = await prisma.systemSetting.findUnique({ where: { key: "owner.billing.bank-accounts" } });
+    const configuredAccounts = Array.isArray(bankSetting?.value) ? bankSetting.value as Array<Record<string, unknown>> : [];
+    const selectedAccount = configuredAccounts.find(account => account.key === bankAccountKey);
+    if (!selectedAccount || typeof selectedAccount.iban !== "string" || !selectedAccount.iban.trim()) {
+      return NextResponse.json({ error: bankAccountKey === "FR" ? "Le compte bancaire français n’est pas encore configuré dans l’espace OWNER." : "Le compte bancaire belge n’est pas encore configuré dans l’espace OWNER." }, { status: 400 });
+    }
+    const bankAccountSnapshot = {
+      key: bankAccountKey, label: String(selectedAccount.label || (bankAccountKey === "FR" ? "Compte français" : "Compte belge")),
+      country: String(selectedAccount.country || bankAccountKey), accountHolder: String(selectedAccount.accountHolder || ""),
+      bankName: String(selectedAccount.bankName || ""), iban: String(selectedAccount.iban), bic: String(selectedAccount.bic || ""),
+      currency: String(selectedAccount.currency || "EUR"), paymentInstructions: String(selectedAccount.paymentInstructions || ""),
+    };
     const amountTva = round2(amountHt * vatRate / 100);
     const amountTtc = round2(amountHt + amountTva);
     const dueAt = new Date();
     dueAt.setDate(dueAt.getDate() + Number(body.paymentDays ?? 30));
     const invoice = await prisma.recruitmentInvoice.create({
       data: {
+        bankAccountKey,
+        bankAccountSnapshot,
         invoiceNumber: invoiceNumber(),
         companyId,
         jobId,
@@ -133,11 +159,11 @@ export async function POST(request: Request) {
         currency: String(body.currency || "EUR"),
         issuedAt: body.issueNow ? new Date() : null,
         dueAt,
-        notes: body.notes ? String(body.notes) : null,
+        notes: [body.notes ? String(body.notes) : null, legalSettings.vatRegime === "FRANCHISE_BASE" ? legalSettings.vatMention : null].filter(Boolean).join("\n") || null,
       },
     });
     await prisma.auditLog.create({ data: { actorUserId: actor.id, actorRole: actor.role, action: "CREATE_RECRUITMENT_INVOICE", targetType: "RECRUITMENT_INVOICE", targetId: invoice.id, details: { invoiceNumber: invoice.invoiceNumber, companyId, jobId, presentationId, amountHt: invoice.amountHt, amountTtc: invoice.amountTtc } } });
-    return NextResponse.json({ invoice }, { status: 201 });
+    return NextResponse.json({ invoice: invoiceForActor(invoice, actor.role) }, { status: 201 });
   } catch (error) {
     console.error("[billing] error", error);
     return NextResponse.json({ error: "Erreur lors de l’opération de facturation." }, { status: 500 });
