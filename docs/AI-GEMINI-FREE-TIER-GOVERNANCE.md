@@ -21,6 +21,25 @@ Cette politique locale s'inscrit dans le standard commun applicable à toutes le
 ## Confidentialité
 La politique existante `lib/ai/privacy.ts` reste la source de vérité. Les fichiers CV et pièces jointes restent interdits à Gemini gratuit. Seuls les champs explicitement autorisés et reconstruits par allowlist peuvent être transmis. Aucun texte brut, donnée nominative de candidat, coordonnées, identifiant interne ou donnée confidentielle d'entreprise ne doit être envoyé.
 
+## Assistant candidat — périmètre fonctionnel
+L'assistant de l'espace candidat doit être un accompagnateur facultatif, accessible sans devenir une condition d'inscription, de dépôt de CV ou d'accès aux offres.
+
+Fonctions prévues :
+1. Guider le candidat étape par étape pendant la création de son compte et la complétion de son profil, sans demander ni collecter à nouveau les informations déjà présentes.
+2. Expliquer les champs du formulaire et signaler les éléments manquants; le candidat conserve la main sur chaque saisie et validation.
+3. Aider à structurer un CV, organiser les rubriques, corriger l'orthographe et améliorer la formulation des expériences et compétences déclarées.
+4. Proposer des formulations adaptées à un métier ou à une offre, sans inventer de diplôme, certification, expérience, employeur, date, compétence ou résultat.
+5. Permettre au candidat de prévisualiser, modifier et valider lui-même chaque proposition avant toute sauvegarde ou remplacement de son CV.
+6. Fournir des conseils généraux sur la recherche d'emploi, les entretiens et la présentation professionnelle.
+
+## Confidentialité de l'assistant candidat
+- Avant la première utilisation de l'assistant et dès l'entrée dans l'espace candidat, afficher une information claire sur la confidentialité, l'usage des données et les limites de l'IA.
+- Expliquer explicitement que les CV, coordonnées, données nominatives, pièces jointes et informations personnelles ne sont pas transmis à Gemini Free Tier.
+- Ne jamais transmettre un CV réel ou un extrait permettant d'identifier le candidat à Gemini Free Tier, même après simple masquage du nom si d'autres identifiants subsistent.
+- Les suggestions Gemini doivent s'appuyer sur des consignes générales, exemples fictifs ou contenus synthétiques autorisés. Le traitement du CV réel reste dans l'environnement de la plateforme via les outils locaux/autorisés.
+- Ne pas demander un consentement global ou forcé pour accéder aux fonctions essentielles; l'assistant est facultatif.
+- Ne jamais conserver ou réutiliser les conversations pour enrichir un profil candidat sans information et base juridique appropriées.
+
 ## Pôle 2
 Le Pôle 2 réutilise le même client IA contrôlé que Recrutement Privé. Il ne doit pas créer une intégration indépendante ni contourner les garde-fous de `lib/ai/privacy.ts`.
 
