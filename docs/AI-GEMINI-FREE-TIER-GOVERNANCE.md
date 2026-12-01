@@ -99,3 +99,19 @@ L'activation réelle exige une clé Free Tier stockée dans les variables d'envi
 
 ## Verrouillage de la gratuité
 La clé doit appartenir à un projet Google AI Studio explicitement affiché comme **Free Tier**, sans compte de facturation Google Cloud associé. Si un projet Google existant est déjà lié à la facturation, ne pas le réutiliser : créer un projet distinct sans compte de facturation et générer la clé dans ce projet. Ne jamais cliquer sur « Set up billing », « Upgrade » ou activer le prépaiement. Au quota atteint, laisser l'API renvoyer une erreur et conserver le fallback local.
+
+
+## Assistant OWNER — devis, factures et catalogue commercial
+
+L'assistant OWNER peut accompagner la gestion documentaire dans l'espace « Devis et facturation » de Recrutement Privé.
+
+- L'OWNER peut demander en langage naturel de reformuler une désignation, proposer une clause, adapter une condition, ajouter une prestation ou proposer une nouvelle condition commerciale.
+- L'assistant retourne une proposition structurée et un aperçu avant/après ; il ne modifie aucun document, tarif, clause, paramètre fiscal ou bancaire sans validation explicite de l'OWNER.
+- Les documents, modèles, clauses et conditions sont versionnés. Le modèle de facture original approuvé est conservé comme référence non écrasable ; les devis réutilisent le même moteur documentaire et le même style sans créer une infrastructure parallèle.
+- L'assistant ne fixe pas de prix de lui-même. Il consulte le catalogue commercial validé côté serveur ; si aucun tarif n'est enregistré, il propose « sur devis / tarif à définir » et laisse l'OWNER décider.
+- Les gestes commerciaux sont des propositions contrôlées : le tarif catalogue reste intact, le calcul de remise est exécuté côté serveur, l'OWNER valide, et l'action est auditée. Les notes confidentielles et motifs internes ne sont jamais exposés au client.
+- Gemini ne choisit pas le compte bancaire ni le régime fiscal. Ces paramètres sont sélectionnés par l'OWNER dans l'interface et seuls les paramètres sélectionnés sont injectés dans le document client.
+- Gemini ne peut pas modifier une facture déjà émise ; une correction suit le processus comptable approprié.
+- L'assistant ne peut pas supprimer ou contourner le paiement préalable obligatoire avant entretien, mise en relation ou communication de coordonnées candidat.
+- Les données réelles de clients, coordonnées bancaires, identifiants, notes OWNER et données personnelles ne sont pas envoyées au Free Tier. Gemini ne reçoit que des consignes générales ou des données synthétiques autorisées par la politique de confidentialité existante.
+- Les actions acceptées passent par une allowlist serveur, revalident la session et le rôle OWNER, puis inscrivent un événement d'audit. Aucun outil financier ou documentaire ne peut être exécuté sur la seule instruction textuelle du modèle.
