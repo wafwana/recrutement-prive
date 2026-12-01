@@ -142,3 +142,12 @@ Le code existant au commit de référence ne met pas encore en œuvre cette gril
 La réalisation doit donc introduire un achat de forfait traçable, rattacher les entretiens au forfait, empêcher toute consommation au-delà du solde, enregistrer la preuve de paiement vérifiée et permettre la déduction du forfait sur la facture finale de recrutement. Le prix du forfait doit être fixé côté serveur à partir d'une grille contrôlée, jamais accepté librement depuis le navigateur.
 
 La franchise en base de TVA actuellement configurée doit être respectée dans la facturation : montant total dû identique au prix commercial annoncé et mention légale « TVA non applicable, article 293 B du CGI ». Ne pas reprendre le calcul historique 82,50 € HT + 20 % de TVA comme base de calcul du forfait tant que le régime OWNER reste en franchise.
+
+
+## G. Classement bancaire séparé France / Belgique
+
+Le paramétrage de deux IBAN ne suffit pas à lui seul : le suivi documentaire doit également conserver deux dossiers distincts, un dossier France et un dossier Belgique. Chaque facture, avis de règlement, justificatif de virement et rapprochement doit être classé selon le compte réellement choisi pour l'opération. Le dossier d'une opération conserve sa provenance et son compte de destination ; aucune pièce ni aucun mouvement ne doit être fusionné automatiquement entre les deux dossiers.
+
+Le choix du compte et son instantané doivent rester attachés à la facture émise, même si les coordonnées bancaires OWNER sont modifiées ultérieurement. Pour les forfaits de contacts sécurisés réglés par virement, le même principe doit être appliqué : compte de réception choisi, instructions de règlement et référence de paiement conservés avec l'achat du forfait.
+
+État constaté : PR #388 a créé les deux configurations de comptes et l'instantané bancaire sur les factures de recrutement. Le classement documentaire réellement séparé des opérations FR/BE et son rapprochement restent à développer ; ne pas présenter cette partie comme déjà opérationnelle.
