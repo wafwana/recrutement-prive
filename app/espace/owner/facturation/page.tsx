@@ -17,6 +17,11 @@ type Legal = {
   annualRevenueOutsidePlatform: number; annualNetProfitEstimate: number;
 };
 type Monitoring = { year: number; platformTurnoverHt: number; annualTurnoverHt: number; vatAlert: string; companyReviewAlerts: string[] };
+type BankAccount = { key: "FR" | "BE"; label: string; country: "FR" | "BE"; accountHolder: string; bankName: string; iban: string; bic: string; currency: string; paymentInstructions: string };
+const defaultBankAccounts: BankAccount[] = [
+  { key: "FR", label: "Compte français", country: "FR", accountHolder: "", bankName: "", iban: "", bic: "", currency: "EUR", paymentInstructions: "" },
+  { key: "BE", label: "Compte belge", country: "BE", accountHolder: "", bankName: "", iban: "", bic: "", currency: "EUR", paymentInstructions: "" },
+];
 
 const defaultProfile: Profile = { country: "FR", currency: "EUR" };
 const defaultLegal: Legal = {
@@ -35,6 +40,7 @@ export default function OwnerFacturationPage() {
   const [profile, setProfile] = useState<Profile>(defaultProfile);
   const [legal, setLegal] = useState<Legal>(defaultLegal);
   const [monitoring, setMonitoring] = useState<Monitoring | null>(null);
+  const [bankAccounts, setBankAccounts] = useState<BankAccount[]>(defaultBankAccounts);
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(true);
 
@@ -47,6 +53,7 @@ export default function OwnerFacturationPage() {
       .then(data => {
         if (data.profile) setProfile({ ...defaultProfile, ...Object.fromEntries(Object.entries(data.profile).map(([key, value]) => [key, value ?? defaultProfile[key as keyof Profile]])) });
         if (data.legal) setLegal({ ...defaultLegal, ...data.legal });
+        if (Array.isArray(data.bankAccounts)) setBankAccounts(defaultBankAccounts.map(account => ({ ...account, ...(data.bankAccounts.find((saved: BankAccount) => saved.key === account.key) || {}) })));
         if (data.monitoring) setMonitoring(data.monitoring);
       })
       .catch(() => setMessage("Impossible de charger le profil. Réessaie depuis ton espace OWNER."))
@@ -67,7 +74,7 @@ export default function OwnerFacturationPage() {
     setMessage("");
     const response = await fetch("/api/owner/billing-profile", {
       method: "PUT", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ profile: { ...profile, legalName: legal.legalName }, legal }),
+      body: JSON.stringify({ profile: { ...profile, legalName: legal.legalName }, legal, bankAccounts }),
     });
     const data = await response.json();
     if (!response.ok) {
@@ -111,15 +118,23 @@ export default function OwnerFacturationPage() {
         </section>
 
         <section className="mt-6 border border-white/10 bg-white/[0.02] p-6">
-          <h2 className="text-lg font-semibold">Coordonnées de règlement Revolut</h2>
-          <p className="mt-2 text-xs leading-5 text-white/45">Compte de réception provisoire confirmé par l'OWNER. Les données bancaires sont réservées à l'espace OWNER.</p>
-          <div className="mt-6 grid gap-5 md:grid-cols-2">
-            {field("Titulaire du compte", profile.accountHolder, value => setProfileField("accountHolder", value))}
-            {field("Banque", profile.bankName, value => setProfileField("bankName", value))}
-            {field("IBAN", profile.iban, value => setProfileField("iban", value))}
-            {field("BIC / SWIFT", profile.bic, value => setProfileField("bic", value))}
+          <h2 className="text-lg font-semibold">Comptes bancaires de réception</h2>
+          <p className="mt-2 text-xs leading-5 text-white/45">Les comptes français et belge sont gérés séparément. Chaque nouvelle facture doit choisir un compte et conserver ses coordonnées au moment de son émission. Informations visibles uniquement par l'OWNER.</p>
+          <div className="mt-6 grid gap-6 md:grid-cols-2">
+            {bankAccounts.map((account, index) => (
+              <div key={account.key} className="border border-white/10 p-5">
+                <h3 className="mb-4 font-semibold">{account.key === "FR" ? "Compte français" : "Compte belge"}</h3>
+                <div className="grid gap-4">
+                  {field("Titulaire du compte", account.accountHolder, value => setBankAccounts(current => current.map((item, i) => i === index ? { ...item, accountHolder: value } : item))}
+                  {field("Banque", account.bankName, value => setBankAccounts(current => current.map((item, i) => i === index ? { ...item, bankName: value } : item))}
+                  {field("IBAN", account.iban, value => setBankAccounts(current => current.map((item, i) => i === index ? { ...item, iban: value.replace(/\\s/g, "").toUpperCase() } : item))}
+                  {field("BIC / SWIFT", account.bic, value => setBankAccounts(current => current.map((item, i) => i === index ? { ...item, bic: value.toUpperCase() } : item))}
+                  {field("Instructions de virement", account.paymentInstructions, value => setBankAccounts(current => current.map((item, i) => i === index ? { ...item, paymentInstructions: value } : item))}
+                </div>
+                <p className="mt-3 text-[11px] text-white/40">{account.iban ? "Compte renseigné" : "À renseigner avant de pouvoir l'affecter à une facture"}</p>
+              </div>
+            ))}
           </div>
-          <label className="mt-5 block"><span className="mb-2 block text-[10px] uppercase tracking-[0.16em] text-white/50">Instructions de virement</span><textarea value={profile.paymentInstructions ?? ""} onChange={event => setProfileField("paymentInstructions", event.target.value)} rows={3} className="w-full border border-white/10 bg-white/[0.03] px-4 py-3 text-sm outline-none focus:border-[#c7a15a]" /></label>
         </section>
 
         <section className="mt-6 border border-white/10 bg-white/[0.02] p-6">
