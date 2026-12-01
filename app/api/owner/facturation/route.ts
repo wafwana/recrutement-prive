@@ -14,6 +14,12 @@ async function requireBillingAccess() {
   return { id: userId, role: role || "" };
 }
 
+function invoiceForActor<T extends { bankAccountSnapshot: unknown }>(invoice: T, role: string) {
+  if (role === "OWNER") return invoice;
+  const { bankAccountSnapshot: _privateBankAccountSnapshot, ...safeInvoice } = invoice;
+  return safeInvoice;
+}
+
 function round2(value: number) {
   return Math.round((value + Number.EPSILON) * 100) / 100;
 }
@@ -52,7 +58,7 @@ export async function GET() {
     }),
   ]);
 
-  return NextResponse.json({ invoices, companies, jobs, presentations });
+  return NextResponse.json({ invoices: invoices.map(invoice => invoiceForActor(invoice, actor.role)), companies, jobs, presentations });
 }
 
 export async function POST(request: Request) {
@@ -104,7 +110,7 @@ export async function POST(request: Request) {
       if (!invoiceId) return NextResponse.json({ error: "Facture obligatoire." }, { status: 400 });
       const invoice = await prisma.recruitmentInvoice.update({ where: { id: invoiceId }, data: { status: "ISSUED", issuedAt: new Date() } });
       await prisma.auditLog.create({ data: { actorUserId: actor.id, actorRole: actor.role, action: "ISSUE_RECRUITMENT_INVOICE", targetType: "RECRUITMENT_INVOICE", targetId: invoice.id, details: { invoiceNumber: invoice.invoiceNumber } } });
-      return NextResponse.json({ invoice });
+      return NextResponse.json({ invoice: invoiceForActor(invoice, actor.role) });
     }
 
     if (body.action !== "CREATE_INVOICE") return NextResponse.json({ error: "Action inconnue." }, { status: 400 });
@@ -157,7 +163,7 @@ export async function POST(request: Request) {
       },
     });
     await prisma.auditLog.create({ data: { actorUserId: actor.id, actorRole: actor.role, action: "CREATE_RECRUITMENT_INVOICE", targetType: "RECRUITMENT_INVOICE", targetId: invoice.id, details: { invoiceNumber: invoice.invoiceNumber, companyId, jobId, presentationId, amountHt: invoice.amountHt, amountTtc: invoice.amountTtc } } });
-    return NextResponse.json({ invoice }, { status: 201 });
+    return NextResponse.json({ invoice: invoiceForActor(invoice, actor.role) }, { status: 201 });
   } catch (error) {
     console.error("[billing] error", error);
     return NextResponse.json({ error: "Erreur lors de l’opération de facturation." }, { status: 500 });
