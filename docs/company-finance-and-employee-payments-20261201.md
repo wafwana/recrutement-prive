@@ -108,3 +108,37 @@ Pour les employés, notifier les échéances et les informations de paiement qui
 - La permission `FACTURATION` existe déjà et l'OWNER la possède toujours. Aucune permission de paie n'existe dans la liste actuelle ; les données de rémunération ne doivent pas être exposées via cette permission.
 
 Ces constats imposent une conception additive et des tests de non-régression. Toute migration devra faire l'objet d'un contrôle de schéma en lecture seule et d'une sauvegarde vérifiée avant toute action sur la base de production.
+
+
+## E. Grille commerciale des contacts sécurisés — décision OWNER validée
+
+Un entretien dure 30 minutes. Les trois forfaits dégressifs validés sont :
+
+| Forfait | Contenu | Prix total |
+|---|---:|---:|
+| Découverte | 1 entretien de 30 minutes | 99 € |
+| Suivi | 2 entretiens de 30 minutes | 179 € |
+| Approfondi | 3 entretiens de 30 minutes | 249 € |
+
+Le prix affiché est le montant total à régler par l'entreprise pour le forfait choisi. Le paiement intégral est exigé avant le premier entretien. Le forfait donne droit au nombre d'entretiens indiqué pour le même candidat ; chaque entretien consommé décrémente le solde disponible.
+
+En cas d'embauche du candidat, le montant du forfait déjà payé est intégralement imputé sur les honoraires de recrutement convenus. La facture finale fait apparaître les honoraires, le forfait déjà réglé en déduction et le solde restant à payer. Aucun double encaissement du forfait.
+
+Texte explicatif à afficher avant commande :
+« Choisissez le nombre d'entretiens sécurisés souhaité avec ce candidat. Chaque entretien dure 30 minutes. Le forfait est réglé en totalité avant le premier entretien. Si vous recrutez ce candidat, le montant déjà versé est déduit de vos honoraires de recrutement. »
+
+La durée de validité, le traitement des forfaits partiellement utilisés, les annulations et les remboursements ne sont pas encore arrêtés : aucune règle ne doit être inventée ou activée avant décision de l'OWNER.
+
+## F. Écarts techniques à corriger pour rendre la décision opérationnelle
+
+Le code existant au commit de référence ne met pas encore en œuvre cette grille :
+- `lib/payments/secure-contact.ts` crée une session Stripe à montant fixe de 99 € (9900 centimes) pour un seul entretien.
+- `app/api/contacts/secure/route.ts` crée chaque `ContactMeeting` avec le prix unitaire fixe de 99 €.
+- L'écran OWNER des contacts sécurisés présente encore « 30 min · 99 € TTC » et « 3 contacts → décision », sans gestion d'un forfait acheté, consommé et restant.
+- Le schéma `ContactMeeting` porte un prix et un statut de paiement par entretien ; il n'existe pas encore de modèle de commande/forfait permettant de tracer le montant payé, le nombre de crédits et leur consommation.
+- Le parcours de virement bancaire manuel ne mémorise pas encore le compte FR/BE choisi ni un instantané bancaire propre au règlement du forfait.
+- Le modèle de facture PDF avec identité visuelle/logo n'est pas encore intégré dans le parcours constaté.
+
+La réalisation doit donc introduire un achat de forfait traçable, rattacher les entretiens au forfait, empêcher toute consommation au-delà du solde, enregistrer la preuve de paiement vérifiée et permettre la déduction du forfait sur la facture finale de recrutement. Le prix du forfait doit être fixé côté serveur à partir d'une grille contrôlée, jamais accepté librement depuis le navigateur.
+
+La franchise en base de TVA actuellement configurée doit être respectée dans la facturation : montant total dû identique au prix commercial annoncé et mention légale « TVA non applicable, article 293 B du CGI ». Ne pas reprendre le calcul historique 82,50 € HT + 20 % de TVA comme base de calcul du forfait tant que le régime OWNER reste en franchise.
