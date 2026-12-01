@@ -110,6 +110,7 @@ export async function POST(request: Request) {
     if (body.action !== "CREATE_INVOICE") return NextResponse.json({ error: "Action inconnue." }, { status: 400 });
 
     const companyId = String(body.companyId || "");
+    const bankAccountKey = body.bankAccountKey === "BE" ? "BE" : "FR";
     const jobId = body.jobId ? String(body.jobId) : null;
     const presentationId = body.presentationId ? String(body.presentationId) : null;
     const amountHt = Number(body.amountHt);
@@ -118,12 +119,26 @@ export async function POST(request: Request) {
     if (!companyId || !Number.isFinite(amountHt) || amountHt <= 0) return NextResponse.json({ error: "Entreprise et montant HT obligatoires." }, { status: 400 });
     if (!Number.isFinite(vatRate) || vatRate < 0 || vatRate > 100) return NextResponse.json({ error: "TVA invalide." }, { status: 400 });
 
+    const bankSetting = await prisma.systemSetting.findUnique({ where: { key: "owner.billing.bank-accounts" } });
+    const configuredAccounts = Array.isArray(bankSetting?.value) ? bankSetting.value as Array<Record<string, unknown>> : [];
+    const selectedAccount = configuredAccounts.find(account => account.key === bankAccountKey);
+    if (!selectedAccount || typeof selectedAccount.iban !== "string" || !selectedAccount.iban.trim()) {
+      return NextResponse.json({ error: bankAccountKey === "FR" ? "Le compte bancaire français n’est pas encore configuré dans l’espace OWNER." : "Le compte bancaire belge n’est pas encore configuré dans l’espace OWNER." }, { status: 400 });
+    }
+    const bankAccountSnapshot = {
+      key: bankAccountKey, label: String(selectedAccount.label || (bankAccountKey === "FR" ? "Compte français" : "Compte belge")),
+      country: String(selectedAccount.country || bankAccountKey), accountHolder: String(selectedAccount.accountHolder || ""),
+      bankName: String(selectedAccount.bankName || ""), iban: String(selectedAccount.iban), bic: String(selectedAccount.bic || ""),
+      currency: String(selectedAccount.currency || "EUR"), paymentInstructions: String(selectedAccount.paymentInstructions || ""),
+    };
     const amountTva = round2(amountHt * vatRate / 100);
     const amountTtc = round2(amountHt + amountTva);
     const dueAt = new Date();
     dueAt.setDate(dueAt.getDate() + Number(body.paymentDays ?? 30));
     const invoice = await prisma.recruitmentInvoice.create({
       data: {
+        bankAccountKey,
+        bankAccountSnapshot,
         invoiceNumber: invoiceNumber(),
         companyId,
         jobId,
