@@ -45,7 +45,9 @@ export const FREE_TIER_GEMINI_MODEL = "gemini-3.5-flash-lite";
 let geminiUnavailableUntil = 0;
 
 export function getGeminiModel(): string {
-  return process.env.GEMINI_MODEL?.trim() || FREE_TIER_GEMINI_MODEL;
+  // Free Tier is intentionally hard-pinned. Environment overrides are ignored;
+  // callGeminiStructured also rejects any per-request override before network.
+  return FREE_TIER_GEMINI_MODEL;
 }
 
 export async function callGeminiStructured<T>(
