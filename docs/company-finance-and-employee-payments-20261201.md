@@ -95,3 +95,16 @@ Pour les employés, notifier les échéances et les informations de paiement qui
 - Ne pas inventer de politique d'utilisation/remboursement des forfaits.
 - Ne pas assimiler le suivi de paie à un calcul légal de paie.
 - Ne pas créer un fournisseur de paiement, séquestre ou service payant supplémentaire.
+
+
+## Constat technique initial (main au commit de référence)
+
+- Le modèle `Company` et les appartenances `CompanyMember` existent déjà ; les pages entreprise sont déjà cloisonnées par appartenance. Il faut étendre ces parcours, pas créer un deuxième espace entreprise.
+- `RecruitmentInvoice`, `RecruitmentInvoicePayment`, `RecruitmentBillingRule`, le profil légal OWNER et les comptes bancaires FR/BE existent déjà.
+- Le paiement de facture actuel enregistre directement un paiement et passe la facture à `PAID` ou `PARTIALLY_PAID`. Cette opération doit être sécurisée pour distinguer annonce de virement, réception vérifiée et rapprochement ; elle ne doit pas compter un paiement déclaré comme encaissé.
+- `FinancialPayoutRequest` existe déjà, avec statuts `PENDING/AUTHORIZED/REJECTED`, et synchronisation vers la pré-comptabilité lors de l'autorisation. Son usage actuel vise une demande de versement générique/prestataire ; ne pas le détourner automatiquement pour la paie sans vérifier les flux, interfaces et contraintes comptables.
+- Aucun modèle de paie/employé dédié n'a été identifié dans le schéma actuel. Les rôles applicatifs sont `OWNER`, `ADMIN`, `CONSULTANT`, `ENTREPRISE`, `CANDIDAT` ; il faudra identifier les collaborateurs réellement employés sans assimiler arbitrairement tout ADMIN/CONSULTANT à un salarié.
+- `OwnerNotification` est une notification interne OWNER, pas un canal de notification client/employé. Les canaux de notification destinataire doivent être réutilisés uniquement après vérification de leur confidentialité et de leur délivrabilité.
+- La permission `FACTURATION` existe déjà et l'OWNER la possède toujours. Aucune permission de paie n'existe dans la liste actuelle ; les données de rémunération ne doivent pas être exposées via cette permission.
+
+Ces constats imposent une conception additive et des tests de non-régression. Toute migration devra faire l'objet d'un contrôle de schéma en lecture seule et d'une sauvegarde vérifiée avant toute action sur la base de production.
