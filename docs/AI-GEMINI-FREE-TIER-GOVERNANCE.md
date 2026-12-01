@@ -24,3 +24,7 @@ Le Pôle 2 réutilise le même client IA contrôlé que Recrutement Privé. Il n
 
 ## Activation et contrôle
 L'activation réelle exige une clé Free Tier stockée dans les variables d'environnement sécurisées de déploiement. Avant toute activation en production, vérifier dans Google AI Studio/Google Cloud que le projet reste sans compte de facturation associé. Ne jamais tester avec des CV réels ou des données client.
+
+
+## Verrouillage de la gratuité
+La clé doit appartenir à un projet Google AI Studio explicitement affiché comme **Free Tier**, sans compte de facturation Google Cloud associé. Google précise que l'association d'un compte de facturation fait passer l'usage en tarification payante; les quotas gratuits ne constituent donc pas une protection si la facturation est activée. Si un projet Google existant est déjà lié à la facturation, ne pas le réutiliser : créer un projet distinct sans compte de facturation et générer la clé dans ce projet. Ne jamais cliquer sur « Set up billing », « Upgrade » ou activer le prépaiement. Au quota atteint, laisser l'API renvoyer une erreur et conserver le fallback local.
