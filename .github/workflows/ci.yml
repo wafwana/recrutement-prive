@@ -94,6 +94,8 @@ jobs:
       - run: npm run test:secure-contact-authorization
       - run: npm run test:cv-matching-dashboard
       - run: npm run test:secure-contact-payments
+      - name: Validate OWNER-only pricing and immutable invoice issuance
+        run: npm run test:owner-billing-authorization
       - name: Validate public contact form input and abuse guard
         run: node --import tsx --test tests/public-contact-validation.test.ts
       - name: Validate CV consent authorization and revocation gate
