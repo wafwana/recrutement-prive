@@ -344,3 +344,47 @@ Gemini peut proposer des ajustements versionnés au catalogue, aux clauses, aux 
 Cette consolidation est une spécification de référence destinée à guider l'implémentation dans le chantier financier existant. Elle ne constitue pas une preuve de livraison du formulaire Devis, du formulaire Facturation, du catalogue dynamique, des engagements de présentation, du moteur de garantie trois candidats, des frais progressifs, du suivi bilatéral, des PDFs ou de l'assistant Gemini.
 
 Aucune mise en production ne peut être déclarée tant que les parcours ne sont pas implémentés, testés (droits OWNER, isolation entreprise, consentement candidat, calculs et arrondis, non-contournement, factures immuables, remises, TVA, paiements et garanties), que CI/OWNER Compatibility sont verts, que la Preview est vérifiée et que les contrôles de sauvegarde et de schéma read-only requis sont terminés. Les migrations de production et le déploiement restent soumis à ces contrôles et à la validation explicite requise.
+
+
+## N. Précisions OWNER — formulaire documentaire, régime fiscal et circuits comptables FR / BE
+
+Cette section précise les exigences de l'espace « Devis et facturation » et prévaut sur toute formulation antérieure moins précise concernant l'interface ou le classement comptable.
+
+### Formulaire unique avec onglets Devis et Facture
+
+Le formulaire OWNER doit être un seul composant métier avec deux onglets clairement visibles :
+- **Devis** : l'en-tête du formulaire, le titre du document, les mentions, la numérotation et les actions correspondent à un devis.
+- **Facture** : le même formulaire bascule sur l'en-tête, les mentions, la numérotation, les statuts et les actions de facturation.
+
+Le changement d'onglet ne doit pas effacer les informations client ou les lignes déjà saisies sans avertissement. Les champs communs, le catalogue, les remises, les calculs, les données fiscales et bancaires réutilisent les mêmes composants et règles serveur. La conversion d'un devis accepté en facture reprend un instantané des éléments acceptés ; elle ne recalcule pas silencieusement les prix ou les conditions.
+
+### Onglet « Régime fiscal / TVA — statut de l'entreprise »
+
+Le formulaire comprend un onglet ou panneau explicite « Régime fiscal / TVA » permettant à l'OWNER de vérifier le statut fiscal de l'entreprise émettrice avant émission :
+- statut d'entreprise configuré (notamment micro-entrepreneur / auto-entrepreneur lorsque ce statut est applicable) ;
+- régime de TVA effectivement applicable : franchise en base ou assujettissement à la TVA ;
+- numéro de TVA intracommunautaire, lorsqu'il existe et doit figurer sur le document ;
+- mention légale correspondante, affichée automatiquement sur l'aperçu du devis ou de la facture ;
+- taux et calcul de TVA appliqués, uniquement selon la configuration fiscale validée.
+
+La mention actuellement configurée en franchise en base est : « TVA non applicable, article 293 B du CGI ». Elle ne doit être affichée que lorsque le régime enregistré et les règles applicables le justifient. Le statut micro-entrepreneur / auto-entrepreneur ne doit pas être assimilé automatiquement à la franchise en base : les deux informations doivent être distinguées et vérifiées. Le formulaire doit avertir l'OWNER si les informations fiscales sont incomplètes ou incohérentes et bloquer l'émission si une mention ou donnée légalement requise manque. Les changements de régime sont réservés à l'OWNER, journalisés et ne modifient jamais rétroactivement les documents déjà émis.
+
+### Dossiers et flux comptables séparés — compte français et compte belge
+
+Le choix du compte bancaire de réception détermine obligatoirement le dossier documentaire et le circuit de traitement de l'opération :
+- **Compte français (FR)** : classement dans le dossier France et transmission vers le circuit comptable français existant, selon les règles de ce circuit.
+- **Compte belge (BE)** : classement dans un dossier Belgique distinct. Les factures, avoirs, paiements, justificatifs et rapprochements associés au compte belge ne sont jamais injectés automatiquement dans le dossier d'envoi comptable français.
+
+Le dossier Belgique doit conserver ses propres documents, références, statuts de transmission et traces de rapprochement. Il peut être consulté et exporté séparément par l'OWNER. Aucun transfert vers le dossier France ou vers un connecteur comptable français ne peut être automatique. Toute transmission exceptionnelle doit être initiée explicitement par l'OWNER après vérification de la destination et des exigences comptables applicables ; elle doit être journalisée.
+
+Le classement repose sur le compte réellement sélectionné et son instantané au moment de l'émission ou de l'encaissement, pas uniquement sur le pays de l'entreprise cliente. Le pays du client, le lieu de prestation et les règles de TVA peuvent avoir des conséquences fiscales distinctes : le système ne doit pas déduire le régime fiscal uniquement de l'IBAN utilisé.
+
+### Tests obligatoires avant mise en production
+
+- Basculer Devis / Facture sans perte silencieuse des données saisies et avec en-tête, mentions et actions corrects.
+- Vérifier l'aperçu et le PDF pour franchise en base, TVA applicable et données fiscales manquantes.
+- Vérifier que le statut micro-entrepreneur n'active pas à lui seul la franchise en base.
+- Émettre un document avec compte FR et vérifier son classement dans le dossier France.
+- Émettre un document avec compte BE et vérifier son classement exclusivement dans le dossier Belgique.
+- Vérifier qu'aucune facture BE, aucun avoir BE, aucun paiement BE ni justificatif BE ne part dans le dossier de transmission comptable français.
+- Vérifier les exports séparés, les droits OWNER, les journaux d'audit et l'absence de régression sur les factures historiques.
