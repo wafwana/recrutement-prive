@@ -10,7 +10,7 @@ type LegalSettings = { vatRegime: "FRANCHISE_BASE" | "VAT_REGISTERED"; vatRate: 
 type Line = { description: string; quantity: number; unitAmount: string; discountPercent: number };
 type Document = {
   id: string; documentType: "QUOTE" | "INVOICE"; invoiceNumber: string; status: string;
-  companyId: string; jobId: string | null; sourceQuoteId: string | null; paymentDays: number; depositAmount: number;
+  companyId: string; jobId: string | null; sourceQuoteId: string | null; revision: number; paymentDays: number; depositAmount: number;
   paymentTerms: string | null; issuedAt: string | null;
   description: string; amountHt: number; amountTva: number; amountTtc: number; currency: string;
   notes: string | null;
@@ -21,6 +21,7 @@ type Document = {
   bankAccountSnapshot: Record<string, string> | null;
   vatRate: number;
   payments: Array<{ id: string; amount: number; status: string; reference: string | null; paidAt: string; receivedAt: string | null; confirmedAt: string | null; reconciledAt: string | null }>;
+  archivedDocuments: Array<{ id: string; name: string; documentRevision: number; createdAt: string }>;
 };
 
 const initialLines: Line[] = [{ description: "", quantity: 1, unitAmount: "", discountPercent: 0 }];
@@ -56,7 +57,6 @@ export default function OwnerBillingDocuments({ profileVersion }: { profileVersi
   const [decisionReference, setDecisionReference] = useState<Record<string, string>>({});
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
-  const [printDocument, setPrintDocument] = useState<Document | null>(null);
   const [editingDocumentId, setEditingDocumentId] = useState<string | null>(null);
 
   const refresh = async () => {
@@ -135,11 +135,6 @@ export default function OwnerBillingDocuments({ profileVersion }: { profileVersi
     } finally {
       setBusy(false);
     }
-  }
-
-  function print(document: Document) {
-    setPrintDocument(document);
-    window.setTimeout(() => window.print(), 50);
   }
 
   const fieldClass = "w-full border border-white/10 bg-[#0b1b2b] px-3 py-2.5 text-sm text-white";
@@ -255,7 +250,7 @@ export default function OwnerBillingDocuments({ profileVersion }: { profileVersi
                     setValidityDays(document.validUntilAt ? Math.max(1, Math.ceil((new Date(document.validUntilAt).getTime() - Date.now()) / 86400000)) : 30);
                     window.scrollTo({ top: 0, behavior: "smooth" });
                   }} className="border border-white/15 px-3 py-2 text-xs">Modifier le brouillon</button>}
-                  <button type="button" onClick={() => print(document)} className="border border-white/15 px-3 py-2 text-xs">Imprimer / PDF</button>
+                  <a href={`/api/owner/facturation/${document.id}/pdf`} target="_blank" rel="noreferrer" className="border border-white/15 px-3 py-2 text-xs">Générer / consulter le PDF</a>
                   {document.documentType === "QUOTE" && document.status === "DRAFT" && <button type="button" disabled={busy || !decisionReference[document.id]?.trim()} onClick={() => void perform({ action: "RECORD_QUOTE_DECISION", quoteId: document.id, decision: "ACCEPTED", acceptanceReference: decisionReference[document.id] }, "Acceptation du devis consignée.")} className="border border-emerald-500/40 px-3 py-2 text-xs text-emerald-200 disabled:opacity-40">Consigner acceptation</button>}
                   {document.documentType === "QUOTE" && document.status === "DRAFT" && <button type="button" disabled={busy} onClick={() => {
                     const reference = window.prompt("Référence du refus client constaté");
@@ -276,31 +271,16 @@ export default function OwnerBillingDocuments({ profileVersion }: { profileVersi
                 <input value={decisionReference[document.id] || ""} onChange={(event) => setDecisionReference((current) => ({ ...current, [document.id]: event.target.value }))} maxLength={500} className={`${fieldClass} mt-2`} placeholder="Référence de l’accord ou du document signé" />
               </label>}
               {document.payments.length > 0 && <p className="mt-3 text-xs text-white/45">Règlements : {document.payments.map((payment) => `${currency.format(payment.amount)} (${payment.status} · déclaré ${new Date(payment.paidAt).toLocaleDateString("fr-FR")}${payment.confirmedAt ? ` · confirmé ${new Date(payment.confirmedAt).toLocaleDateString("fr-FR")}` : ""}${payment.reconciledAt ? ` · rapproché ${new Date(payment.reconciledAt).toLocaleDateString("fr-FR")}` : ""}${payment.reference ? ` · ${payment.reference}` : ""})`).join(" · ")}</p>}
+              {document.archivedDocuments.length > 0 && <div className="mt-3 border-t border-white/10 pt-3">
+                <p className="text-[10px] uppercase tracking-[0.12em] text-white/45">PDF archivés · circuit {document.bankAccountKey} · révisions conservées</p>
+                <div className="mt-2 flex flex-wrap gap-3">{document.archivedDocuments.map((archived) => <a key={archived.id} href={`/api/documents/archive/${archived.id}`} target="_blank" rel="noreferrer" className="text-xs text-[#f1ce8b] underline">{archived.name} · {new Date(archived.createdAt).toLocaleDateString("fr-FR")}</a>)}</div>
+              </div>}
             </article>
           ))}
           {filteredDocuments.length === 0 && <p className="text-xs text-white/45">Aucun document enregistré pour cet onglet.</p>}
         </div>
       </section>
 
-      {printDocument && <div className="print-document mt-6 border border-white/15 bg-white p-8 text-slate-900">
-        <div className="flex justify-between gap-8">
-          <div><h2 className="text-2xl font-bold">{printDocument.documentType === "QUOTE" ? "DEVIS" : "FACTURE"} · Recrutement Privé</h2><p>{printDocument.invoiceNumber}</p><p>{printDocument.status === "DRAFT" ? "BROUILLON — NON ÉMIS" : printDocument.status}</p></div>
-          <div className="text-right"><p>{String(printDocument.issuerSnapshot?.legalName || "Émetteur")} · {String(printDocument.issuerSnapshot?.legalForm || "")}</p><p>{String(printDocument.issuerSnapshot?.address || "")}, {String(printDocument.issuerSnapshot?.postalCode || "")} {String(printDocument.issuerSnapshot?.city || "")} · {String(printDocument.issuerSnapshot?.country || "")}</p><p>SIREN {String(printDocument.issuerSnapshot?.siren || "")} · SIRET {String(printDocument.issuerSnapshot?.siret || "")}</p><p>{String(printDocument.issuerSnapshot?.invoiceEmail || "")}</p></div>
-        </div>
-        <hr className="my-5" />
-        <p><strong>Client :</strong> {String(printDocument.clientSnapshot?.name || "")} · {String(printDocument.clientSnapshot?.address || "")} · {String(printDocument.clientSnapshot?.country || "")} · {String(printDocument.clientSnapshot?.contactEmail || "")}</p>
-        <p className="mt-2">{printDocument.description}</p>
-        <table className="mt-6 w-full text-left text-sm"><thead><tr><th>Désignation</th><th>Qté</th><th>PU HT</th><th>Remise</th><th>Total HT</th></tr></thead><tbody>
-          {(printDocument.lineItems || []).map((line, index) => <tr key={index}><td>{line.description}</td><td>{line.quantity}</td><td>{currency.format(line.unitAmount)}</td><td>{line.discountPercent}%</td><td>{currency.format(line.totalHt)}</td></tr>)}
-        </tbody></table>
-        <div className="mt-6 text-right"><p>HT : {currency.format(printDocument.amountHt)}</p><p>TVA ({printDocument.issuerSnapshot?.vatRegime === "FRANCHISE_BASE" ? 0 : printDocument.vatRate} %) : {currency.format(printDocument.amountTva)}</p><p className="font-bold">TTC : {currency.format(printDocument.amountTtc)}</p><p>Acompte prévu : {currency.format(printDocument.depositAmount)}</p></div>
-        <p className="mt-6">{String(printDocument.issuerSnapshot?.vatMention || "")} {printDocument.issuerSnapshot?.vatRegime === "VAT_REGISTERED" && `N° TVA ${String(printDocument.issuerSnapshot?.vatNumber || "")}`}</p>
-        <p className="mt-4">Règlement sur le compte {printDocument.bankAccountKey} : {String(printDocument.bankAccountSnapshot?.bankName || "")} · IBAN {String(printDocument.bankAccountSnapshot?.iban || "")} · BIC {String(printDocument.bankAccountSnapshot?.bic || "")}</p>
-        <p className="mt-4 text-xs">Conditions : règlement sous {printDocument.paymentDays} jours. Échéance : {printDocument.dueAt ? new Date(printDocument.dueAt).toLocaleDateString("fr-FR") : "—"}. Émis le : {printDocument.issuedAt ? new Date(printDocument.issuedAt).toLocaleDateString("fr-FR") : "—"}. {printDocument.documentType === "QUOTE" && printDocument.validUntilAt ? `Valable jusqu’au ${new Date(printDocument.validUntilAt).toLocaleDateString("fr-FR")}.` : ""}</p>
-        {printDocument.paymentTerms && <p className="mt-3 whitespace-pre-wrap text-xs">{printDocument.paymentTerms}</p>}
-        {printDocument.notes && <p className="mt-3 whitespace-pre-wrap text-xs">{printDocument.notes}</p>}
-      </div>}
-      <style jsx global>{`@media print { body * { visibility: hidden !important; } .print-document, .print-document * { visibility: visible !important; } .print-document { position: absolute; inset: 0; width: 100%; margin: 0; border: 0; color: #111 !important; background: #fff !important; } }`}</style>
     </section>
   );
 }

@@ -651,10 +651,13 @@ model ArchivedDocument {
   year               Int?
   month              Int?
   quarter            Int?
+  recruitmentInvoiceId String?
+  documentRevision   Int?
   verificationNotes  String?
   verifiedAt         DateTime?
   verifiedByUserId   String?
   messages           Message[]
+  recruitmentInvoice RecruitmentInvoice? @relation(fields: [recruitmentInvoiceId], references: [id], onDelete: Restrict)
   createdAt          DateTime              @default(now())
   updatedAt          DateTime              @updatedAt
 
@@ -664,6 +667,7 @@ model ArchivedDocument {
   @@index([candidateId])
   @@index([year, month])
   @@index([year, quarter])
+  @@unique([recruitmentInvoiceId, documentRevision])
 }
 
 model OwnerNotification {
@@ -805,6 +809,7 @@ model RecruitmentInvoice {
   paymentDays       Int      @default(30)
   depositAmount     Float    @default(0)
   paymentTerms      String?
+  revision          Int      @default(1)
   acceptedAt        DateTime?
   acceptanceReference String?
   sourceQuoteId     String?  @unique
@@ -830,6 +835,7 @@ model RecruitmentInvoice {
   presentation      MissionPresentation? @relation(fields: [presentationId], references: [id], onDelete: Restrict)
   billingRule       RecruitmentBillingRule? @relation(fields: [billingRuleId], references: [id], onDelete: SetNull)
   payments          RecruitmentInvoicePayment[]
+  archivedDocuments ArchivedDocument[]
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
   @@index([companyId, status])

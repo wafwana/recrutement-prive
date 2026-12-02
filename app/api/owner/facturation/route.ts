@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { hasPermission } from "@/lib/auth/permissions";
 import { getOwnerBillingLegalSettings } from "@/lib/owner/billing-legal-settings";
 import { calculateBillingTotals, calculatePercentageAmount, type BillingLineInput } from "@/lib/owner/billing-calculation";
+import { archiveBillingDocumentPdf } from "@/lib/owner/archive-billing-document";
 import { z } from "zod";
 
 async function requireBillingAccess() {
@@ -13,7 +14,7 @@ async function requireBillingAccess() {
   const role = typeof session?.user?.role === "string" ? session.user.role : undefined;
   if (!userId || role !== "OWNER") return null;
   if (!(await hasPermission(userId, role, "FACTURATION"))) return null;
-  return { id: userId, role: role || "" };
+  return { id: userId, role: role || "", email: typeof session?.user?.email === "string" ? session.user.email : "" };
 }
 
 function invoiceForActor<T extends { bankAccountSnapshot: unknown }>(invoice: T, role: string) {
@@ -104,6 +105,7 @@ export async function GET() {
         job: { select: { id: true, title: true } },
         presentation: { select: { id: true, presentedAt: true, candidate: { select: { id: true, headline: true, user: { select: { name: true, email: true } } } } } },
         payments: { orderBy: { paidAt: "desc" }, select: { id: true, amount: true, status: true, paidAt: true, receivedAt: true, confirmedAt: true, reconciledAt: true, method: true, reference: true } },
+        archivedDocuments: { orderBy: { documentRevision: "desc" }, select: { id: true, name: true, documentRevision: true, createdAt: true } },
       },
     }),
     prisma.company.findMany({ where: { status: "ACTIVE" }, orderBy: { name: "asc" }, select: { id: true, name: true, country: true, address: true, contactEmail: true, siren: true, siret: true } }),
@@ -226,6 +228,7 @@ export async function POST(request: Request) {
             status: input.data.decision,
             acceptedAt: input.data.decision === "ACCEPTED" ? new Date() : null,
             acceptanceReference: input.data.acceptanceReference,
+            revision: { increment: 1 },
           },
         });
         if (transition.count !== 1) return false;
@@ -249,7 +252,7 @@ export async function POST(request: Request) {
         if (!quote) throw new Error("QUOTE_NOT_ACCEPTED");
         const converted = await tx.recruitmentInvoice.updateMany({
           where: { id: quote.id, documentType: "QUOTE", status: "ACCEPTED" },
-          data: { status: "CONVERTED" },
+          data: { status: "CONVERTED", revision: { increment: 1 } },
         });
         if (converted.count !== 1) throw new Error("QUOTE_ALREADY_CONVERTED");
         const created = await tx.recruitmentInvoice.create({
@@ -343,6 +346,7 @@ export async function POST(request: Request) {
           issuerSnapshot: snapshots.issuerSnapshot,
           clientSnapshot: snapshots.clientSnapshot,
           lineItems: totals.lines,
+          revision: { increment: 1 },
           },
         });
         if (result.count !== 1) return null;
@@ -510,13 +514,17 @@ export async function POST(request: Request) {
       const invoice = await prisma.$transaction(async (tx) => {
         const transition = await tx.recruitmentInvoice.updateMany({
           where: { id: invoiceId, documentType: "INVOICE", status: "DRAFT", issuedAt: null, updatedAt: draft.updatedAt },
-          data: { status: "ISSUED", issuedAt, dueAt },
+          data: { status: "ISSUED", issuedAt, dueAt, revision: { increment: 1 } },
         });
         if (transition.count !== 1) return null;
         await tx.auditLog.create({
           data: { actorUserId: actor.id, actorRole: actor.role, action: "ISSUE_RECRUITMENT_INVOICE", targetType: "RECRUITMENT_INVOICE", targetId: invoiceId, details: { invoiceNumber: draft.invoiceNumber } },
         });
-        return tx.recruitmentInvoice.findUnique({ where: { id: invoiceId } });
+        const issuedInvoice = await tx.recruitmentInvoice.findUnique({ where: { id: invoiceId } });
+        if (!issuedInvoice) return null;
+        if (!actor.email) throw new Error("Adresse OWNER indisponible pour l’archivage du document.");
+        await archiveBillingDocumentPdf(tx, issuedInvoice, { id: actor.id, email: actor.email });
+        return issuedInvoice;
       });
       if (!invoice) {
         return NextResponse.json({ error: "Seule une facture brouillon peut être émise. Une facture déjà émise ne peut pas être modifiée ici." }, { status: 409 });
@@ -536,43 +544,57 @@ export async function POST(request: Request) {
     const vatRate = legalSettings.vatRegime === "FRANCHISE_BASE" ? 0 : legalSettings.vatRate;
     if (!companyId || !Number.isFinite(amountHt) || amountHt <= 0) return NextResponse.json({ error: "Entreprise et montant HT obligatoires." }, { status: 400 });
     const snapshots = await documentSnapshots(companyId, bankAccountKey);
-    const legalConfig = await getOwnerBillingLegalSettings();
     if (!Number.isFinite(vatRate) || ![0, 2.1, 5.5, 10, 20].includes(vatRate)) return NextResponse.json({ error: "Taux de TVA fiscalement configuré invalide." }, { status: 400 });
-    if (body.issueNow && ((legalConfig.vatRegime === "VAT_REGISTERED" && !legalConfig.vatNumber.trim()) || (legalConfig.vatRegime === "FRANCHISE_BASE" && !legalConfig.vatMention.trim()))) {
+    if (body.issueNow && ((legalSettings.vatRegime === "VAT_REGISTERED" && !legalSettings.vatNumber.trim()) || (legalSettings.vatRegime === "FRANCHISE_BASE" && !legalSettings.vatMention.trim()))) {
       return NextResponse.json({ error: "Complète les informations fiscales obligatoires avant émission." }, { status: 400 });
+    }
+    if (jobId) {
+      const job = await prisma.job.findUnique({ where: { id: jobId }, select: { companyId: true } });
+      if (!job || job.companyId !== companyId) return NextResponse.json({ error: "La mission ne correspond pas à cette entreprise." }, { status: 400 });
     }
     const totals = calculateBillingTotals([{ description: String(body.description || "Honoraires de recrutement").slice(0, 300), quantity: 1, unitAmount: amountHt }], vatRate);
     const paymentDays = Number(body.paymentDays ?? 30);
     if (!Number.isInteger(paymentDays) || paymentDays < 0 || paymentDays > 365) return NextResponse.json({ error: "Le délai de règlement doit être compris entre 0 et 365 jours." }, { status: 400 });
     const dueAt = new Date();
     dueAt.setDate(dueAt.getDate() + paymentDays);
-    const invoice = await prisma.recruitmentInvoice.create({
-      data: {
-        documentType: "INVOICE",
-        bankAccountKey,
-        bankAccountSnapshot: snapshots.bankAccountSnapshot,
-        issuerSnapshot: snapshots.issuerSnapshot,
-        clientSnapshot: snapshots.clientSnapshot,
-        invoiceNumber: invoiceNumber(),
-        companyId,
-        jobId,
-        presentationId,
-        billingRuleId: body.billingRuleId ? String(body.billingRuleId) : null,
-        description: String(body.description || "Honoraires de recrutement"),
-        status: body.issueNow ? "ISSUED" : "DRAFT",
-        amountHt: totals.amountHt,
-        vatRate,
-        amountTva: totals.amountTva,
-        amountTtc: totals.amountTtc,
-        currency: String(body.currency || "EUR"),
-        issuedAt: body.issueNow ? new Date() : null,
-        dueAt,
-        paymentDays,
-        lineItems: totals.lines,
-        notes: [body.notes ? String(body.notes) : null, legalSettings.vatRegime === "FRANCHISE_BASE" ? legalSettings.vatMention : null].filter(Boolean).join("\n") || null,
-      },
+    const invoice = await prisma.$transaction(async (tx) => {
+      let created = await tx.recruitmentInvoice.create({
+        data: {
+          documentType: "INVOICE",
+          bankAccountKey,
+          bankAccountSnapshot: snapshots.bankAccountSnapshot,
+          issuerSnapshot: snapshots.issuerSnapshot,
+          clientSnapshot: snapshots.clientSnapshot,
+          invoiceNumber: invoiceNumber(),
+          companyId,
+          jobId,
+          presentationId,
+          billingRuleId: body.billingRuleId ? String(body.billingRuleId) : null,
+          description: String(body.description || "Honoraires de recrutement").slice(0, 500),
+          status: "DRAFT",
+          amountHt: totals.amountHt,
+          vatRate,
+          amountTva: totals.amountTva,
+          amountTtc: totals.amountTtc,
+          currency: "EUR",
+          dueAt,
+          paymentDays,
+          lineItems: totals.lines,
+          notes: [body.notes ? String(body.notes).slice(0, 2000) : null, legalSettings.vatRegime === "FRANCHISE_BASE" ? legalSettings.vatMention : null].filter(Boolean).join("\n") || null,
+        },
+      });
+      await tx.auditLog.create({ data: { actorUserId: actor.id, actorRole: actor.role, action: "CREATE_RECRUITMENT_INVOICE", targetType: "RECRUITMENT_INVOICE", targetId: created.id, details: { invoiceNumber: created.invoiceNumber, companyId, jobId, presentationId, amountHt: created.amountHt, amountTtc: created.amountTtc } } });
+      if (body.issueNow) {
+        if (!actor.email) throw new Error("Adresse OWNER indisponible pour l’archivage du document.");
+        created = await tx.recruitmentInvoice.update({
+          where: { id: created.id },
+          data: { status: "ISSUED", issuedAt: new Date(), revision: { increment: 1 } },
+        });
+        await tx.auditLog.create({ data: { actorUserId: actor.id, actorRole: actor.role, action: "ISSUE_RECRUITMENT_INVOICE", targetType: "RECRUITMENT_INVOICE", targetId: created.id, details: { invoiceNumber: created.invoiceNumber } } });
+        await archiveBillingDocumentPdf(tx, created, { id: actor.id, email: actor.email });
+      }
+      return created;
     });
-    await prisma.auditLog.create({ data: { actorUserId: actor.id, actorRole: actor.role, action: "CREATE_RECRUITMENT_INVOICE", targetType: "RECRUITMENT_INVOICE", targetId: invoice.id, details: { invoiceNumber: invoice.invoiceNumber, companyId, jobId, presentationId, amountHt: invoice.amountHt, amountTtc: invoice.amountTtc } } });
     return NextResponse.json({ invoice: invoiceForActor(invoice, actor.role) }, { status: 201 });
   } catch (error) {
     console.error("[billing] error", error);
