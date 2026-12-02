@@ -388,3 +388,51 @@ Le classement repose sur le compte réellement sélectionné et son instantané 
 - Émettre un document avec compte BE et vérifier son classement exclusivement dans le dossier Belgique.
 - Vérifier qu'aucune facture BE, aucun avoir BE, aucun paiement BE ni justificatif BE ne part dans le dossier de transmission comptable français.
 - Vérifier les exports séparés, les droits OWNER, les journaux d'audit et l'absence de régression sur les factures historiques.
+
+
+## O. Orientation OWNER — collaboration ADMIN et prestations facturées aux entreprises clientes
+
+Cette orientation complète le suivi financier et les paiements des collaborateurs. Elle constitue un cadrage à valider juridiquement et fiscalement ; elle n'autorise pas à convertir artificiellement un salaire en facture de prestation.
+
+### Objectif commercial et financier
+
+Lorsque le besoin réel de l'entreprise cliente correspond à une prestation autonome qu'un professionnel peut fournir en son nom, Recrutement Privé pourra proposer un parcours contractuel dans lequel :
+- l'entreprise cliente commande et règle directement la prestation au prestataire indépendant ;
+- le prestataire est juridiquement et économiquement autonome, immatriculé et responsable de ses obligations fiscales et sociales ;
+- la prestation est définie par un périmètre, un résultat ou livrable, un calendrier, un prix et des critères de réception ;
+- Recrutement Privé intervient, selon le contrat réellement conclu, comme apporteur d'affaires ou plateforme de mise en relation et facture séparément sa commission ou ses frais convenus ;
+- les flux financiers, factures, responsabilités et éventuelles commissions sont tracés séparément.
+
+Ce modèle n'est applicable que si l'entreprise cliente achète réellement un service autonome et non la simple présence ou la mise à disposition d'une personne.
+
+### Interdictions et garde-fous
+
+- Ne jamais imposer à un ADMIN de créer une micro-entreprise ou de facturer une activité qui, dans les faits, est un emploi salarié.
+- Ne jamais utiliser une entreprise cliente comme simple payeur de la rémunération d'un ADMIN qui reste sous l'autorité de Recrutement Privé.
+- Ne jamais maquiller une rémunération, un salaire, une prime ou un lien de subordination en facture, commission ou sous-traitance.
+- Ne pas considérer le seul statut indépendant ou l'existence d'un contrat commercial comme une preuve suffisante d'autonomie.
+- Si Recrutement Privé fixe les horaires, donne des ordres permanents, contrôle l'exécution comme un employeur ou peut sanctionner la personne, faire examiner le risque de requalification avant toute contractualisation.
+- Ne pas mettre en place de prêt lucratif de main-d'œuvre ou de marchandage sous couvert d'une prestation.
+- Ne pas déduire automatiquement qu'un ADMIN est salarié, indépendant ou prestataire : le statut réel et le rôle de chaque personne sont examinés individuellement.
+- Les rôles applicatifs ADMIN et CONSULTANT restent des rôles de sécurité dans la plateforme ; ils ne déterminent pas à eux seuls le statut juridique, social ou fiscal de la personne.
+
+### Parcours à concevoir dans la plateforme
+
+1. Qualifier le besoin de l'entreprise : résultat attendu, prestation précise, autonomie d'exécution et compétences nécessaires.
+2. Identifier le véritable fournisseur contractuel : professionnel indépendant, société prestataire, Recrutement Privé ou employeur légal.
+3. Vérifier les éléments administratifs requis et, lorsque les seuils légaux l'exigent, les justificatifs de vigilance.
+4. Générer les contrats et devis correspondant au modèle réellement retenu, sans modèle unique appliqué à toutes les situations.
+5. Facturer le client par le fournisseur réel de la prestation ; si Recrutement Privé facture une commission d'apport ou d'intermédiation, celle-ci fait l'objet d'une ligne et d'un contrat distincts.
+6. Enregistrer les paiements directement au bon bénéficiaire et conserver les factures, preuves, commissions et rapprochements dans le circuit comptable approprié.
+7. Si la relation relève en réalité du salariat, orienter vers un contrat de travail et un processus de paie conforme plutôt que vers une facture de complaisance.
+
+### Validation préalable obligatoire
+
+Avant activation, faire valider par un avocat en droit social et un expert-comptable :
+- la qualification de la relation entre Recrutement Privé, l'entreprise cliente et le prestataire ;
+- le risque de lien de subordination, de prêt illicite de main-d'œuvre, de marchandage ou de salariat déguisé ;
+- la rédaction des contrats, la responsabilité professionnelle et les assurances ;
+- le traitement TVA, fiscal, social et comptable des factures et commissions ;
+- les obligations de vérification et de conservation des justificatifs.
+
+Aucun paiement, contrat, commission ou changement de statut ne doit être activé automatiquement par l'application sur la seule base d'une sélection ADMIN. L'OWNER valide le modèle contractuel et ses paramètres après avis professionnel.
