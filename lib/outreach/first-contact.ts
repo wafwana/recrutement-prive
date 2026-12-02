@@ -1,7 +1,4 @@
 import { prisma } from "@/lib/prisma";
-import { sendEmail } from "@/lib/email/service";
-
-const AUTO_OUTREACH_ENABLED = process.env.RP_AUTO_OUTREACH_ENABLED === "true";
 
 export type OutreachAudience = "COMPANY" | "CANDIDATE";
 
@@ -48,12 +45,5 @@ export async function queueFirstContact(input: {
   }) : await prisma.outreachContact.create({
     data: { recipientType: input.audience, recipientEmail: normalizedEmail, recipientName: input.name, companyId: input.companyId, candidateUserId: input.candidateUserId, source: input.source, campaignKey, subject: message.subject, bodySnapshot: message.html, status: "QUEUED" },
   });
-  if (!AUTO_OUTREACH_ENABLED) return { queued: true, sent: false, id: record.id, reason: "AUTO_OUTREACH_DISABLED" };
-  const result = await sendEmail({ to: normalizedEmail, subject: message.subject, html: message.html });
-  if (!result.ok) {
-    await prisma.outreachContact.update({ where: { id: record.id }, data: { status: "FAILED", lastError: result.error?.slice(0, 500) } });
-    return { queued: true, sent: false, id: record.id, reason: "DELIVERY_FAILED" };
-  }
-  await prisma.outreachContact.update({ where: { id: record.id }, data: { status: "SENT", providerMessageId: result.id, sentAt: new Date() } });
-  return { queued: true, sent: true, id: record.id };
+  return { queued: true, sent: false, id: record.id, reason: "AWAITING_HUMAN_APPROVAL" };
 }

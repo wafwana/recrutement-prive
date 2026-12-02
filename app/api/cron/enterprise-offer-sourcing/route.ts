@@ -4,7 +4,7 @@ import { recordTechnicalIncident } from "@/lib/monitoring/incident-history";
 import { fetchGlobalJobs, getConfiguredSourcesAsync } from "@/lib/sourcing/global";
 import { analyzeExternalOffer } from "@/lib/sourcing/offer-analyzer";
 import { matchCandidateToJob } from "@/lib/matching/candidate-job";
-import { extractOfferContactEmail, generateExternalOfferOutreach, sendExternalOfferOutreach } from "@/lib/sourcing/outreach";
+import { extractOfferContactEmail, generateExternalOfferOutreach } from "@/lib/sourcing/outreach";
 import { translateJobOfferToFrench } from "@/lib/jobs/translation";
 import { readBatchOffset, writeBatchOffset } from "@/lib/sourcing/batch-state";
 import { selectEnterpriseOfferBatch } from "@/lib/sourcing/enterprise-batch";
@@ -268,12 +268,17 @@ export async function GET(request: Request) {
                 .slice(0, 20)
             : [];
 
-          const existingEnterpriseOffer = inScope && candidateSourceTotal > 0
-            ? await prisma.enterpriseSourcedOffer.findUnique({
-                where: { companyId_externalJobId: { companyId: company.companyId, externalJobId: externalJob.id } },
-                select: { matching: true },
-              })
-            : null;
+          const existingEnterpriseOffer = await prisma.enterpriseSourcedOffer.findUnique({
+            where: { companyId_externalJobId: { companyId: company.companyId, externalJobId: externalJob.id } },
+            select: {
+              matching: true,
+              outreachStatus: true,
+              outreachRecipient: true,
+              outreachSubject: true,
+              outreachBody: true,
+              outreachSentAt: true,
+            },
+          });
           const candidateMatches = inScope && candidateSourceTotal > 0
             ? mergeEnterpriseCandidateMatches(existingEnterpriseOffer?.matching, batchCandidateMatches, 20, activeCandidates.map((candidate) => candidate.id))
             : [];
@@ -283,6 +288,11 @@ export async function GET(request: Request) {
             matches += candidateMatches.length;
           }
 
+          const outreachWasSent = Boolean(existingEnterpriseOffer?.outreachSentAt)
+            || existingEnterpriseOffer?.outreachStatus === "SENT";
+          const preparedOutreachStatus = outreach
+            ? outreach.recipientEmail ? "READY" : "NO_EMAIL"
+            : "NOT_PREPARED";
           await prisma.enterpriseSourcedOffer.upsert({
             where: { companyId_externalJobId: { companyId: company.companyId, externalJobId: externalJob.id } },
             create: {
@@ -296,7 +306,7 @@ export async function GET(request: Request) {
               outreachRecipient: outreach?.recipientEmail ?? null,
               outreachSubject: outreach?.subject ?? null,
               outreachBody: outreach?.text ?? null,
-              outreachStatus: outreach ? (outreach.recipientEmail ? "READY" : "NO_EMAIL") : "NOT_PREPARED",
+              outreachStatus: preparedOutreachStatus,
             },
             update: {
               selectedCountry: item.country,
@@ -304,10 +314,10 @@ export async function GET(request: Request) {
               analysis: safeAnalysis,
               matching: candidateMatches,
               analyzedAt: new Date(),
-              outreachRecipient: outreach?.recipientEmail ?? null,
-              outreachSubject: outreach?.subject ?? null,
-              outreachBody: outreach?.text ?? null,
-              outreachStatus: outreach ? (outreach.recipientEmail ? "READY" : "NO_EMAIL") : "NOT_PREPARED",
+              outreachRecipient: outreachWasSent ? existingEnterpriseOffer?.outreachRecipient : outreach?.recipientEmail ?? null,
+              outreachSubject: outreachWasSent ? existingEnterpriseOffer?.outreachSubject : outreach?.subject ?? null,
+              outreachBody: outreachWasSent ? existingEnterpriseOffer?.outreachBody : outreach?.text ?? null,
+              outreachStatus: outreachWasSent ? "SENT" : preparedOutreachStatus,
             },
           });
 
@@ -315,26 +325,6 @@ export async function GET(request: Request) {
             await writeBatchOffset(candidateBatchKey, candidateOffset + activeCandidates.length, candidateSourceTotal);
           }
 
-          if (
-            outreach?.recipientEmail &&
-            process.env.RP_AUTO_OUTREACH_ENABLED === "true"
-          ) {
-            const existingOutreach = await prisma.enterpriseSourcedOffer.findUnique({
-              where: { companyId_externalJobId: { companyId: company.companyId, externalJobId: externalJob.id } },
-              select: { outreachSentAt: true },
-            });
-            if (!existingOutreach?.outreachSentAt) {
-              const delivery = await sendExternalOfferOutreach(outreach);
-              await prisma.enterpriseSourcedOffer.update({
-                where: { companyId_externalJobId: { companyId: company.companyId, externalJobId: externalJob.id } },
-                data: {
-                  outreachStatus: delivery.ok ? "SENT" : "FAILED",
-                  outreachSentAt: delivery.ok ? new Date() : null,
-                  outreachMessageId: delivery.id ?? null,
-                },
-              });
-            }
-          }
         }
       // Advance only through items actually scanned. If the global cap is reached
       // mid-batch, the remaining items stay queued for a later invocation.
