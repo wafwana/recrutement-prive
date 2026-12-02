@@ -61,31 +61,31 @@
     "seed": "tsx prisma/seed.ts"
   },
   "dependencies": {
+    "@prisma/client": "6.16.2",
+    "framer-motion": "12.23.24",
+    "mammoth": "^1.13.0",
     "next": "15.5.29",
+    "next-auth": "5.0.0-beta.32",
+    "openai": "6.2.0",
+    "pdf-parse": "^2.4.5",
     "react": "19.1.10",
     "react-dom": "19.1.10",
-    "next-auth": "5.0.0-beta.32",
-    "@prisma/client": "6.16.2",
-    "zod": "4.6.7",
     "react-hook-form": "7.62.0",
-    "framer-motion": "12.23.24",
-    "openai": "6.2.0",
     "resend": "6.32.1",
     "server-only": "0.0.1",
-    "mammoth": "^1.13.0",
-    "pdf-parse": "^2.4.5"
+    "zod": "4.6.7"
   },
   "devDependencies": {
-    "typescript": "5.9.2",
-    "prisma": "6.16.2",
-    "tsx": "4.23.15",
-    "eslint": "9.39.5",
-    "tailwindcss": "4.1.14",
     "@tailwindcss/postcss": "4.1.14",
     "@types/node": "24.5.2",
+    "@types/pdf-parse": "^1.1.5",
     "@types/react": "19.1.13",
     "@types/react-dom": "19.1.9",
-    "@types/pdf-parse": "^1.1.5"
+    "eslint": "9.39.5",
+    "prisma": "6.16.2",
+    "tailwindcss": "4.1.14",
+    "tsx": "4.23.15",
+    "typescript": "5.9.2"
   },
   "overrides": {
     "deepmerge-ts": "^8.0.2",
@@ -94,6 +94,8 @@
     "source-map-js": "^1.2.2",
     "sharp": "^0.35.5",
     "uuid": "^11.1.1",
-    "minimatch": "^11.0.4"
+    "minimatch": "^11.0.10",
+    "cross-spawn": "7.1.0",
+    "tar": "8.0.5"
   }
 }
