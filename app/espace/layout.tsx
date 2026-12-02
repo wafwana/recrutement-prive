@@ -6,6 +6,7 @@ import AdminWorkspaceNavigation from "@/components/admin/AdminWorkspaceNavigatio
 import ContextBackButton from "@/components/navigation/ContextBackButton";
 import OwnerWorkspaceNavigation from "@/components/owner/OwnerWorkspaceNavigation";
 import RoleWorkspaceNavigation from "@/components/workspace/RoleWorkspaceNavigation";
+import WorkspaceAssistant from "@/components/workspace/WorkspaceAssistant";
 import { getUserPermissions, type Permission } from "@/lib/auth/permissions";
 import ReturnToSiteLink from "@/components/navigation/ReturnToSiteLink";
 
@@ -20,6 +21,10 @@ export default async function EspaceLayout({ children }: { children: ReactNode }
       : [];
   const workspaceRole =
     role === "CANDIDAT" || role === "ENTREPRISE" || role === "CONSULTANT"
+      ? role
+      : null;
+  const assistantRole =
+    role === "OWNER" || role === "ADMIN" || role === "CONSULTANT" || role === "ENTREPRISE" || role === "CANDIDAT"
       ? role
       : null;
 
@@ -41,6 +46,7 @@ export default async function EspaceLayout({ children }: { children: ReactNode }
       {workspaceRole ? <RoleWorkspaceNavigation role={workspaceRole} /> : null}
       <ContextBackButton />
       {children}
+      {assistantRole ? <WorkspaceAssistant role={assistantRole} /> : null}
     </main>
   );
 }

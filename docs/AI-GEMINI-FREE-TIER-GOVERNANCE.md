@@ -21,6 +21,13 @@ Cette politique locale s'inscrit dans le standard commun applicable à toutes le
 ## Confidentialité
 La politique existante `lib/ai/privacy.ts` reste la source de vérité. Les fichiers CV et pièces jointes restent interdits à Gemini gratuit. Seuls les champs explicitement autorisés et reconstruits par allowlist peuvent être transmis. Aucun texte brut, donnée nominative de candidat, coordonnées, identifiant interne ou donnée confidentielle d'entreprise ne doit être envoyé.
 
+## Assistant conversationnel intégré — Pôle 1
+- Le widget est disponible dans les espaces OWNER, ADMIN, CONSULTANT, ENTREPRISE et CANDIDAT; l'API détermine le rôle depuis la session Auth.js et relit les permissions ADMIN côté serveur.
+- Le texte libre est classé localement et n'est jamais inclus dans la requête Gemini. Seuls un thème fixe issu d'une allowlist et la langue d'interface sont transmis après validation par `lib/ai/privacy.ts`.
+- L'assistant n'accède à aucun dossier, CV, message, compte financier ou donnée d'entreprise, ne conserve pas les conversations et n'exécute aucune action métier. Les raccourcis retournés sont filtrés selon le rôle et les permissions, puis pointent uniquement vers des parcours internes existants.
+- Sans clé Gemini ou en cas d'indisponibilité, une réponse locale déterministe reste disponible. Aucun fournisseur payant n'est utilisé.
+- Ce premier périmètre fournit des conseils généraux et une navigation guidée; l'analyse locale de documents, la préparation de propositions et toute action métier restent hors de ce périmètre et nécessitent une intégration contrôlée distincte.
+
 ## Assistant candidat — périmètre fonctionnel
 L'assistant de l'espace candidat doit être un accompagnateur facultatif, accessible sans devenir une condition d'inscription, de dépôt de CV ou d'accès aux offres.
 
