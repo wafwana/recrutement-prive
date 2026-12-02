@@ -6,7 +6,7 @@ import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { analyzeAndMatchJob } from "@/lib/jobs/automation";
 import { extractTextFromCvBuffer } from "@/lib/cv/analyzer";
-import { analyzeRawOffer, enrichCompanyFromAnalysis, extractEmailFromText, fetchPublicOfferUrl, sourceFingerprint } from "@/lib/sourcing/raw-offer";
+import { analyzeRawOffer, enrichCompanyFromAnalysis, extractEmailFromText, fetchPublicOfferUrl, preserveSentRawOfferOutreach, sourceFingerprint } from "@/lib/sourcing/raw-offer";
 
 async function ownerId(){const s=await auth();if(!s?.user?.id||s.user.role!=="OWNER")throw new Error("Accès réservé à l'OWNER.");return s.user.id;}
 async function taxonomy(){return prisma.jobCategory.findMany({where:{isActive:true},select:{id:true,code:true,name:true,parentId:true,sortOrder:true},orderBy:[{parentId:"asc"},{sortOrder:"asc"}]});}
@@ -37,8 +37,10 @@ export async function processOwnerRawOffer(formData:FormData){
  const existing=await prisma.enterpriseSourcedOffer.findUnique({where:{companyId_externalJobId:{companyId:company.id,externalJobId:external.id}}});
  let jobId:string|null=null;let matching:unknown=existing?.matching??null;
  if(a.inPlatformScope&&!existing){const j=await prisma.job.create({data:{companyId:company.id,title:a.title,location:a.location||a.city,description:a.summary||parsed.data.slice(0,10000),requiredSkills:a.skills,requiredExperienceYears:a.experienceYears,missionType:a.missionType,jobCategoryId:cat?.id||null,subCategoryId:sub?.id||null,status:"DRAFT"}});jobId=j.id;const m=await analyzeAndMatchJob({jobId:j.id,actorUserId:actor,actorRole:"OWNER"});matching=m.matches;await prisma.recruitmentHistory.create({data:{jobId:j.id,actorUserId:actor,action:"JOB_IMPORTED_FROM_RAW_OFFER",toStatus:j.status,details:{source:"OWNER_RAW_OFFER",externalJobId:external.id}}});}
- const recipient=a.contactEmail||company.contactEmail||null;const outreachStatus=recipient?"PREPARED":"NO_CONTACT";
- const analysis=JSON.parse(JSON.stringify({...a,sourceType:"OWNER_RAW_OFFER",sourceUrl,outreach:{recipient,subject:a.outreachSubject,body:a.outreachBody,status:outreachStatus,sentAt:null,messageId:null}}));
+ const recipient=a.contactEmail||company.contactEmail||null;const preparedStatus=recipient?"PREPARED":"NO_CONTACT";
+ const outreach=preserveSentRawOfferOutreach(existing?.analysis??null,{recipient,subject:a.outreachSubject,body:a.outreachBody,status:preparedStatus,sentAt:null,messageId:null});
+ const outreachStatus=typeof outreach.status==="string"?outreach.status:preparedStatus;
+ const analysis=JSON.parse(JSON.stringify({...a,sourceType:"OWNER_RAW_OFFER",sourceUrl,outreach}));
  const safeMatching=matching==null?null:JSON.parse(JSON.stringify(matching));
  await prisma.enterpriseSourcedOffer.upsert({where:{companyId_externalJobId:{companyId:company.id,externalJobId:external.id}},create:{companyId:company.id,externalJobId:external.id,selectedCountry:a.country||"",status:a.inPlatformScope?"QUALIFIED":"OUT_OF_SCOPE",analysis,matching:safeMatching,analyzedAt:now},update:{selectedCountry:a.country||"",status:a.inPlatformScope?"QUALIFIED":"OUT_OF_SCOPE",analysis,matching:safeMatching,analyzedAt:now}});
  await prisma.auditLog.create({data:{actorUserId:actor,actorRole:"OWNER",action:"OWNER_RAW_OFFER_FULL_PROCESSING",targetType:"ExternalJobOpportunity",targetId:external.id,details:{companyId:company.id,jobId,inPlatformScope:a.inPlatformScope,matchCount:Array.isArray(matching)?matching.length:0,outreachStatus,sourceUrl}}});

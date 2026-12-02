@@ -3,6 +3,7 @@ import { isIP } from "node:net";
 import { executeAiStructuredTask, getActiveAiProvider } from "@/lib/ai/client";
 import { lookupCompanyBySiret } from "@/lib/company/public-registry";
 import { sendEmail } from "@/lib/email/service";
+import type { Prisma } from "@prisma/client";
 
 export type RawOfferAnalysis = {
   title:string; companyName:string|null; companySiret:string|null; country:string|null; city:string|null;
@@ -12,6 +13,16 @@ export type RawOfferAnalysis = {
   contactEmail:string|null; website:string|null; inPlatformScope:boolean; scopeReason:string; confidence:number;
   outreachSubject:string; outreachBody:string;
 };
+
+export function preserveSentRawOfferOutreach(
+  existingAnalysis: Prisma.JsonValue | null,
+  prepared: { recipient: string | null; subject: string; body: string; status: string; sentAt: null; messageId: null },
+) {
+  if (!existingAnalysis || typeof existingAnalysis !== "object" || Array.isArray(existingAnalysis)) return prepared;
+  const previous = existingAnalysis.outreach;
+  if (!previous || typeof previous !== "object" || Array.isArray(previous)) return prepared;
+  return previous.status === "SENT" || previous.sentAt ? previous : prepared;
+}
 const schema={type:"object",additionalProperties:false,properties:{
  title:{type:"string"},companyName:{type:["string","null"]},companySiret:{type:["string","null"]},
  country:{type:["string","null"]},city:{type:["string","null"]},location:{type:["string","null"]},
