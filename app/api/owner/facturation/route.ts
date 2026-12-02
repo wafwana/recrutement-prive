@@ -70,6 +70,11 @@ export async function POST(request: Request) {
 
   try {
     if (body.action === "CREATE_RULE") {
+      // A billing rule changes the commercial reference price/terms: FACTURATION
+      // alone is insufficient. Only the OWNER may create or change this rule.
+      if (actor.role !== "OWNER") {
+        return NextResponse.json({ error: "La création ou modification des règles tarifaires est strictement réservée à l’OWNER." }, { status: 403 });
+      }
       const jobId = String(body.jobId || "");
       if (!jobId) return NextResponse.json({ error: "Mission obligatoire." }, { status: 400 });
       const billingType = String(body.billingType || "PERCENTAGE_SALARY");
@@ -108,7 +113,17 @@ export async function POST(request: Request) {
     if (body.action === "ISSUE_INVOICE") {
       const invoiceId = String(body.invoiceId || "");
       if (!invoiceId) return NextResponse.json({ error: "Facture obligatoire." }, { status: 400 });
-      const invoice = await prisma.recruitmentInvoice.update({ where: { id: invoiceId }, data: { status: "ISSUED", issuedAt: new Date() } });
+      // Issuance is a one-way transition. Never rewrite an issued/paid invoice:
+      // corrections must use a credit note or another legally appropriate document.
+      const transition = await prisma.recruitmentInvoice.updateMany({
+        where: { id: invoiceId, status: "DRAFT", issuedAt: null },
+        data: { status: "ISSUED", issuedAt: new Date() },
+      });
+      if (transition.count !== 1) {
+        return NextResponse.json({ error: "Seule une facture brouillon peut être émise. Une facture déjà émise ne peut pas être modifiée ici." }, { status: 409 });
+      }
+      const invoice = await prisma.recruitmentInvoice.findUnique({ where: { id: invoiceId } });
+      if (!invoice) return NextResponse.json({ error: "Facture introuvable après émission." }, { status: 404 });
       await prisma.auditLog.create({ data: { actorUserId: actor.id, actorRole: actor.role, action: "ISSUE_RECRUITMENT_INVOICE", targetType: "RECRUITMENT_INVOICE", targetId: invoice.id, details: { invoiceNumber: invoice.invoiceNumber } } });
       return NextResponse.json({ invoice: invoiceForActor(invoice, actor.role) });
     }
