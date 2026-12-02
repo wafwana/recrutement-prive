@@ -795,8 +795,19 @@ model RecruitmentBillingRule {
 }
 
 model RecruitmentInvoice {
+  documentType      String   @default("INVOICE")
   bankAccountKey   String   @default("FR")
   bankAccountSnapshot Json?
+  issuerSnapshot    Json?
+  clientSnapshot    Json?
+  lineItems         Json?
+  validUntilAt      DateTime?
+  paymentDays       Int      @default(30)
+  depositAmount     Float    @default(0)
+  paymentTerms      String?
+  acceptedAt        DateTime?
+  acceptanceReference String?
+  sourceQuoteId     String?  @unique
   id                String   @id @default(cuid())
   invoiceNumber     String   @unique
   companyId         String
@@ -830,6 +841,11 @@ model RecruitmentInvoice {
 model RecruitmentInvoicePayment {
   id          String   @id @default(cuid())
   invoiceId   String
+  idempotencyKey String? @unique
+  status      String   @default("CONFIRMED")
+  receivedAt  DateTime?
+  confirmedAt DateTime?
+  reconciledAt DateTime?
   amount      Float
   paidAt      DateTime @default(now())
   method      String

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import OwnerBillingDocuments from "./OwnerBillingDocuments";
 
 type Profile = {
   legalName?: string | null; accountHolder?: string | null; address?: string | null;
@@ -10,8 +11,10 @@ type Profile = {
 };
 type Legal = {
   legalName: string; legalForm: "ENTREPRENEUR_INDIVIDUEL" | "EURL" | "SASU" | "SARL" | "SAS" | "AUTRE";
+  professionalStatus: "MICRO_ENTREPRENEUR" | "ENTREPRENEUR_INDIVIDUEL" | "COMPANY";
   commercialName: string; siren: string; siret: string; apeCode: string;
   vatRegime: "FRANCHISE_BASE" | "VAT_REGISTERED"; vatMention: string; vatNumber: string;
+  vatRate: 0 | 2.1 | 5.5 | 10 | 20;
   vatServiceThreshold: number; vatServiceMajorThreshold: number;
   companyTransitionReviewRevenue: number | null; companyTransitionReviewProfit: number | null;
   annualRevenueOutsidePlatform: number; annualNetProfitEstimate: number;
@@ -26,8 +29,10 @@ const defaultBankAccounts: BankAccount[] = [
 const defaultProfile: Profile = { address: "13 résidence Les Cascades", postalCode: "59230", city: "Saint-Amand-les-Eaux", country: "FR", currency: "EUR" };
 const defaultLegal: Legal = {
   legalName: "WA KALAMBA WAFWANA", legalForm: "ENTREPRENEUR_INDIVIDUEL",
+  professionalStatus: "MICRO_ENTREPRENEUR",
   commercialName: "Recrutement Privé", siren: "521880005", siret: "52188000500033",
   apeCode: "8230Z", vatRegime: "FRANCHISE_BASE",
+  vatRate: 20,
   vatMention: "TVA non applicable, article 293 B du CGI", vatNumber: "",
   vatServiceThreshold: 37500, vatServiceMajorThreshold: 41250,
   companyTransitionReviewRevenue: null, companyTransitionReviewProfit: null,
@@ -43,6 +48,7 @@ export default function OwnerFacturationPage() {
   const [bankAccounts, setBankAccounts] = useState<BankAccount[]>(defaultBankAccounts);
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(true);
+  const [profileVersion, setProfileVersion] = useState(0);
 
   useEffect(() => {
     void fetch("/api/owner/billing-profile")
@@ -82,6 +88,7 @@ export default function OwnerFacturationPage() {
       return;
     }
     setMessage("Profil légal, fiscal et bancaire enregistré.");
+    setProfileVersion(current => current + 1);
     if (data.monitoring) setMonitoring(data.monitoring);
   }
 
@@ -99,12 +106,15 @@ export default function OwnerFacturationPage() {
         <h1 className="mt-3 font-serif text-4xl">Profil légal, fiscal et bancaire</h1>
         <p className="mt-4 max-w-3xl text-sm leading-7 text-white/55">Les coordonnées actuelles servent à établir les factures conformes. La marque Recrutement Privé et les réglages de transition restent indépendants de la forme juridique actuelle, afin de préparer le développement futur en société.</p>
 
+        <OwnerBillingDocuments profileVersion={profileVersion} />
+
         <section className="mt-9 border border-white/10 bg-white/[0.02] p-6">
           <h2 className="text-lg font-semibold">Identité de facturation actuelle</h2>
           <p className="mt-2 text-xs leading-5 text-white/45">Le statut actuel doit rester exact sur les factures jusqu'à la date officielle de création de la société. Il ne limite pas l'évolution de la marque ni de la plateforme.</p>
           <div className="mt-6 grid gap-5 md:grid-cols-2">
             {field("Nom légal actuel", legal.legalName, value => setLegalField("legalName", value))}
             <label className="block"><span className="mb-2 block text-[10px] uppercase tracking-[0.16em] text-white/50">Forme juridique actuelle</span><select value={legal.legalForm} onChange={event => setLegalField("legalForm", event.target.value as Legal["legalForm"])} className="w-full border border-white/10 bg-[#0b1b2b] px-4 py-3 text-sm"><option value="ENTREPRENEUR_INDIVIDUEL">Entreprise individuelle (situation actuelle)</option><option value="EURL">EURL</option><option value="SASU">SASU</option><option value="SARL">SARL</option><option value="SAS">SAS</option><option value="AUTRE">Autre</option></select></label>
+            <label className="block"><span className="mb-2 block text-[10px] uppercase tracking-[0.16em] text-white/50">Statut professionnel</span><select value={legal.professionalStatus} onChange={event => setLegalField("professionalStatus", event.target.value as Legal["professionalStatus"])} className="w-full border border-white/10 bg-[#0b1b2b] px-4 py-3 text-sm"><option value="MICRO_ENTREPRENEUR">Micro-entrepreneur</option><option value="ENTREPRENEUR_INDIVIDUEL">Entrepreneur individuel</option><option value="COMPANY">Société</option></select></label>
             {field("Nom commercial / marque", legal.commercialName, value => setLegalField("commercialName", value))}
             {field("SIREN", legal.siren, value => setLegalField("siren", value))}
             {field("SIRET de l'établissement actuel", legal.siret, value => setLegalField("siret", value))}
@@ -143,6 +153,7 @@ export default function OwnerFacturationPage() {
             <label className="block"><span className="mb-2 block text-[10px] uppercase tracking-[0.16em] text-white/50">Régime actuel</span><select value={legal.vatRegime} onChange={event => { const regime = event.target.value as Legal["vatRegime"]; setLegal(current => ({ ...current, vatRegime: regime, vatMention: regime === "FRANCHISE_BASE" ? "TVA non applicable, article 293 B du CGI" : "TVA applicable au taux en vigueur" })); }} className="w-full border border-white/10 bg-[#0b1b2b] px-4 py-3 text-sm"><option value="FRANCHISE_BASE">Sans TVA — franchise en base</option><option value="VAT_REGISTERED">Avec TVA</option></select></label>
             {legal.vatRegime === "VAT_REGISTERED" && field("Numéro de TVA intracommunautaire", legal.vatNumber, value => setLegalField("vatNumber", value))}
             {legal.vatRegime === "VAT_REGISTERED" && field("Mention / régime de TVA", legal.vatMention, value => setLegalField("vatMention", value))}
+            {legal.vatRegime === "VAT_REGISTERED" && <label className="block"><span className="mb-2 block text-[10px] uppercase tracking-[0.16em] text-white/50">Taux configuré pour les prestations</span><select value={legal.vatRate} onChange={event => setLegalField("vatRate", Number(event.target.value) as Legal["vatRate"])} className="w-full border border-white/10 bg-[#0b1b2b] px-4 py-3 text-sm"><option value={20}>20 %</option><option value={10}>10 %</option><option value={5.5}>5,5 %</option><option value={2.1}>2,1 %</option><option value={0}>0 %</option></select></label>}
           </div>
           {legal.vatRegime === "FRANCHISE_BASE" && <p className="mt-4 border-l-2 border-[#c7a15a] pl-4 text-sm text-white/70">TVA non applicable, article 293 B du CGI</p>}
           {legal.vatRegime === "FRANCHISE_BASE" ? <p role="status" className="mt-3 border border-amber-400/30 bg-amber-400/5 p-4 text-sm text-amber-100">Mode sans TVA sélectionné. La mention légale sera ajoutée aux nouvelles factures. Vérifie régulièrement ton éligibilité à la franchise en base.</p> : <p role="status" className="mt-3 border border-emerald-400/30 bg-emerald-400/5 p-4 text-sm text-emerald-100">{legal.vatNumber ? "Mode avec TVA sélectionné. Le numéro de TVA est enregistré pour les prochaines factures." : "Mode avec TVA sélectionné : renseigne ton numéro de TVA intracommunautaire dès qu’il te sera attribué."}</p>}
