@@ -194,7 +194,7 @@ Les tarifs de référence sont centralisés et administrables par l'OWNER. Ils n
 | RP Chasse | 24 % |
 | RP Executive | 27 % |
 | Minimum d'honoraires de recrutement | 7 500 € HT |
-| Garantie de remplacement | 6 mois |
+| Garantie de remplacement | 3 mois |
 
 Les pourcentages s'appliquent selon la base de calcul contractuelle définie pour la mission. La plateforme doit afficher la base retenue dans le devis ; elle ne doit pas inventer le salaire de référence ni calculer un montant final tant que cette base n'est pas renseignée.
 
@@ -261,3 +261,86 @@ L'OWNER peut demander en langage naturel à l'assistant Gemini de proposer une m
 ## J. État de livraison — exigences, pas preuve d'implémentation
 
 Le présent ajout formalise les décisions de l'OWNER et les tarifs de référence retrouvés. Il ne signifie pas que le catalogue, les devis PDF, le moteur de remise ou l'assistant Gemini de facturation sont déjà développés ou actifs. Ces éléments doivent être implémentés dans le code, avec tests API/UI, contrôles d'accès, audit, non-régression et vérification Preview avant toute fusion.
+
+
+## K. Décision OWNER complémentaire — garantie de sélection anticipée de trois candidats
+
+Cette section complète et, pour les sujets qu'elle traite, remplace toute formulation antérieure incompatible dans le présent document. Elle constitue la référence fonctionnelle à implémenter ; elle ne vaut pas activation contractuelle ou mise en production.
+
+### Principe commercial
+
+Pour une mission de recrutement, l'entreprise sélectionne dès le départ trois profils potentiels parmi une sélection préparée par Recrutement Privé :
+- un candidat principal, présenté en premier ;
+- deux candidats de réserve, déjà sourcés, évalués et réservés pour cette mission, sous réserve de leur consentement et de leur disponibilité au moment de leur activation.
+
+L'entreprise ne reçoit initialement que les informations permettant d'évaluer le candidat principal. Les identités, coordonnées et dossiers détaillés des deux candidats de réserve restent confidentiels tant qu'ils ne sont pas activés. Leur réservation ne vaut ni présentation nominative ni autorisation de contact direct.
+
+Si le candidat principal ne permet pas de finaliser le recrutement, l'entreprise peut demander l'activation du deuxième, puis du troisième candidat, dans la période de garantie de trois mois et uniquement si les conditions contractuelles de mobilisation sont respectées. Chaque activation fait l'objet d'un engagement individuel traçable avant communication des informations identifiantes et des coordonnées du candidat. L'entreprise conserve sa liberté de décision et n'est jamais obligée d'embaucher un profil qui ne lui convient pas.
+
+La sélection initiale couvre au maximum trois candidats au total : un principal et deux remplaçants. Une fois les trois possibilités consommées, la garantie est épuisée. Toute recherche supplémentaire fait l'objet d'une nouvelle mission, d'un nouveau devis et d'un nouvel engagement. Aucun quatrième profil n'est inclus automatiquement.
+
+Le dispositif porte sur une seule mission de recrutement et, au final, un seul recrutement dans le cadre de cette mission. Les candidats de réserve ne sont pas trois recrutements facturables. Les honoraires de recrutement sont appliqués selon les conditions convenues au recrutement effectivement réalisé ; les modalités de déclenchement et d'imputation doivent être visibles dans le devis.
+
+### Garantie et suivi bilatéral
+
+- Durée : trois mois à compter de la prise de fonction du candidat recruté initialement, selon le point de départ précisément défini au contrat.
+- Le suivi est réalisé séparément auprès de l'entreprise et du candidat.
+- Le retour de l'entreprise est présenté comme une démarche d'amélioration continue de la qualité des recherches : adéquation du poste, compétences, intégration, missions réellement confiées et difficultés rencontrées.
+- Le retour du candidat porte notamment sur la conformité du poste présenté, les missions, la rémunération, les conditions de travail, l'accueil, le management et les raisons de la fin de collaboration.
+- Les retours sont conservés avec accès restreint OWNER ; les informations personnelles et les éventuelles allégations sont traitées avec confidentialité et prudence.
+- Ces retours aident à examiner les demandes d'activation de la garantie, sans faire de Recrutement Privé un arbitre judiciaire ni lui permettre de qualifier définitivement une rupture d'abusive ou de discriminatoire.
+- Les conditions d'éligibilité, exclusions, délais de notification et pièces justificatives doivent être rédigés dans les CGV/contrats et validés juridiquement avant activation. Aucune exclusion automatique ou présomption de faute n'est inventée par la plateforme.
+- La garantie n'est ni une obligation pour l'entreprise d'embaucher un candidat de remplacement, ni une garantie de maintien dans l'emploi, ni une prestation d'intérim ou de mise à disposition de personnel.
+
+### Engagement individuel et protection de l'apport de candidat
+
+Avant chaque présentation nominative d'un candidat activé, l'entreprise valide un engagement individuel horodaté qui identifie la mission et le candidat concerné, rappelle l'origine de la présentation par Recrutement Privé, les conditions d'honoraires, la confidentialité et les règles de non-contournement applicables. L'entreprise ne reçoit les coordonnées et le dossier identifiant qu'après cet engagement.
+
+Les candidats de réserve sont présélectionnés et réservés dans le dossier de mission, mais leurs données ne sont pas communiquées à l'entreprise avant activation. Leur consentement à la transmission et leur disponibilité sont vérifiés avant présentation. Une indisponibilité ne doit pas être masquée ni conduire à promettre un profil qui ne peut plus être présenté.
+
+### Participation progressive aux évaluations des trois profils
+
+Le montant maximal des frais d'évaluation associés à l'utilisation successive des trois candidats est de 249 € TTC, ventilé comme suit :
+
+| Étape | Montant dû à l'activation / présentation effective | Cumul |
+|---|---:|---:|
+| Premier candidat — évaluation initiale | 99 € TTC | 99 € TTC |
+| Deuxième candidat — activation du profil de réserve | 80 € TTC supplémentaires | 179 € TTC |
+| Troisième candidat — activation du dernier profil de réserve | 70 € TTC supplémentaires | 249 € TTC |
+
+Le plafond cumulé est donc de 249 € TTC pour les trois candidats, et non 249 € par candidat. Les montants de 80 € et 70 € sont des compléments progressifs ; ils ne sont pas des pénalités de rupture. Ils doivent être annoncés clairement dans le devis et facturés uniquement selon le fait générateur défini au contrat (activation demandée et présentation effective du profil). Aucun frais de remplacement ne peut être exigé si le profil n'est pas présenté.
+
+Cette tarification spécifique de la sélection à trois candidats est distincte des forfaits généraux d'entretiens sécurisés déjà référencés à la section E (99 €, 179 €, 249 € pour 1, 2 ou 3 entretiens de 30 minutes avec un même candidat). Le catalogue et les écrans doivent distinguer explicitement ces deux offres pour éviter toute confusion ou double facturation. Si un entretien de 30 minutes est inclus ou facturé séparément dans une activation, cela doit être explicitement défini dans le devis ; aucun double comptage ne doit être appliqué.
+
+Le montant effectivement payé pour l'évaluation du candidat recruté est imputé aux honoraires selon les conditions du devis, sans double encaissement. Le traitement comptable et fiscal des frais liés aux candidats de réserve doit être validé avant activation commerciale.
+
+### Présentation commerciale
+
+Formulation de principe à utiliser dans les devis et supports :
+« Votre recrutement bénéficie d'une sélection anticipée de trois profils : un candidat prioritaire et deux solutions de remplacement préparées en amont. Vous disposez ainsi d'une continuité de recherche pendant trois mois, avec une participation d'évaluation progressive plafonnée à 249 € TTC pour les trois profils, sous réserve des conditions de la garantie. »
+
+Ne pas présenter les frais progressifs comme une pénalité, une sanction ou une obligation d'embaucher. Ne pas promettre que les profils de réserve seront disponibles sans vérification au moment de leur activation.
+
+## L. Décision OWNER — espace documentaire unique à deux onglets
+
+L'espace OWNER conserve un seul espace métier intitulé « Devis et facturation », avec deux onglets visibles :
+- **Devis** : formulaire de création, prévisualisation, validation et suivi des devis.
+- **Facturation** : formulaire de création, émission, suivi des paiements, avoirs et historique des factures.
+
+Le changement d'onglet change l'en-tête et le type de document du formulaire (« Devis » / « Facture »), sans dupliquer les moteurs métier. Les deux onglets partagent le même catalogue tarifaire, les mêmes lignes de prestation, la même fiche entreprise, les mêmes règles fiscales, les mêmes remises et le même moteur de rendu, avec des statuts, numérotations et mentions légales adaptés au type de document.
+
+L'onglet Devis doit pouvoir transformer un devis accepté en facture en conservant les lignes, tarifs, remises, conditions, régime fiscal et compte bancaire snapshot. L'onglet Facturation ne permet jamais de réécrire silencieusement une facture émise.
+
+### Geste commercial OWNER
+
+L'OWNER peut accorder une remise en montant fixe ou en pourcentage, sur une ligne ou sur le total, sans modifier le tarif catalogue. Le document et le journal d'audit conservent le prix de référence, la remise, le prix final, l'auteur, la date et éventuellement le motif interne. Le motif interne reste invisible pour le client. Les calculs et contrôles sont faits côté serveur. Les remises et modifications de tarifs de référence restent strictement OWNER-only ; la permission FACTURATION d'un ADMIN ou CONSULTANT ne leur confère pas ces pouvoirs.
+
+### Gouvernance et assistant Gemini
+
+Gemini peut proposer des ajustements versionnés au catalogue, aux clauses, aux devis brouillons et aux modèles, avec comparaison avant/après. Aucune modification n'est appliquée sans validation explicite de l'OWNER. Gemini ne peut ni modifier une facture émise, ni changer de lui-même les tarifs de référence, les règles de garantie, les conditions de paiement, le régime fiscal, les coordonnées bancaires ou les droits. Les modifications acceptées sont journalisées. La capacité réelle de cet assistant doit être implémentée et testée ; sa seule mention dans ce cahier des charges ne prouve pas qu'elle existe déjà.
+
+## M. Conditions de livraison et statut
+
+Cette consolidation est une spécification de référence destinée à guider l'implémentation dans le chantier financier existant. Elle ne constitue pas une preuve de livraison du formulaire Devis, du formulaire Facturation, du catalogue dynamique, des engagements de présentation, du moteur de garantie trois candidats, des frais progressifs, du suivi bilatéral, des PDFs ou de l'assistant Gemini.
+
+Aucune mise en production ne peut être déclarée tant que les parcours ne sont pas implémentés, testés (droits OWNER, isolation entreprise, consentement candidat, calculs et arrondis, non-contournement, factures immuables, remises, TVA, paiements et garanties), que CI/OWNER Compatibility sont verts, que la Preview est vérifiée et que les contrôles de sauvegarde et de schéma read-only requis sont terminés. Les migrations de production et le déploiement restent soumis à ces contrôles et à la validation explicite requise.
