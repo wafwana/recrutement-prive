@@ -25,6 +25,18 @@ export function isIdentityUnlocked(state: string, financialConditionStatus: stri
   return state === "IDENTITE_DEBLOQUEE" && financialConditionStatus === "CONFIRMED";
 }
 
+export function canDiscloseMissionIdentity(input: {
+  state: string;
+  financialConditionStatus: string;
+  anonymousMessagingEnabled: boolean;
+  candidateConsent: boolean;
+}) {
+  return input.candidateConsent
+    && input.anonymousMessagingEnabled
+    && input.state === "PAIEMENT_OU_CONDITION_CONFIRME"
+    && input.financialConditionStatus === "CONFIRMED";
+}
+
 export async function getCompanyMissionPresentation(presentationId: string, companyId: string) {
   const presentation = await prisma.missionPresentation.findFirst({
     where: { id: presentationId, companyId },
@@ -177,10 +189,51 @@ export async function unlockMissionPresentation(presentationId: string, actorUse
     if (presentation.state !== "PAIEMENT_OU_CONDITION_CONFIRME") {
       throw new Error("État de présentation incompatible avec le déblocage");
     }
+    if (!presentation.candidateUserId) {
+      throw new Error("Consentement explicite du candidat requis pour la divulgation");
+    }
 
-    const updated = await tx.missionPresentation.update({
-      where: { id: presentationId },
-      data: { state: "IDENTITE_DEBLOQUEE", unlockedAt: new Date() },
+    const consentRequest = await tx.anonymousDisclosureRequest.findFirst({
+      where: {
+        presentationId,
+        requestedByUserId: presentation.candidateUserId,
+        status: "PENDING",
+      },
+      select: { id: true },
+    });
+    if (!consentRequest) {
+      throw new Error("Consentement explicite du candidat requis pour la divulgation");
+    }
+
+    const consentClaim = await tx.anonymousDisclosureRequest.updateMany({
+      where: { id: consentRequest.id, status: "PENDING" },
+      data: { status: "APPROVED", decidedByUserId: actorUserId, decidedAt: new Date() },
+    });
+    if (consentClaim.count !== 1) {
+      throw new Error("Demande de consentement déjà traitée");
+    }
+
+    const now = new Date();
+    const unlock = await tx.missionPresentation.updateMany({
+      where: {
+        id: presentationId,
+        state: "PAIEMENT_OU_CONDITION_CONFIRME",
+        financialConditionStatus: "CONFIRMED",
+        anonymousMessagingEnabled: true,
+        candidateUserId: presentation.candidateUserId,
+      },
+      data: { state: "IDENTITE_DEBLOQUEE", unlockedAt: now, anonymousMessagingEnabled: false },
+    });
+    if (unlock.count !== 1) {
+      throw new Error("État ou condition financière modifié pendant le déblocage");
+    }
+
+    const updated = await tx.missionPresentation.findUnique({ where: { id: presentationId } });
+    if (!updated) throw new Error("Présentation introuvable après déblocage");
+
+    await tx.conversation.updateMany({
+      where: { presentationId, mode: "TRUST_ANONYMOUS", status: "ACTIVE" },
+      data: { status: "CLOSED" },
     });
 
     await tx.recruitmentHistory.create({
@@ -192,6 +245,17 @@ export async function unlockMissionPresentation(presentationId: string, actorUse
         fromStatus: presentation.state,
         toStatus: "IDENTITE_DEBLOQUEE",
         details: { presentationId },
+      },
+    });
+
+    await tx.auditLog.create({
+      data: {
+        actorUserId,
+        actorRole: "OWNER",
+        action: "TRUST_IDENTITY_DISCLOSURE_APPROVED",
+        targetType: "MISSION_PRESENTATION",
+        targetId: presentationId,
+        details: { requestId: consentRequest.id, candidateConsent: true, consentedByUserId: presentation.candidateUserId },
       },
     });
 
