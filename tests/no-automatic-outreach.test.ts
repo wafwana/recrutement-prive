@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import test from "node:test";
 import { preserveSentRawOfferOutreach } from "../lib/sourcing/raw-offer";
+import { getFirstContactPreparationUpdate } from "../lib/outreach/first-contact";
 
 const read = (file: string) => fs.readFileSync(path.join(process.cwd(), file), "utf8");
 
@@ -39,4 +40,28 @@ test("reprocessing a raw offer preserves the snapshot of an already sent contact
     { recipient: sent.recipient, subject: sent.subject, body: sent.body, status: "SENT", sentAt: new Date(sent.sentAt), messageId: sent.messageId },
   );
   assert.deepEqual(preserveSentRawOfferOutreach(null, prepared), prepared);
+});
+
+test("requeuing never overwrites an existing human-prepared message or its status", () => {
+  const message = { subject: "Generated subject", html: "Generated message" };
+  assert.equal(getFirstContactPreparationUpdate({
+    status: "QUEUED",
+    subject: "Validated subject",
+    bodySnapshot: "Validated message body",
+  }, message), null);
+  assert.equal(getFirstContactPreparationUpdate({
+    status: "QUEUED",
+    subject: null,
+    bodySnapshot: "Validated message body",
+  }, message), null);
+  assert.deepEqual(getFirstContactPreparationUpdate({
+    status: "PENDING",
+    subject: null,
+    bodySnapshot: null,
+  }, message), { subject: message.subject, bodySnapshot: message.html });
+  assert.equal(getFirstContactPreparationUpdate({
+    status: "FAILED",
+    subject: null,
+    bodySnapshot: null,
+  }, message), null);
 });

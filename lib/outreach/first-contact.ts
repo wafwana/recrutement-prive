@@ -2,6 +2,16 @@ import { prisma } from "@/lib/prisma";
 
 export type OutreachAudience = "COMPANY" | "CANDIDATE";
 
+export function getFirstContactPreparationUpdate(
+  existing: { status: string; subject: string | null; bodySnapshot: string | null },
+  message: { subject: string; html: string },
+) {
+  if (existing.subject || existing.bodySnapshot || !["PENDING", "QUEUED"].includes(existing.status)) {
+    return null;
+  }
+  return { subject: message.subject, bodySnapshot: message.html };
+}
+
 function esc(value: string) {
   return value.replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;").replaceAll("'","&#39;");
 }
@@ -39,10 +49,22 @@ export async function queueFirstContact(input: {
     return { queued: false, reason: existing.optedOutAt ? "OPTED_OUT" : "ALREADY_CONTACTED", id: existing.id };
   }
   const message = buildFirstContactEmail(input.audience, input.name);
-  const record = existing ? await prisma.outreachContact.update({
-    where: { id: existing.id },
-    data: { recipientType: input.audience, recipientName: input.name, companyId: input.companyId, candidateUserId: input.candidateUserId, source: input.source, subject: message.subject, bodySnapshot: message.html, status: "QUEUED", lastError: null },
-  }) : await prisma.outreachContact.create({
+  if (existing) {
+    const preparationUpdate = getFirstContactPreparationUpdate(existing, message);
+    if (preparationUpdate) {
+      await prisma.outreachContact.update({
+        where: { id: existing.id },
+        data: preparationUpdate,
+      });
+    }
+    return {
+      queued: existing.status === "QUEUED",
+      sent: false,
+      id: existing.id,
+      reason: existing.status === "QUEUED" ? "AWAITING_HUMAN_APPROVAL" : "EXISTING_CONTACT_PRESERVED",
+    };
+  }
+  const record = await prisma.outreachContact.create({
     data: { recipientType: input.audience, recipientEmail: normalizedEmail, recipientName: input.name, companyId: input.companyId, candidateUserId: input.candidateUserId, source: input.source, campaignKey, subject: message.subject, bodySnapshot: message.html, status: "QUEUED" },
   });
   return { queued: true, sent: false, id: record.id, reason: "AWAITING_HUMAN_APPROVAL" };
