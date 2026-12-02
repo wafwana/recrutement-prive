@@ -15,13 +15,36 @@ export type RawOfferAnalysis = {
 };
 
 export function preserveSentRawOfferOutreach(
-  existingAnalysis: Prisma.JsonValue | null,
+  existing: {
+    analysis: Prisma.JsonValue | null;
+    outreachStatus?: string | null;
+    outreachRecipient?: string | null;
+    outreachSubject?: string | null;
+    outreachBody?: string | null;
+    outreachSentAt?: Date | null;
+    outreachMessageId?: string | null;
+  } | null,
   prepared: { recipient: string | null; subject: string; body: string; status: string; sentAt: null; messageId: null },
 ) {
-  if (!existingAnalysis || typeof existingAnalysis !== "object" || Array.isArray(existingAnalysis)) return prepared;
-  const previous = existingAnalysis.outreach;
-  if (!previous || typeof previous !== "object" || Array.isArray(previous)) return prepared;
-  return previous.status === "SENT" || previous.sentAt ? previous : prepared;
+  const analysis = existing?.analysis;
+  const previous = analysis && typeof analysis === "object" && !Array.isArray(analysis)
+    ? analysis.outreach
+    : null;
+  if (previous && typeof previous === "object" && !Array.isArray(previous)
+    && (previous.status === "SENT" || previous.sentAt)) {
+    return previous;
+  }
+  if (existing?.outreachStatus === "SENT" || existing?.outreachSentAt) {
+    return {
+      recipient: existing.outreachRecipient,
+      subject: existing.outreachSubject,
+      body: existing.outreachBody,
+      status: existing.outreachStatus || "SENT",
+      sentAt: existing.outreachSentAt,
+      messageId: existing.outreachMessageId,
+    };
+  }
+  return prepared;
 }
 const schema={type:"object",additionalProperties:false,properties:{
  title:{type:"string"},companyName:{type:["string","null"]},companySiret:{type:["string","null"]},

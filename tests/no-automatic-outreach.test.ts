@@ -23,8 +23,20 @@ test("scheduled sourcing and offer processing only prepare outreach and never se
 test("reprocessing a raw offer preserves the snapshot of an already sent contact", () => {
   const prepared = { recipient: "new@example.test", subject: "New", body: "New text", status: "PREPARED", sentAt: null, messageId: null };
   const sent = { recipient: "old@example.test", subject: "Old", body: "Sent text", status: "SENT", sentAt: "2026-01-01T00:00:00.000Z", messageId: "provider-id" };
-  assert.deepEqual(preserveSentRawOfferOutreach({ outreach: sent }, prepared), sent);
-  assert.deepEqual(preserveSentRawOfferOutreach({ outreach: { ...sent, status: "DELIVERED" } }, prepared), { ...sent, status: "DELIVERED" });
-  assert.deepEqual(preserveSentRawOfferOutreach({ outreach: { status: "PREPARED", sentAt: null } }, prepared), prepared);
+  assert.deepEqual(preserveSentRawOfferOutreach({ analysis: { outreach: sent } }, prepared), sent);
+  assert.deepEqual(preserveSentRawOfferOutreach({ analysis: { outreach: { ...sent, status: "DELIVERED" } } }, prepared), { ...sent, status: "DELIVERED" });
+  assert.deepEqual(preserveSentRawOfferOutreach({ analysis: { outreach: { status: "PREPARED", sentAt: null } } }, prepared), prepared);
+  assert.deepEqual(
+    preserveSentRawOfferOutreach({
+      analysis: null,
+      outreachStatus: "SENT",
+      outreachRecipient: sent.recipient,
+      outreachSubject: sent.subject,
+      outreachBody: sent.body,
+      outreachSentAt: new Date(sent.sentAt),
+      outreachMessageId: sent.messageId,
+    }, prepared),
+    { recipient: sent.recipient, subject: sent.subject, body: sent.body, status: "SENT", sentAt: new Date(sent.sentAt), messageId: sent.messageId },
+  );
   assert.deepEqual(preserveSentRawOfferOutreach(null, prepared), prepared);
 });

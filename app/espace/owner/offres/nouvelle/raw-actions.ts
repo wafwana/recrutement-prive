@@ -38,7 +38,7 @@ export async function processOwnerRawOffer(formData:FormData){
  let jobId:string|null=null;let matching:unknown=existing?.matching??null;
  if(a.inPlatformScope&&!existing){const j=await prisma.job.create({data:{companyId:company.id,title:a.title,location:a.location||a.city,description:a.summary||parsed.data.slice(0,10000),requiredSkills:a.skills,requiredExperienceYears:a.experienceYears,missionType:a.missionType,jobCategoryId:cat?.id||null,subCategoryId:sub?.id||null,status:"DRAFT"}});jobId=j.id;const m=await analyzeAndMatchJob({jobId:j.id,actorUserId:actor,actorRole:"OWNER"});matching=m.matches;await prisma.recruitmentHistory.create({data:{jobId:j.id,actorUserId:actor,action:"JOB_IMPORTED_FROM_RAW_OFFER",toStatus:j.status,details:{source:"OWNER_RAW_OFFER",externalJobId:external.id}}});}
  const recipient=a.contactEmail||company.contactEmail||null;const preparedStatus=recipient?"PREPARED":"NO_CONTACT";
- const outreach=preserveSentRawOfferOutreach(existing?.analysis??null,{recipient,subject:a.outreachSubject,body:a.outreachBody,status:preparedStatus,sentAt:null,messageId:null});
+ const outreach=preserveSentRawOfferOutreach(existing??null,{recipient,subject:a.outreachSubject,body:a.outreachBody,status:preparedStatus,sentAt:null,messageId:null});
  const outreachStatus=typeof outreach.status==="string"?outreach.status:preparedStatus;
  const analysis=JSON.parse(JSON.stringify({...a,sourceType:"OWNER_RAW_OFFER",sourceUrl,outreach}));
  const safeMatching=matching==null?null:JSON.parse(JSON.stringify(matching));
