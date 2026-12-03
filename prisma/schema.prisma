@@ -15,6 +15,26 @@ enum Role {
   OWNER
 }
 
+enum EntityStatus {
+  ACTIVE
+  EXCLUDED
+  ARCHIVED
+  SUSPENDED
+}
+
+enum DocumentArchiveStatus {
+  A_VERIFIER
+  VERIFIE
+  RECLASSE
+  ANOMALIE
+}
+
+enum PayoutStatus {
+  PENDING
+  AUTHORIZED
+  REJECTED
+}
+
 enum CompanyMemberRole {
   OWNER
   RECRUITER
@@ -70,13 +90,25 @@ model User {
   image String?
   passwordHash String?
   role Role @default(CANDIDAT)
+  status EntityStatus @default(ACTIVE)
   candidat CandidateProfile?
   applications Application[]
   companyLinks CompanyMember[]
   auditEntries RecruitmentHistory[]
+  activitySessions CollaboratorActivitySession[]
   conversations ConversationParticipant[]
   sentMessages Message[]
+  candidateTrustPresentations MissionPresentation[] @relation("PresentationCandidateUser")
+  companyTrustPresentations MissionPresentation[] @relation("PresentationCompanyUser")
+  disclosureRequestsSent AnonymousDisclosureRequest[] @relation("DisclosureRequestedBy")
+  disclosureRequestsDecided AnonymousDisclosureRequest[] @relation("DisclosureDecidedBy")
+  videoSessionsCreated VideoSession[] @relation("VideoSessionCreatedBy")
   sourcedCandidates SourcedCandidate[]
+  proactiveSearches ProactiveSearch[]
+  offerSourcingSearches OfferSourcingSearch[]
+  outreachContacts OutreachContact[] @relation("CandidateOutreach")
+  receivedTransfers InternalTransfer[] @relation("TransferredToCollaborator")
+  grantedTransfers InternalTransfer[] @relation("TransferredByOwner")
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
@@ -91,38 +123,106 @@ model CandidateProfile {
   phonePrefix String?
   phone String?
   cvUrl String?
+  photoMimeType String?
+  photoData Bytes?
   skills Json?
   experienceYears Int?
   preferences Json?
+  status EntityStatus @default(ACTIVE)
+  primaryCategoryId String?
+  subCategoryIds    Json?
+  primaryCategory   JobCategory? @relation("CandidatePrimaryCategory", fields: [primaryCategoryId], references: [id], onDelete: SetNull)
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
   applications Application[]
   documents CandidateDocument[]
+  cvIntakes CvIntake[]
   presentations MissionPresentation[]
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  contactMeetings ContactMeeting[]
+
+  @@index([primaryCategoryId])
 }
 
 model CandidateDocument {
   id String @id @default(cuid())
   candidateId String
   name String
-  url String
+  url String?
+  fileData Bytes?
   type String?
+  docType String @default("AUTRE")
+  folderPath String @default("CANDIDATS/A_CLASSER")
+  analysis Json?
+  analyzedAt DateTime?
+  isPrimaryCv Boolean @default(false)
   candidate CandidateProfile @relation(fields: [candidateId], references: [id], onDelete: Cascade)
   createdAt DateTime @default(now())
+
+  @@index([candidateId, docType])
+  @@index([folderPath])
+}
+
+
+model CvIntake {
+  id                String          @id @default(cuid())
+  name              String
+  originalName      String
+  mimeType          String
+  fileData          Bytes
+  size              Int
+  originalSha256    String
+  senderUserId      String
+  senderRole        String
+  senderEmail       String
+  candidateName     String?
+  candidateEmail    String?
+  docType           String          @default("CV")
+  folderPath        String          @default("CANDIDATS/A_CLASSER/CV")
+  analysis          Json?
+  matching          Json?
+  analyzedAt        DateTime?
+  status            String          @default("A_ANALYSER")
+  candidateId       String?
+  candidate         CandidateProfile? @relation(fields: [candidateId], references: [id], onDelete: SetNull)
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+
+  @@index([folderPath])
+  @@index([candidateId])
+  @@index([status, createdAt])
+  @@index([originalSha256])
 }
 
 model Company {
   id String @id @default(cuid())
   name String
+  siren String? @unique
+  siret String? @unique
+  legalForm String?
+  apeCode String?
+  address String?
+  sourceType String?
+  sourceUrl String?
+  sourceCollectedAt DateTime?
+  contactEmail String?
+  contactEmailSourceUrl String?
+  contactEmailCollectedAt DateTime?
   description String?
   website String?
   country String?
   phonePrefix String?
   phone String?
+  logoMimeType String?
+  logoData Bytes?
+  status EntityStatus @default(ACTIVE)
   members CompanyMember[]
   jobs Job[]
+  enterpriseSourcedOffers EnterpriseSourcedOffer[]
   presentations MissionPresentation[]
+  recruitmentInvoices RecruitmentInvoice[]
+  outreachContacts OutreachContact[]
+  contactMeetings ContactMeeting[]
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
@@ -154,13 +254,22 @@ model Job {
   missionType String?
   financialCondition Json?
   financialConditionStatus FinancialConditionStatus @default(PENDING)
+  jobCategoryId String?
+  subCategoryId String?
+  translations Json?
+  jobCategory JobCategory? @relation("JobCategoryJobs", fields: [jobCategoryId], references: [id], onDelete: SetNull)
+  subCategory JobCategory? @relation("SubCategoryJobs", fields: [subCategoryId], references: [id], onDelete: SetNull)
   company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
   applications Application[]
   presentations MissionPresentation[]
   history RecruitmentHistory[]
+  recruitmentBillingRules RecruitmentBillingRule[]
+  recruitmentInvoices RecruitmentInvoice[]
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   @@index([companyId, status])
+  @@index([jobCategoryId])
+  @@index([subCategoryId])
 }
 
 model Application {
@@ -188,6 +297,11 @@ model MissionPresentation {
   candidateId String
   companyId String
   state MissionPresentationState @default(MISSION_ACTIVE)
+  anonymousMessagingEnabled Boolean @default(false)
+  candidateAlias String?
+  companyAlias String?
+  candidateUserId String?
+  companyUserId String?
   financialConditionStatus FinancialConditionStatus @default(PENDING)
   presentedAt DateTime @default(now())
   conditionConfirmedAt DateTime?
@@ -198,15 +312,114 @@ model MissionPresentation {
   application Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
   candidate CandidateProfile @relation(fields: [candidateId], references: [id], onDelete: Cascade)
   company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  candidateUser User? @relation("PresentationCandidateUser", fields: [candidateUserId], references: [id], onDelete: SetNull)
+  companyUser User? @relation("PresentationCompanyUser", fields: [companyUserId], references: [id], onDelete: SetNull)
+  conversations Conversation[]
+  disclosureRequests AnonymousDisclosureRequest[]
+  videoSessions VideoSession[]
+  contactMeetings ContactMeeting[]
+  recruitmentInvoices RecruitmentInvoice[]
   @@unique([applicationId, companyId])
   @@index([missionId, companyId, state])
   @@index([candidateId, companyId])
 }
 
+model AnonymousDisclosureRequest {
+  id String @id @default(cuid())
+  presentationId String
+  requestedByUserId String
+  status String @default("PENDING")
+  reason String?
+  decidedByUserId String?
+  requestedAt DateTime @default(now())
+  decidedAt DateTime?
+  presentation MissionPresentation @relation(fields: [presentationId], references: [id], onDelete: Cascade)
+  requestedBy User @relation("DisclosureRequestedBy", fields: [requestedByUserId], references: [id], onDelete: Cascade)
+  decidedBy User? @relation("DisclosureDecidedBy", fields: [decidedByUserId], references: [id], onDelete: SetNull)
+  @@index([presentationId, status, requestedAt])
+}
+
+model EnterpriseSourcedOffer {
+  id String @id @default(cuid())
+  companyId String
+  externalJobId String
+  selectedCountry String
+  status String @default("QUALIFIED")
+  analysis Json?
+  matching Json?
+  analyzedAt DateTime?
+  outreachRecipient String?
+  outreachSubject String?
+  outreachBody String?
+  outreachStatus String @default("NOT_PREPARED")
+  outreachSentAt DateTime?
+  outreachMessageId String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  externalJob ExternalJobOpportunity @relation(fields: [externalJobId], references: [id], onDelete: Cascade)
+
+  @@unique([companyId, externalJobId])
+  @@index([companyId, status])
+  @@index([selectedCountry])
+}
+
+
+model OfferSourcingSearch {
+  id String @id @default(cuid())
+  title String
+  criteria Json
+  country String?
+  status String @default("PENDING")
+  sourceSummary Json?
+  resultIds Json?
+  lastError String?
+  createdByUserId String
+  createdBy User @relation(fields: [createdByUserId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([createdByUserId, createdAt])
+  @@index([status, createdAt])
+}
+
+model ExternalJobOpportunity {
+  id String @id @default(cuid())
+  externalId String
+  source String
+  sourceUrl String?
+  sourceType String?
+  sourceCollectedAt DateTime?
+  title String
+  companyName String?
+  country String?
+  city String?
+  categoryCode String?
+  subCategoryCode String?
+  skills Json?
+  experienceYears Int?
+  language String?
+  salary String?
+  publishedAt DateTime?
+  closingAt DateTime?
+  description String?
+  rawData Json?
+  translations Json?
+  enterpriseMatches EnterpriseSourcedOffer[]
+  status String @default("DETECTED")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([source, externalId], map: "external_job_source_external_id_key")
+  @@index([status, createdAt])
+  @@index([source])
+}
+
 model SourcedCandidate {
   id String @id @default(cuid())
+  externalId String?
   source String
   sourceProfileUrl String?
+  sourceCollectedAt DateTime?
   name String?
   headline String?
   location String?
@@ -219,10 +432,58 @@ model SourcedCandidate {
   notes String?
   createdByUserId String
   createdBy User @relation(fields: [createdByUserId], references: [id], onDelete: Cascade)
+  proactiveSearchResults ProactiveSearchResult[]
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   @@index([status, createdAt])
   @@index([source])
+  @@unique([source, externalId], map: "sourced_candidate_source_external_id_key")
+}
+
+model ProactiveSearch {
+  id String @id @default(cuid())
+  title String
+  sectorCode String
+  professionCode String?
+  query String?
+  country String?
+  skills Json?
+  criteria Json?
+  status String @default("PENDING")
+  createdByUserId String
+  startedAt DateTime?
+  completedAt DateTime?
+  lastError String?
+  sourceSummary Json?
+  createdBy User @relation(fields: [createdByUserId], references: [id], onDelete: Cascade)
+  results ProactiveSearchResult[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([status, createdAt])
+  @@index([sectorCode, professionCode, createdAt])
+  @@index([createdByUserId, createdAt])
+}
+
+model ProactiveSearchResult {
+  id String @id @default(cuid())
+  searchId String
+  sourcedCandidateId String
+  source String
+  primarySectorCode String?
+  primaryProfessionCode String?
+  secondaryMatches Json?
+  score Int?
+  confidence String @default("LOW")
+  rationale String?
+  cvStatus String @default("NOT_PROVIDED")
+  status String @default("DETECTED")
+  search ProactiveSearch @relation(fields: [searchId], references: [id], onDelete: Cascade)
+  sourcedCandidate SourcedCandidate @relation(fields: [sourcedCandidateId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@unique([searchId, sourcedCandidateId])
+  @@index([sourcedCandidateId])
+  @@index([searchId, status])
 }
 
 model RecruitmentHistory {
@@ -244,11 +505,37 @@ model RecruitmentHistory {
 
 model Conversation {
   id String @id @default(cuid())
+  presentationId String?
+  mode String @default("STANDARD")
+  status String @default("ACTIVE")
+  dataExchangeLocked Boolean @default(true)
   subject String @default("Nouvelle conversation")
+  presentation MissionPresentation? @relation(fields: [presentationId], references: [id], onDelete: Cascade)
   participants ConversationParticipant[]
   messages Message[]
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  @@index([presentationId, mode, status])
+}
+
+model VideoSession {
+  id             String       @id @default(cuid())
+  presentationId String
+  createdByUserId String
+  status         String       @default("CREATED")
+  expiresAt      DateTime
+  startedAt      DateTime?
+  endedAt        DateTime?
+  offer          Json?
+  answer         Json?
+  candidateA     Json?
+  candidateB     Json?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  presentation   MissionPresentation @relation(fields: [presentationId], references: [id], onDelete: Cascade)
+  createdBy      User          @relation("VideoSessionCreatedBy", fields: [createdByUserId], references: [id], onDelete: Cascade)
+  @@index([presentationId, status, expiresAt])
+  @@index([createdByUserId, createdAt])
 }
 model ConversationParticipant {
   id String @id @default(cuid())
@@ -265,12 +552,44 @@ model Message {
   conversationId String
   senderId String
   body String
+  moderationStatus String @default("ALLOWED")
+  moderationReason String?
+  metadataSanitized Boolean @default(false)
   readAt DateTime?
+  archivedDocumentId String?
+  archivedDocument ArchivedDocument? @relation(fields: [archivedDocumentId], references: [id], onDelete: SetNull)
   conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
   sender User @relation(fields: [senderId], references: [id], onDelete: Cascade)
   createdAt DateTime @default(now())
   @@index([conversationId, createdAt])
   @@index([senderId, createdAt])
+  @@index([archivedDocumentId])
+}
+
+enum InternalTransferStatus {
+  ACTIVE
+  REVOKED
+}
+
+model InternalTransfer {
+  id                 String                 @id @default(cuid())
+  targetType         String
+  targetId           String
+  collaboratorUserId String
+  scope              String?
+  status             InternalTransferStatus @default(ACTIVE)
+  grantedByUserId    String
+  grantedAt          DateTime               @default(now())
+  revokedAt          DateTime?
+  notes              String?
+  collaborator       User                   @relation("TransferredToCollaborator", fields: [collaboratorUserId], references: [id], onDelete: Cascade)
+  grantedBy          User                   @relation("TransferredByOwner", fields: [grantedByUserId], references: [id], onDelete: Cascade)
+  createdAt          DateTime               @default(now())
+  updatedAt          DateTime               @updatedAt
+
+  @@index([collaboratorUserId, status])
+  @@index([targetType, targetId, status])
+  @@index([grantedByUserId])
 }
 model SystemSetting {
   id String @id @default(cuid())
@@ -278,4 +597,670 @@ model SystemSetting {
   value Json
   updatedAt DateTime @updatedAt
   createdAt DateTime @default(now())
+}
+
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  email     String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([email])
+}
+
+model JobCategory {
+  id                       String             @id @default(cuid())
+  code                     String             @unique
+  name                     Json
+  description              Json?
+  parentId                 String?
+  parent                   JobCategory?       @relation("JobCategoryHierarchy", fields: [parentId], references: [id], onDelete: Cascade)
+  children                 JobCategory[]      @relation("JobCategoryHierarchy")
+  jobs                     Job[]              @relation("JobCategoryJobs")
+  subCategoryJobs          Job[]              @relation("SubCategoryJobs")
+  primaryCandidateProfiles CandidateProfile[] @relation("CandidatePrimaryCategory")
+  sortOrder                Int                @default(0)
+  isActive                 Boolean            @default(true)
+  createdAt                DateTime           @default(now())
+  updatedAt                DateTime           @updatedAt
+
+  @@index([parentId])
+}
+
+model ArchivedDocument {
+  id                 String                @id @default(cuid())
+  name               String
+  originalName       String?
+  mimeType           String?
+  fileData           Bytes?
+  size               Int?
+  senderUserId       String
+  senderRole         String
+  senderEmail        String
+  categoryPath       String
+  status             DocumentArchiveStatus @default(A_VERIFIER)
+  docType            String?
+  companyId          String?
+  candidateId        String?
+  jobId              String?
+  amountHt           Float?
+  amountTva          Float?
+  amountTtc          Float?
+  year               Int?
+  month              Int?
+  quarter            Int?
+  verificationNotes  String?
+  verifiedAt         DateTime?
+  verifiedByUserId   String?
+  messages           Message[]
+  createdAt          DateTime              @default(now())
+  updatedAt          DateTime              @updatedAt
+
+  @@index([categoryPath])
+  @@index([senderUserId])
+  @@index([companyId])
+  @@index([candidateId])
+  @@index([year, month])
+  @@index([year, quarter])
+}
+
+model OwnerNotification {
+  id               String   @id @default(cuid())
+  title            String
+  message          String
+  documentId       String?
+  senderName       String?
+  senderRole       String?
+  status           String   @default("UNREAD")
+  createdAt        DateTime @default(now())
+
+  @@index([status, createdAt])
+}
+
+model AuditLog {
+  id          String   @id @default(cuid())
+  actorUserId String
+  actorRole   String
+  action      String
+  targetType  String?
+  targetId    String?
+  details     Json?
+  createdAt   DateTime @default(now())
+
+  @@index([actorUserId, createdAt])
+  @@index([action, createdAt])
+}
+
+
+model CollaboratorActivitySession {
+  id            String   @id @default(cuid())
+  userId        String
+  role          String
+  sessionKey    String   @unique
+  startedAt     DateTime @default(now())
+  lastSeenAt    DateTime @default(now())
+  endedAt       DateTime?
+  lastPath      String?
+  ipAddress     String?
+  country       String?
+  region        String?
+  city          String?
+  userAgent     String?
+  activeSeconds Int      @default(0)
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, lastSeenAt])
+  @@index([role, lastSeenAt])
+  @@index([startedAt])
+}
+
+model AccountingPeriod {
+  id             String   @id @default(cuid())
+  year           Int
+  month          Int?
+  quarter        Int?
+  periodType     String
+  isLocked       Boolean  @default(false)
+  lockedAt       DateTime?
+  lockedByUserId String?
+  summaryData    Json?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@unique([year, month, periodType])
+  @@index([year, quarter, periodType])
+}
+
+model FinancialPayoutRequest {
+  id               String       @id @default(cuid())
+  idempotencyKey   String       @unique
+  beneficiaryName  String
+  beneficiaryEmail String
+  beneficiaryIban  String?
+  reason           String
+  jobId            String?
+  invoiceRef       String?
+  amountHt         Float
+  amountTva        Float        @default(0)
+  amountTtc        Float
+  fees             Float        @default(0)
+  currency         String       @default("EUR")
+  status           PayoutStatus @default(PENDING)
+  decisionAt       DateTime?
+  decisionByUserId String?
+  decisionNotes    String?
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+
+  @@index([status, createdAt])
+  @@index([beneficiaryEmail])
+}
+
+
+model OwnerBillingProfile {
+  id String @id @default(cuid())
+  legalName String?
+  accountHolder String?
+  address String?
+  postalCode String?
+  city String?
+  country String @default("FR")
+  iban String?
+  bic String?
+  bankName String?
+  invoiceEmail String?
+  paymentInstructions String?
+  currency String @default("EUR")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model RecruitmentBillingRule {
+  id             String   @id @default(cuid())
+  jobId          String
+  billingType    String   @default("PERCENTAGE_SALARY")
+  fixedAmountHt  Float?
+  percentage     Float?
+  vatRate        Float    @default(20)
+  currency       String   @default("EUR")
+  paymentTerms   Json?
+  active         Boolean  @default(true)
+  job            Job      @relation(fields: [jobId], references: [id], onDelete: Restrict)
+  invoices       RecruitmentInvoice[]
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  @@index([jobId, active])
+}
+
+model RecruitmentInvoice {
+  bankAccountKey   String   @default("FR")
+  bankAccountSnapshot Json?
+  id                String   @id @default(cuid())
+  invoiceNumber     String   @unique
+  companyId         String
+  jobId             String?
+  presentationId    String?
+  billingRuleId     String?
+  description       String
+  status            String   @default("DRAFT")
+  amountHt          Float
+  vatRate           Float    @default(20)
+  amountTva         Float
+  amountTtc         Float
+  currency          String   @default("EUR")
+  issuedAt          DateTime?
+  dueAt             DateTime?
+  paidAt            DateTime?
+  notes             String?
+  company           Company  @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  job               Job?     @relation(fields: [jobId], references: [id], onDelete: Restrict)
+  presentation      MissionPresentation? @relation(fields: [presentationId], references: [id], onDelete: Restrict)
+  billingRule       RecruitmentBillingRule? @relation(fields: [billingRuleId], references: [id], onDelete: SetNull)
+  payments          RecruitmentInvoicePayment[]
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  @@index([companyId, status])
+  @@index([jobId, status])
+  @@index([presentationId])
+  @@index([dueAt, status])
+}
+
+model RecruitmentInvoicePayment {
+  id          String   @id @default(cuid())
+  invoiceId   String
+  amount      Float
+  paidAt      DateTime @default(now())
+  method      String
+  reference   String?
+  notes       String?
+  invoice     RecruitmentInvoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+  @@index([invoiceId, paidAt])
+}
+
+model Partner {
+  id                    String             @id @default(cuid())
+  officialName          String
+  usualName             String?
+  category              String
+  subCategory           String?
+  partnerType           String?
+  status                String             @default("IDENTIFIED")
+  country               String?
+  region                String?
+  city                  String?
+  website               String?
+  institutionalAddress  String?
+  publicContactEmail    String?
+  publicContactPhone    String?
+  languages             Json?
+  sectors               Json?
+  professions           Json?
+  targetAudience        Json?
+  skills                Json?
+  collaborationTypes    Json?
+  potentialNeed         String?
+  interest              String?
+  coveredZones          Json?
+  priority              String             @default("MEDIUM")
+  assignedOwner         String?
+  lastQualifiedAt       DateTime?
+  lastContactAt         DateTime?
+  notes                 String?
+  source                String             @default("MANUAL")
+  sourceUrl             String?
+  discoveredAt          DateTime           @default(now())
+  lastVerifiedAt        DateTime?
+  contacts              PartnerContact[]
+  agreements            PartnerAgreement[]
+  history               PartnerHistory[]
+  createdAt             DateTime           @default(now())
+  updatedAt             DateTime           @updatedAt
+
+  @@index([category, subCategory])
+  @@index([status])
+  @@index([country, city])
+  @@index([createdAt])
+}
+
+model PartnerContact {
+  id                    String             @id @default(cuid())
+  partnerId             String
+  name                  String
+  roleTitle             String?
+  email                 String?
+  phone                 String?
+  source                String?
+  collectedAt           DateTime           @default(now())
+  notes                 String?
+  partner               Partner            @relation(fields: [partnerId], references: [id], onDelete: Cascade)
+  createdAt             DateTime           @default(now())
+  updatedAt             DateTime           @updatedAt
+
+  @@index([partnerId])
+  @@index([email])
+}
+
+model PartnerAgreement {
+  id                    String             @id @default(cuid())
+  partnerId             String
+  title                 String
+  agreementType         String
+  status                String             @default("PROJECT")
+  startDate             DateTime?
+  endDate               DateTime?
+  clauses               String?
+  documentUrl           String?
+  partner               Partner            @relation(fields: [partnerId], references: [id], onDelete: Cascade)
+  createdAt             DateTime           @default(now())
+  updatedAt             DateTime           @updatedAt
+
+  @@index([partnerId, status])
+}
+
+model PartnerHistory {
+  id                    String             @id @default(cuid())
+  partnerId             String
+  actorUserId           String
+  actorName             String?
+  action                String
+  fromStatus            String?
+  toStatus              String?
+  details               Json?
+  partner               Partner            @relation(fields: [partnerId], references: [id], onDelete: Cascade)
+  createdAt             DateTime           @default(now())
+
+  @@index([partnerId, createdAt])
+}
+
+
+model OutreachContact {
+  id                String   @id @default(cuid())
+  recipientType     String
+  recipientEmail    String
+  recipientName     String?
+  companyId         String?
+  candidateUserId   String?
+  source            String?
+  campaignKey       String
+  status            String   @default("PENDING")
+  subject           String?
+  bodySnapshot      String?
+  providerMessageId String?
+  sentAt            DateTime?
+  deliveredAt       DateTime?
+  bouncedAt         DateTime?
+  complainedAt      DateTime?
+  repliedAt         DateTime?
+  replyFromEmail    String?
+  replySubject      String?
+  replyBody         String?
+  replyProviderMessageId String?
+  replyReceivedAt   DateTime?
+  convertedAt       DateTime?
+  optedOutAt        DateTime?
+  lastError         String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  company Company? @relation(fields: [companyId], references: [id], onDelete: SetNull)
+  candidateUser User? @relation("CandidateOutreach", fields: [candidateUserId], references: [id], onDelete: SetNull)
+
+  @@unique([recipientEmail, campaignKey])
+  @@index([recipientType, status, createdAt])
+  @@index([companyId, createdAt])
+  @@index([candidateUserId, createdAt])
+}
+
+model ContactMeeting {
+  id                  String   @id @default(cuid())
+  presentationId      String
+  companyId           String
+  candidateId         String
+  channel              String   @default("MESSAGING")
+  status               String   @default("REQUESTED")
+  scheduledAt          DateTime?
+  startedAt            DateTime?
+  endedAt              DateTime?
+  durationMinutes      Int      @default(30)
+  priceHt              Float    @default(82.5)
+  vatRate              Float    @default(20)
+  priceTtc             Float    @default(99)
+  currency             String   @default("EUR")
+  paymentStatus        String   @default("PENDING")
+  paymentMethod        String?
+  paymentProvider      String?
+  paymentReference     String?
+  checkoutUrl          String?
+  paidAt               DateTime?
+  recordingNoticeShown Boolean  @default(false)
+  candidateConsentAt   DateTime?
+  companyConsentAt     DateTime?
+  recordingStartedAt   DateTime?
+  recordingEndedAt     DateTime?
+  recordingRef         String?
+  decisionRequired     Boolean  @default(false)
+  decisionStatus       String   @default("PENDING")
+  decisionAt           DateTime?
+  decisionNotes        String?
+  securityDetails      Json?
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  presentation MissionPresentation @relation(fields: [presentationId], references: [id], onDelete: Cascade)
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  candidate CandidateProfile @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+
+  @@index([presentationId, status, scheduledAt])
+  @@index([companyId, createdAt])
+  @@index([candidateId, createdAt])
+}
+
+model ContractTemplate {
+  id          String   @id @default(cuid())
+  key         String   @unique
+  title       String
+  audience    String
+  version     String
+  active      Boolean  @default(true)
+  body        String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([audience, active])
+}
+model FinancialOutflow {
+  id                    String    @id @default(cuid())
+  outflowNumber         String    @unique
+  operationDate         DateTime  @default(now())
+  paymentDate           DateTime?
+  beneficiaryName       String
+  beneficiaryEmail      String?
+  reason                String
+  description           String?
+  category              String?
+  originModule          String    @default("AUTRE") // PAIE, PRESTATAIRE, FRAIS_PRO, REMBOURSEMENT, FOURNISSEUR, PRELEVEMENT_OWNER, AUTRE
+  amountHt              Float
+  amountTvaRate         Float     @default(0)
+  amountTva             Float     @default(0)
+  amountTtc             Float
+  currency              String    @default("EUR")
+  paymentMethod         String?   // VIREMENT, CARTE, PRELEVEMENT, CHEQUE, ESPÈCES, AUTRE
+  paymentSource         String?   // COMPTE_PRINCIPAL, COMPTE_RESERVE, CARTE_PRO, etc.
+  referenceNumber       String?   // Ref facture, bulletin, contrat, etc.
+  documentUrl           String?
+  documentId            String?
+  documentName          String?
+  documentMimeType      String?
+  documentData          Bytes?
+  createdById           String
+  authorizedById        String?
+  status                String    @default("A_COMPLETER") // PREVU, AUTORISE, PAYE, RAPPROCHE, A_COMPLETER, ANNULE
+  reconciliationStatus  String    @default("NON_RAPPROCHE") // NON_RAPPROCHE, RAPPROCHE, ECART_DETECTE
+  isPrivateOwnerExpense Boolean   @default(false)
+  payoutRequestId       String?   @unique
+  auditHistory          Json?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([status, createdAt])
+  @@index([category])
+  @@index([originModule])
+  @@index([beneficiaryName])
+  @@index([operationDate])
+}
+
+// ==========================================
+// PÔLE 2 : SOLUTIONS TECHNOLOGIQUES & PROJETS
+// Cloisonnement strict et étanchéité Pôle 1
+// ==========================================
+
+model TechProspect {
+  id                  String               @id @default(cuid())
+  companyName         String
+  siren               String?
+  siret               String?
+  country             String?
+  region              String?
+  city                String?
+  sector              String?
+  companySize         String?
+  website             String?
+  contactName         String?
+  contactEmail        String?
+  contactRole         String?
+  decisionMakers      Json?
+  detectionSignals    Json?
+  leadSource          String?
+  projectNeed         String?
+  projectSize         String?
+  projectMaturity     String?
+  urgency             String?
+  nextAction          String?
+  nextActionAt        DateTime?
+  lastContactedAt     DateTime?
+  status              String               @default("NOUVEAU") // NOUVEAU, A_QUALIFIER, QUALIFIE, CONTACTE, CDC_RECU, CHIFFRAGE, PROPOSITION, SIGNE, ABANDONNE
+  priority            String               @default("MOYENNE") // BASSE, MOYENNE, HAUTE, URGENTE
+  estimatedBudget     Float?
+  notes               String?
+  assignedToUserId    String?
+  createdByUserId     String?
+  requirements        TechRequirementDoc[]
+  events              TechProspectEvent[]
+  proposals           TechProposal[]
+  projects            TechProject[]
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
+
+  @@index([status, createdAt])
+  @@index([sector, country])
+  @@index([assignedToUserId])
+  @@index([nextActionAt])
+}
+
+model TechRequirementDoc {
+  id                  String       @id @default(cuid())
+  title               String
+  description         String?
+  documentUrl         String?
+  fileName            String?
+  mimeType            String?
+  fileSize            Int?
+  fileSha256          String?
+  fileData             Bytes?
+  extractedText       String?
+  status              String       @default("DEPOSE") // DEPOSE, ANALYSE_EN_COURS, ANALYSE_TERMINEE, VALIDE, REJETE
+  featuresAnalysis    Json?
+  estimatedQuote      Json?
+  techProspectId      String
+  techProspect        TechProspect @relation(fields: [techProspectId], references: [id], onDelete: Restrict)
+  createdByUserId     String?
+  createdAt           DateTime     @default(now())
+  updatedAt           DateTime     @updatedAt
+
+  @@index([techProspectId])
+  @@index([status])
+}
+
+model TechProject {
+  id                       String       @id @default(cuid())
+  reference                String       @unique @default(cuid())
+  name                     String
+  description              String?
+  budgetPlanned            Float?
+  budgetPlannedCertainty   String       @default("INCONNU")
+  budgetActual             Float?
+  status                   String       @default("CADRAGE") // CADRAGE, DEVELOPPEMENT, RECETTE, LIVRE, MAINTENANCE, CLOTURE
+  setupPrice               Float?
+  monthlySubscriptionPrice Float?
+  currency                 String       @default("EUR")
+  startDate                DateTime?
+  estimatedDeliveryDate    DateTime?
+  deliveryDate             DateTime?
+  repositoryUrl            String?
+  projectManagerUserId     String?
+  techProspectId           String
+  techProspect             TechProspect @relation(fields: [techProspectId], references: [id], onDelete: Restrict)
+  proposalId               String?      @unique
+  proposal                 TechProposal? @relation(fields: [proposalId], references: [id], onDelete: Restrict)
+  events                   TechProjectEvent[]
+  milestones               TechProjectMilestone[]
+  tasks                    TechProjectTask[]
+  createdAt                DateTime     @default(now())
+  updatedAt                DateTime     @updatedAt
+
+  @@index([techProspectId])
+  @@index([status])
+  @@index([projectManagerUserId])
+}
+
+
+model TechProspectEvent {
+  id             String      @id @default(cuid())
+  eventType      String
+  fromValue      String?
+  toValue        String?
+  note           String?
+  actorUserId    String
+  actorRole      String
+  techProspectId String
+  techProspect   TechProspect @relation(fields: [techProspectId], references: [id], onDelete: Restrict)
+  createdAt      DateTime    @default(now())
+  @@index([techProspectId, createdAt])
+  @@index([actorUserId, createdAt])
+}
+
+model TechProposal {
+  id               String       @id @default(cuid())
+  reference        String       @unique @default(cuid())
+  title            String
+  problem          String?
+  solution         String?
+  deliverables     Json?
+  milestones       Json?
+  assumptions      Json?
+  conditions       String?
+  maintenance      String?
+  options          Json?
+  estimate         Json?
+  currency         String       @default("EUR")
+  status           String       @default("DRAFT")
+  approvedAt       DateTime?
+  approvedByUserId String?
+  decisionNote     String?
+  techProspectId   String
+  techProspect     TechProspect @relation(fields: [techProspectId], references: [id], onDelete: Restrict)
+  project          TechProject?
+  createdByUserId  String
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+  @@index([techProspectId, status])
+  @@index([createdAt])
+}
+
+model TechProjectEvent {
+  id            String     @id @default(cuid())
+  eventType     String
+  fromValue     String?
+  toValue       String?
+  note          String?
+  actorUserId   String
+  actorRole     String
+  techProjectId String
+  techProject   TechProject @relation(fields: [techProjectId], references: [id], onDelete: Restrict)
+  createdAt     DateTime   @default(now())
+  @@index([techProjectId, createdAt])
+  @@index([actorUserId, createdAt])
+}
+
+model TechProjectMilestone {
+  id            String     @id @default(cuid())
+  title         String
+  description   String?
+  dueAt         DateTime?
+  completedAt   DateTime?
+  status        String     @default("A_FAIRE")
+  techProjectId String
+  techProject   TechProject @relation(fields: [techProjectId], references: [id], onDelete: Restrict)
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+  @@index([techProjectId, dueAt])
+}
+
+model TechProjectTask {
+  id             String     @id @default(cuid())
+  title          String
+  description    String?
+  assigneeUserId String?
+  dueAt          DateTime?
+  completedAt    DateTime?
+  status         String     @default("A_FAIRE")
+  techProjectId  String
+  techProject    TechProject @relation(fields: [techProjectId], references: [id], onDelete: Restrict)
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+  @@index([techProjectId, status])
+  @@index([assigneeUserId])
 }

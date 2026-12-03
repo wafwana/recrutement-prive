@@ -2,6 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
+import { isIdentityUnlocked } from "@/lib/mission-lock";
 import CompanyDashboard from "../CompanyDashboard";
 
 export default async function CompanyScopedPage({ params }: { params: Promise<{ companyId: string }> }) {
@@ -15,19 +16,77 @@ export default async function CompanyScopedPage({ params }: { params: Promise<{ 
   });
   if (!membership) notFound();
 
+  const sourcingSetting = await prisma.systemSetting.findUnique({ where: { key: `sourcing:countries:${companyId}` }, select: { value: true } });
+  const sourcingCountries = sourcingSetting?.value && Array.isArray(sourcingSetting.value)
+    ? sourcingSetting.value.filter((value): value is string => typeof value === "string")
+    : [];
+
   const jobs = await prisma.job.findMany({
     where: { companyId },
     include: { applications: { select: { status: true } } },
     orderBy: { updatedAt: "desc" },
   });
 
-  const applications = await prisma.application.findMany({
-    where: { job: { companyId } },
+  const categories = await prisma.jobCategory.findMany({
+    where: { isActive: true },
+    select: { id: true, code: true, name: true, parentId: true, sortOrder: true },
+    orderBy: [{ parentId: "asc" }, { sortOrder: "asc" }],
+  });
+
+  const rawApplications = await prisma.application.findMany({
+    where: {
+      job: { companyId },
+      presentations: { some: { companyId } },
+    },
     include: {
       job: { select: { id: true, title: true } },
       candidate: { include: { user: { select: { name: true, email: true } } } },
+      presentations: { where: { companyId }, orderBy: { presentedAt: "desc" }, take: 1 },
     },
     orderBy: { updatedAt: "desc" },
+  });
+
+  const securePresentationsRaw = await prisma.missionPresentation.findMany({
+    where: {
+      companyId,
+      anonymousMessagingEnabled: true,
+      state: { notIn: ["IDENTITE_DEBLOQUEE", "MISSION_TERMINEE"] },
+    },
+    include: {
+      mission: { select: { title: true } },
+      contactMeetings: { select: { status: true, decisionRequired: true } },
+    },
+    orderBy: { presentedAt: "desc" },
+  });
+  const securePresentations = securePresentationsRaw.map((presentation) => ({
+    id: presentation.id,
+    alias: presentation.companyAlias || presentation.candidateAlias,
+    missionTitle: presentation.mission.title,
+    state: presentation.state,
+    completedContacts: presentation.contactMeetings.filter((meeting) => meeting.status === "COMPLETED").length,
+    decisionRequired: presentation.contactMeetings.some((meeting) => meeting.decisionRequired),
+  }));
+
+  const applications = rawApplications.map((app) => {
+    const presentation = app.presentations[0];
+    const unlocked = Boolean(presentation && isIdentityUnlocked(presentation.state, presentation.financialConditionStatus));
+    return {
+      id: app.id,
+      status: app.status,
+      job: app.job,
+      presentationState: presentation?.state ?? null,
+      financialConditionStatus: presentation?.financialConditionStatus ?? null,
+      unlocked,
+      candidate: {
+        id: app.candidate.id,
+        headline: app.candidate.headline,
+        location: app.candidate.location,
+        user: {
+          name: unlocked ? (app.candidate.user.name || app.candidate.user.email) : `Candidat #${app.candidate.id.slice(-6).toUpperCase()}`,
+          email: unlocked ? app.candidate.user.email : "",
+        },
+      },
+    };
   });
 
   return (
@@ -41,7 +100,7 @@ export default async function CompanyScopedPage({ params }: { params: Promise<{ 
         </div>
         <p className="text-[10px] uppercase tracking-[0.2em] text-white/35">Rôle {membership.role}</p>
       </div>
-      <CompanyDashboard jobs={jobs} applications={applications} companyId={companyId} />
+      <CompanyDashboard jobs={jobs} applications={applications} categories={categories} companyId={companyId} sourcingCountries={sourcingCountries} company={{ name: membership.company.name, siren: membership.company.siren, siret: membership.company.siret, legalForm: membership.company.legalForm, apeCode: membership.company.apeCode, address: membership.company.address, website: membership.company.website, country: membership.company.country, phonePrefix: membership.company.phonePrefix, phone: membership.company.phone, description: membership.company.description }} securePresentations={securePresentations} />
     </section>
   );
 }

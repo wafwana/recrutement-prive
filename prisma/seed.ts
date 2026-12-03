@@ -1,5 +1,26 @@
 import { prisma } from "@/lib/prisma";
 import { hashPassword } from "@/lib/password";
+import { RP_TAXONOMY } from "@/lib/taxonomy/rp-taxonomy";
+
+const DEFAULT_CATEGORIES = RP_TAXONOMY;
+
+async function seedCategories() {
+  for (const cat of DEFAULT_CATEGORIES) {
+    const parent = await prisma.jobCategory.upsert({
+      where: { code: cat.code },
+      update: { name: cat.name, isActive: true },
+      create: { code: cat.code, name: cat.name },
+    });
+
+    for (const sub of cat.subcategories) {
+      await prisma.jobCategory.upsert({
+        where: { code: sub.code },
+        update: { name: sub.name, parentId: parent.id, isActive: true },
+        create: { code: sub.code, name: sub.name, parentId: parent.id },
+      });
+    }
+  }
+}
 
 async function ensureUser({
   email,
@@ -50,6 +71,8 @@ async function main() {
     console.log("Owner seed skipped: set OWNER_EMAIL and OWNER_PASSWORD to provision the Owner account.");
   }
 
+  await seedCategories();
+  console.log("Taxonomy categories seeded.");
   console.log(`Demo admin ensured: ${adminEmail}`);
 }
 

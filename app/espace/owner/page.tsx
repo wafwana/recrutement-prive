@@ -2,6 +2,8 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
+import { recordTechnicalIncident } from "@/lib/monitoring/incident-history";
+import OwnerLogoutButton from "./OwnerLogoutButton";
 
 const applicationLabels: Record<string, string> = {
   SUBMITTED: "Soumises",
@@ -17,13 +19,14 @@ export default async function OwnerPage() {
   const role = session?.user?.role;
   if (!session?.user?.id || role !== "OWNER") redirect("/connexion");
 
-  const [users, candidates, documents, companies, jobs, applications, sourcedCandidates, settings, owner] = await Promise.all([
+  const [users, candidates, documents, companies, jobs, applications, pendingPresentations, sourcedCandidates, settings, owner] = await Promise.all([
     prisma.user.findMany({ orderBy: { createdAt: "desc" }, take: 100, select: { id: true, name: true, email: true, role: true, createdAt: true } }),
-    prisma.candidateProfile.count(),
+    prisma.user.count({ where: { role: "CANDIDAT", status: "ACTIVE" } }),
     prisma.candidateDocument.count(),
     prisma.company.findMany({ orderBy: { createdAt: "desc" }, take: 100, include: { _count: { select: { members: true, jobs: true } } } }),
     prisma.job.findMany({ orderBy: { updatedAt: "desc" }, take: 100, select: { id: true, title: true, status: true, company: { select: { name: true } }, updatedAt: true } }),
     prisma.application.findMany({ orderBy: { updatedAt: "desc" }, take: 200, select: { id: true, status: true, createdAt: true, updatedAt: true } }),
+    prisma.application.count({ where: { presentations: { none: {} }, status: { notIn: ["REJECTED", "HIRED"] } } }),
     prisma.sourcedCandidate.findMany({ orderBy: { updatedAt: "desc" }, take: 100, select: { id: true, name: true, source: true, status: true, matchingScore: true, updatedAt: true } }),
     prisma.systemSetting.count(),
     prisma.user.findFirst({ where: { role: "OWNER" }, select: { name: true, email: true } }),
@@ -44,20 +47,174 @@ export default async function OwnerPage() {
           <p className="mt-4 max-w-3xl text-sm leading-7 text-white/50">Données opérationnelles consolidées depuis PostgreSQL. Cet espace est réservé au pilotage global et à la supervision de la plateforme.</p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          <Link href="/espace/admin" className="border border-white/15 px-4 py-3 text-[10px] uppercase tracking-[0.18em] text-white/65">Administration</Link>
-          <Link href="/espace/owner/admins" className="border border-white/15 px-4 py-3 text-[10px] uppercase tracking-[0.18em] text-white/65">Gestion des Admin</Link>
+          <Link href="/espace/owner/incidents" className="border border-[#F97316] bg-[#F97316]/10 px-4 py-3 text-[10px] uppercase tracking-[0.18em] text-[#F97316]">Historique incidents</Link>
+          <Link href="/espace/owner/archivage" className="border border-[#c7a15a] bg-[#c7a15a]/10 px-4 py-3 text-[10px] uppercase tracking-[0.18em] text-[#c7a15a]">Archive Centralisée</Link>
+          <Link href="/espace/owner/cv-matching" className="border border-[#F97316] bg-[#F97316]/10 px-4 py-3 text-[10px] uppercase tracking-[0.18em] text-[#F97316]">CV & Matching transversal</Link>
+          <Link href="/espace/documents/cv-library" className="border border-white/15 px-4 py-3 text-[10px] uppercase tracking-[0.18em] text-white/65">Bibliothèque CV</Link>
+          <Link href="/espace/owner/cv-intake" className="border border-[#F97316] bg-[#F97316]/10 px-4 py-3 text-[10px] uppercase tracking-[0.18em] text-[#F97316]">Intégrer les CV réels</Link>
+          <Link href="/espace/owner/metiers" className="border border-[#c7a15a] bg-[#c7a15a]/10 px-4 py-3 text-[10px] uppercase tracking-[0.18em] text-[#c7a15a]">Métiers & dossiers</Link>
+          <Link href="/espace/owner/sourcing" className="border border-[#F97316] bg-[#F97316]/10 px-4 py-3 text-[10px] uppercase tracking-[0.18em] text-[#F97316]">Sourcing automatique</Link>
+          <Link href="/espace/owner/recherche-proactive" className="border border-[#F97316] bg-[#F97316]/10 px-4 py-3 text-[10px] uppercase tracking-[0.18em] text-[#F97316]">Recherche proactive de candidats</Link>
+          <Link href="/espace/owner/entreprises/nouvelle" className="border border-[#c7a15a] bg-[#c7a15a]/10 px-4 py-3 text-[10px] uppercase tracking-[0.18em] text-[#c7a15a]">Rentrer une entreprise</Link>
+          <Link href="/espace/owner/offres/nouvelle" className="border border-[#F97316] bg-[#F97316]/10 px-4 py-3 text-[10px] uppercase tracking-[0.18em] text-[#F97316]">Rentrer une offre</Link>
+          <Link href="/espace/owner/partenaires" className="border border-[#c7a15a] bg-[#c7a15a]/10 px-4 py-3 text-[10px] uppercase tracking-[0.18em] text-[#c7a15a]">Partenaires & Sources</Link>
+          <Link href="/espace/owner/solutions-tech" className="border border-[#F97316] bg-[#F97316]/10 px-4 py-3 text-[10px] uppercase tracking-[0.18em] text-[#F97316]">Solutions technologiques · Pôle 2</Link>
+          <Link href="/espace/owner/contacts-securises" className="border border-[#F97316] bg-[#F97316]/10 px-4 py-3 text-[10px] uppercase tracking-[0.18em] text-[#F97316]">Outreach & Contacts sécurisés</Link>
+          <Link href="/espace/owner/crm" className="border border-[#c7a15a] bg-[#c7a15a]/10 px-4 py-3 text-[10px] uppercase tracking-[0.18em] text-[#c7a15a]">CRM commercial · Pôle 1</Link>
+          <Link href="/espace/owner/offres-vivier" className="border border-[#c7a15a] bg-[#c7a15a]/10 px-4 py-3 text-[10px] uppercase tracking-[0.18em] text-[#c7a15a]">Vivier des offres</Link>
+          <Link href="/espace/owner/sorties-argent" className="border border-[#c7a15a] bg-[#c7a15a]/10 px-4 py-3 text-[10px] uppercase tracking-[0.18em] text-[#c7a15a]">Registre — Sorties d’argent</Link>
+          <Link href="/espace/owner/pre-comptabilite" className="border border-white/15 px-4 py-3 text-[10px] uppercase tracking-[0.18em] text-white/65">Pré-comptabilité</Link>
+          <Link href="/espace/owner/admins" className="border border-white/15 px-4 py-3 text-[10px] uppercase tracking-[0.18em] text-white/65">Gérer les ADMIN</Link>
+          <Link href="/espace/owner/consultants" className="border border-white/15 px-4 py-3 text-[10px] uppercase tracking-[0.18em] text-white/65">Gérer les CONSULTANTS</Link>
+          <Link href="/owner/permissions" className="border border-[#F97316] bg-[#F97316]/10 px-4 py-3 text-[10px] uppercase tracking-[0.18em] text-[#F97316]">Gestion des permissions</Link>
           <Link href="/espace/owner/prestations-tarifs" className="border border-[#c7a15a]/50 px-4 py-3 text-[10px] uppercase tracking-[0.18em] text-[#c7a15a]">Prestations & tarifs</Link>
+          <Link href="/espace/owner/facturation" className="border border-[#F97316] bg-[#F97316]/10 px-4 py-3 text-[10px] uppercase tracking-[0.18em] text-[#F97316]">Honoraires & facturation</Link>
+          <OwnerLogoutButton />
           <span className="border border-[#c7a15a]/30 px-4 py-3 text-[10px] uppercase tracking-[0.18em] text-[#c7a15a]">{role}</span>
         </div>
       </div>
 
       {owner && <div className="mt-6 border border-[#c7a15a]/20 bg-[#111] px-5 py-4 text-xs text-white/45">Compte Owner actif : <span className="text-white/75">{owner.name || "Owner Recrutement Privé"}</span> · {owner.email}</div>}
 
+
+      <section aria-labelledby="owner-workflow-guide" className="mt-6 border border-[#F97316]/30 bg-[#0b0f14] p-6 md:p-7">
+        <p className="text-[10px] uppercase tracking-[0.22em] text-[#F97316]">Guide de travail · mode d’emploi</p>
+        <h2 id="owner-workflow-guide" className="mt-2 font-serif text-2xl">Par où commencer ?</h2>
+        <p className="mt-3 max-w-3xl text-sm leading-6 text-white/60">Suivez ce parcours pour retrouver facilement votre travail et éviter les doublons. Chaque rubrique a un rôle différent ; les scores aident à trier les profils, mais la décision finale reste humaine.</p>
+        <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <Link href="/espace/owner/cv-intake" className="group border border-white/10 bg-[#111] p-4 transition hover:border-[#F97316]/60 focus:outline-none focus:ring-2 focus:ring-[#F97316]">
+            <p className="text-[10px] uppercase tracking-[0.16em] text-[#F97316]">Étape 1 · Ajouter</p>
+            <h3 className="mt-2 text-sm font-semibold text-white">Intégrer les CV réels</h3>
+            <p className="mt-2 text-xs leading-5 text-white/55">Importer les CV reçus, puis contrôler l’extraction du texte et des informations utiles.</p>
+            <span className="mt-3 block text-xs text-[#F97316]">Ouvrir l’intégration des CV →</span>
+          </Link>
+          <Link href="/espace/documents/cv-library" className="group border border-white/10 bg-[#111] p-4 transition hover:border-[#F97316]/60 focus:outline-none focus:ring-2 focus:ring-[#F97316]">
+            <p className="text-[10px] uppercase tracking-[0.16em] text-[#F97316]">Étape 2 · Retrouver</p>
+            <h3 className="mt-2 text-sm font-semibold text-white">Bibliothèque CV</h3>
+            <p className="mt-2 text-xs leading-5 text-white/55">Consulter les profils déjà intégrés et leur classement. Les coordonnées restent protégées.</p>
+            <span className="mt-3 block text-xs text-[#F97316]">Ouvrir la bibliothèque →</span>
+          </Link>
+          <Link href="/espace/owner/metiers" className="group border border-white/10 bg-[#111] p-4 transition hover:border-[#F97316]/60 focus:outline-none focus:ring-2 focus:ring-[#F97316]">
+            <p className="text-[10px] uppercase tracking-[0.16em] text-[#F97316]">Étape 3 · Organiser</p>
+            <h3 className="mt-2 text-sm font-semibold text-white">Métiers & dossiers</h3>
+            <p className="mt-2 text-xs leading-5 text-white/55">Classer les profils par secteur et métier ou lancer une recherche ciblée, même sans offre.</p>
+            <span className="mt-3 block text-xs text-[#F97316]">Ouvrir les métiers →</span>
+          </Link>
+          <Link href="/espace/owner/sourcing" className="group border border-white/10 bg-[#111] p-4 transition hover:border-[#F97316]/60 focus:outline-none focus:ring-2 focus:ring-[#F97316]">
+            <p className="text-[10px] uppercase tracking-[0.16em] text-[#F97316]">Étape 4 · Rechercher</p>
+            <h3 className="mt-2 text-sm font-semibold text-white">Sourcing automatique</h3>
+            <p className="mt-2 text-xs leading-5 text-white/55">Suivre la collecte, la provenance et la qualification. Une détection n’est pas une validation.</p>
+            <span className="mt-3 block text-xs text-[#F97316]">Ouvrir le sourcing →</span>
+          </Link>
+          <Link href="/espace/owner/cv-matching" className="group border border-white/10 bg-[#111] p-4 transition hover:border-[#F97316]/60 focus:outline-none focus:ring-2 focus:ring-[#F97316]">
+            <p className="text-[10px] uppercase tracking-[0.16em] text-[#F97316]">Étape 5 · Comparer</p>
+            <h3 className="mt-2 text-sm font-semibold text-white">CV & matching transversal</h3>
+            <p className="mt-2 text-xs leading-5 text-white/55">Comparer compétences et besoins, examiner les scores puis décider explicitement d’une présentation confidentielle.</p>
+            <span className="mt-3 block text-xs text-[#F97316]">Ouvrir le matching →</span>
+          </Link>
+          <Link href="#entreprises" className="group border border-white/10 bg-[#111] p-4 transition hover:border-[#F97316]/60 focus:outline-none focus:ring-2 focus:ring-[#F97316]">
+            <p className="text-[10px] uppercase tracking-[0.16em] text-[#F97316]">Étape 6 · Piloter</p>
+            <h3 className="mt-2 text-sm font-semibold text-white">Entreprises & offres</h3>
+            <p className="mt-2 text-xs leading-5 text-white/55">Consulter les entreprises connues, voir leurs offres et ouvrir les formulaires de création.</p>
+            <span className="mt-3 block text-xs text-[#F97316]">Voir les listes opérationnelles →</span>
+          </Link>
+        </div>
+        <p className="mt-4 border-t border-white/10 pt-4 text-xs leading-5 text-white/45">Repère : <span className="text-white/70">Sources</span> = origine de l’information · <span className="text-white/70">Sourcing</span> = recherche et collecte · <span className="text-white/70">Matching</span> = comparaison profil/besoin · <span className="text-white/70">Vivier</span> = offres externes collectées et qualifiées.</p>
+      </section>
+
       <div className="mt-10 grid gap-px bg-white/10 sm:grid-cols-2 lg:grid-cols-4">
-        {[["Candidats", candidates],["CV / documents", documents],["Entreprises", companies.length],["Offres ouvertes", openJobs],["Candidatures", applications.length],["Profils sourcés", sourcedCandidates.length],["Matching ≥ 80", highMatches],["Paramètres système", settings]].map(([label, value]) => (
-          <div key={String(label)} className="bg-[#111] p-6"><span className="text-[10px] uppercase tracking-[0.2em] text-white/40">{label}</span><p className="mt-4 font-serif text-3xl text-[#c7a15a]">{value}</p></div>
+        {[
+          ["Candidats", candidates, "/espace/owner/candidats", "Voir les candidats"],
+          ["CV / documents", documents, "/espace/documents", "Ouvrir les documents"],
+          ["Entreprises", companies.length, "#entreprises", "Voir les entreprises"],
+          ["Offres ouvertes", openJobs, "#offres", "Voir les offres"],
+          ["Candidatures", applications.length, "/espace/owner/cv-matching", "Ouvrir le suivi"],
+          ["À présenter", pendingPresentations, "/espace/owner/candidatures", "Décider des présentations"],
+          ["Profils sourcés", sourcedCandidates.length, "/espace/owner/sourcing", "Ouvrir le sourcing"],
+          ["Matching ≥ 80", highMatches, "/espace/owner/cv-matching", "Ouvrir le matching"],
+          ["Paramètres système", settings, "/owner/permissions", "Ouvrir les permissions"],
+        ].map(([label, value, href, action]) => (
+          <Link key={String(label)} href={String(href)} className="group block bg-[#111] p-6 transition hover:bg-[#151515] focus:outline-none focus:ring-1 focus:ring-[#c7a15a]">
+            <span className="text-[10px] uppercase tracking-[0.2em] text-white/40">{label}</span>
+            <p className="mt-4 font-serif text-3xl text-[#c7a15a]">{value}</p>
+            <span className="mt-3 block text-[9px] uppercase tracking-[0.14em] text-white/25 transition group-hover:text-[#c7a15a]">{action} →</span>
+          </Link>
         ))}
       </div>
+
+      <section className="mt-10 border border-white/10 bg-[#0b0f14] p-7">
+        <p className="text-[10px] uppercase tracking-[0.25em] text-[#c7a15a]">Lecture immédiate du moteur</p>
+        <h2 className="mt-3 font-serif text-2xl">Sources ≠ Sourcing ≠ Matching</h2>
+        <div className="mt-6 grid gap-3 md:grid-cols-5">
+          {[
+            ["SOURCES","Origine","Sources externes, partenaires, CVthèque","border-[#c7a15a]/40 text-[#c7a15a]"],
+            ["SOURCING","Collecte","Détection et import de données","border-[#F97316]/40 text-[#F97316]"],
+            ["QUALIFICATION","Analyse","Tri, traduction, classification","border-white/15 text-white/70"],
+            ["MATCHING","Rapprochement","Offre ↔ candidat + score","border-[#F97316]/50 text-[#F97316]"],
+            ["VIVIER","Sélection","Profils et offres exploitables","border-[#c7a15a]/40 text-[#c7a15a]"],
+          ].map(([title,eyebrow,desc,classes]) => (
+            <div key={title} className={`border bg-[#111] p-4 ${classes}`}>
+              <p className="text-[9px] uppercase tracking-[0.14em] opacity-60">{eyebrow}</p>
+              <p className="mt-2 text-[11px] font-semibold uppercase tracking-[0.16em]">{title}</p>
+              <p className="mt-2 text-xs leading-5 text-white/45">{desc}</p>
+            </div>
+          ))}
+        </div>
+        <div className="mt-5 flex flex-wrap gap-3">
+          <Link href="/espace/owner/sourcing" className="border border-[#F97316] bg-[#F97316]/10 px-4 py-2.5 text-[10px] uppercase tracking-[0.18em] text-[#F97316]">Voir les sources & le sourcing →</Link>
+          <Link href="/espace/owner/cv-matching" className="border border-[#c7a15a] bg-[#c7a15a]/10 px-4 py-2.5 text-[10px] uppercase tracking-[0.18em] text-[#c7a15a]">Voir le matching →</Link>
+          <Link href="/espace/owner/offres-vivier" className="border border-white/15 px-4 py-2.5 text-[10px] uppercase tracking-[0.18em] text-white/60">Voir le vivier →</Link>
+        </div>
+      </section>
+
+
+      <section id="entreprises" aria-labelledby="owner-companies-heading" className="mt-10 scroll-mt-24 border border-white/10 bg-[#0b0f14] p-6 md:p-7">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <p className="text-[10px] uppercase tracking-[0.25em] text-[#c7a15a]">Répertoire opérationnel</p>
+            <h2 id="owner-companies-heading" className="mt-2 font-serif text-2xl">Entreprises enregistrées</h2>
+            <p className="mt-2 text-xs leading-5 text-white/45">Vue d’ensemble issue des données existantes, sans modifier ni réattribuer de dossier.</p>
+          </div>
+          <Link href="/espace/owner/entreprises/nouvelle" className="border border-[#c7a15a] bg-[#c7a15a]/10 px-4 py-3 text-[10px] uppercase tracking-[0.16em] text-[#c7a15a]">Ajouter une entreprise →</Link>
+        </div>
+        <div className="mt-5 space-y-2">
+          {companies.slice(0, 12).map((company) => (
+            <div key={company.id} className="flex flex-col gap-2 border border-white/10 bg-[#111] p-4 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <p className="text-sm text-white/80">{company.name}</p>
+                <p className="mt-1 text-[10px] uppercase tracking-[0.12em] text-white/35">{company._count.members} membre(s) · {company._count.jobs} offre(s)</p>
+              </div>
+              <span className="text-[10px] uppercase tracking-[0.14em] text-white/40">{company._count.jobs > 0 ? "Avec offre(s)" : "Sans offre publiée"}</span>
+            </div>
+          ))}
+          {companies.length === 0 && <p className="border border-white/10 p-4 text-sm text-white/45">Aucune entreprise enregistrée pour le moment.</p>}
+          {companies.length > 12 && <p className="text-[10px] text-white/35">Affichage des 12 entreprises les plus récentes sur {companies.length}.</p>}
+        </div>
+      </section>
+
+      <section id="offres" aria-labelledby="owner-jobs-heading" className="mt-6 scroll-mt-24 border border-white/10 bg-[#0b0f14] p-6 md:p-7">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <p className="text-[10px] uppercase tracking-[0.25em] text-[#F97316]">Suivi des missions</p>
+            <h2 id="owner-jobs-heading" className="mt-2 font-serif text-2xl">Offres internes récentes</h2>
+            <p className="mt-2 text-xs leading-5 text-white/45">Vérifier le statut et l’entreprise rattachée avant de lancer ou préparer un matching.</p>
+          </div>
+          <Link href="/espace/owner/offres/nouvelle" className="border border-[#F97316] bg-[#F97316]/10 px-4 py-3 text-[10px] uppercase tracking-[0.16em] text-[#F97316]">Ajouter une offre →</Link>
+        </div>
+        <div className="mt-5 space-y-2">
+          {jobs.slice(0, 12).map((job) => (
+            <div key={job.id} className="flex flex-col gap-2 border border-white/10 bg-[#111] p-4 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <p className="text-sm text-white/80">{job.title}</p>
+                <p className="mt-1 text-xs text-white/40">{job.company.name}</p>
+              </div>
+              <span className={"self-start border px-2.5 py-1 text-[9px] uppercase tracking-[0.12em] " + (job.status === "OPEN" ? "border-emerald-400/30 text-emerald-300" : "border-white/10 text-white/45")}>{job.status === "OPEN" ? "Ouverte" : job.status}</span>
+            </div>
+          ))}
+          {jobs.length === 0 && <p className="border border-white/10 p-4 text-sm text-white/45">Aucune offre enregistrée pour le moment.</p>}
+          {jobs.length > 12 && <p className="text-[10px] text-white/35">Affichage des 12 offres les plus récemment modifiées sur les 100 chargées.</p>}
+        </div>
+      </section>
 
       <div className="mt-10 grid gap-8 lg:grid-cols-[1.1fr_.9fr]">
         <section className="border border-white/10 p-7">
@@ -78,7 +235,18 @@ export default async function OwnerPage() {
       </div>
 
       <section className="mt-8 border border-white/10 p-7">
-        <div className="flex flex-col gap-2 md:flex-row md:items-end md:justify-between"><div><p className="text-[10px] uppercase tracking-[0.25em] text-[#c7a15a]">Sourcing & matching</p><h2 className="mt-3 font-serif text-2xl">Profils récemment détectés</h2></div><span className="text-[10px] uppercase tracking-[0.16em] text-white/30">100 derniers</span></div>
+        <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+          <div>
+            <p className="text-[10px] uppercase tracking-[0.25em] text-[#c7a15a]">Sourcing & matching</p>
+            <h2 className="mt-3 font-serif text-2xl">Profils récemment détectés</h2>
+          </div>
+          <div className="flex items-center gap-3">
+            <Link href="/espace/owner/sourcing" className="border border-[#F97316] bg-[#F97316]/10 px-4 py-2.5 text-[10px] uppercase tracking-[0.18em] text-[#F97316] hover:bg-[#F97316]/20">
+              Cockpit Sourcing →
+            </Link>
+            <span className="text-[10px] uppercase tracking-[0.16em] text-white/30">100 derniers</span>
+          </div>
+        </div>
         <div className="mt-6 space-y-2">{sourcedCandidates.slice(0,20).map((candidate)=><div key={candidate.id} className="flex flex-col gap-2 border border-white/10 p-4 sm:flex-row sm:items-center sm:justify-between"><div><p className="text-sm text-white/80">{candidate.name||"Profil sans nom"}</p><p className="mt-1 text-xs text-white/35">{candidate.source}</p></div><div className="flex gap-5 text-[10px] uppercase tracking-[0.14em] text-white/40"><span>{candidate.status}</span><span>{candidate.matchingScore??"—"}/100</span></div></div>)}{sourcedCandidates.length===0&&<p className="text-sm text-white/35">Aucun profil sourcé enregistré pour le moment.</p>}</div>
       </section>
     </section>

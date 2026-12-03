@@ -36,30 +36,63 @@ export default async function EntreprisePage({ searchParams }: { searchParams: P
   const membership = await prisma.companyMember.findUnique({ where: { companyId_userId: { companyId: access.companyId, userId: session.user.id } }, include: { company: true } });
   if (!membership) return null;
 
+  const sourcingSetting = await prisma.systemSetting.findUnique({ where: { key: `sourcing:countries:${access.companyId}` }, select: { value: true } });
+  const sourcingCountries = sourcingSetting?.value && Array.isArray(sourcingSetting.value)
+    ? sourcingSetting.value.filter((value): value is string => typeof value === "string")
+    : [];
+
   const jobs = await prisma.job.findMany({
     where: { companyId: access.companyId },
     select: { id: true, title: true, location: true, status: true, attachmentName: true, applications: { select: { status: true } } },
     orderBy: { updatedAt: "desc" },
   });
 
-  const applications = await prisma.application.findMany({
-    where: { job: { companyId: access.companyId } },
-    include: { job: { select: { id: true, title: true } }, candidate: { include: { user: { select: { name: true, email: true } } } } },
+  const categories = await prisma.jobCategory.findMany({
+    where: { isActive: true },
+    select: { id: true, code: true, name: true, parentId: true, sortOrder: true },
+    orderBy: [{ parentId: "asc" }, { sortOrder: "asc" }],
+  });
+
+  const securePresentationRows = await prisma.missionPresentation.findMany({
+    where: { companyId: access.companyId, companyUserId: session.user.id, anonymousMessagingEnabled: true, state: { notIn: ["IDENTITE_DEBLOQUEE", "MISSION_TERMINEE"] } },
+    include: { mission: { select: { title: true } }, contactMeetings: { where: { status: "COMPLETED" }, select: { id: true } } },
+    orderBy: { presentedAt: "desc" },
+    take: 20,
+  });
+  const securePresentations = securePresentationRows.map((presentation) => ({
+    id: presentation.id,
+    alias: presentation.candidateAlias,
+    missionTitle: presentation.mission.title,
+    state: presentation.state,
+    completedContacts: presentation.contactMeetings.length,
+    decisionRequired: presentation.contactMeetings.length >= 3,
+  }));
+
+  const rawApplications = await prisma.application.findMany({
+    where: {
+      job: { companyId: access.companyId },
+      presentations: { some: { companyId: access.companyId } },
+    },
+    include: {
+      job: { select: { id: true, title: true } },
+      presentations: { where: { companyId: access.companyId }, orderBy: { presentedAt: "desc" }, take: 1 },
+    },
     orderBy: { updatedAt: "desc" },
   });
+
+  const applications = rawApplications.map((app) => ({
+    id: app.id,
+    status: app.status,
+    job: app.job,
+  }));
+
 
   return (
     <section className="mx-auto w-[min(1180px,calc(100%-40px))] py-16 md:w-[min(1180px,calc(100%-72px))] md:py-24">
       <p className="text-[10px] uppercase tracking-[0.35em] text-[#c7a15a]">Espace entreprise</p>
-      <div className="mt-5 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between"><div><h1 className="font-serif text-5xl sm:text-6xl">Vos recrutements, clairement pilotés.</h1><p className="mt-5 max-w-2xl text-sm leading-7 text-white/50">{membership.company.name} · gérez vos offres, suivez les candidatures et pilotez votre pipeline.</p></div><p className="text-[10px] uppercase tracking-[0.2em] text-white/35">Rôle {membership.role}</p></div>
-      <section className="mt-10 grid gap-6 border border-[#c7a15a]/20 bg-[#111] p-8 md:grid-cols-2">
-        <div className="md:col-span-2">
-          <p className="text-[10px] uppercase tracking-[0.25em] text-[#c7a15a]">Notre engagement</p>
-          <p className="mt-4 text-sm leading-7 text-white/70">Recrutement Privé ne vend pas les coordonnées des candidats. Recrutement Privé organise des mises en relation qualifiées, après validation de l'intérêt de l'entreprise et du candidat.</p>
-          <p className="mt-3 text-xs leading-6 text-white/45">Les conditions financières sont présentées progressivement, au moment approprié du processus, après confirmation de l'intérêt réciproque.</p>
-        </div>
-      </section>
-      <CompanyDashboard jobs={jobs} applications={applications} companyId={access.companyId} />
+      <h1 className="mt-5 font-serif text-5xl sm:text-6xl">Pilotage de vos recrutements.</h1>
+      <p className="mt-5 max-w-3xl text-sm leading-7 text-white/50">Les candidatures présentées et les informations sensibles restent médiatisées par Recrutement Privé.</p>
+      <CompanyDashboard jobs={jobs} applications={applications} categories={categories} companyId={access.companyId} sourcingCountries={sourcingCountries} securePresentations={securePresentations} company={{ name: membership.company.name, siren: membership.company.siren, siret: membership.company.siret, legalForm: membership.company.legalForm, apeCode: membership.company.apeCode, address: membership.company.address, website: membership.company.website, country: membership.company.country, phonePrefix: membership.company.phonePrefix, phone: membership.company.phone, description: membership.company.description }} />
     </section>
   );
 }

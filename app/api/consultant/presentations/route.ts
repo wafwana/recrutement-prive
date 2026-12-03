@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { auth } from "@/auth";
+import { auth, getActiveSessionContext } from "@/auth";
 import { z } from "zod";
 import { createMissionPresentation } from "@/lib/mission-lock";
 
@@ -11,17 +11,31 @@ const bodySchema = z.object({
 });
 
 export async function POST(request: Request) {
-  const session = await auth();
-  const role = session?.user?.role;
-  if (!session?.user?.id || !["CONSULTANT", "OWNER", "ADMIN"].includes(role ?? "")) {
-    return NextResponse.json({ error: "Accès Recrutement Privé requis" }, { status: 403 });
+  let session = getActiveSessionContext();
+  if (!session) {
+    try {
+      session = await auth();
+    } catch {
+      // Fail closed outside a valid authenticated request context.
+    }
+  }
+
+  // Candidate presentation is an OWNER decision. ADMIN/CONSULTANT permissions
+  // must not delegate this decision through the legacy consultant endpoint.
+  if (!session?.user?.id || session.user.role !== "OWNER") {
+    return NextResponse.json({ error: "Seul l'OWNER peut présenter un candidat." }, { status: 403 });
   }
 
   const parsed = bodySchema.safeParse(await request.json().catch(() => null));
-  if (!parsed.success) return NextResponse.json({ error: "Données de présentation invalides" }, { status: 400 });
+  if (!parsed.success) {
+    return NextResponse.json({ error: "Données de présentation invalides" }, { status: 400 });
+  }
 
   try {
-    const presentation = await createMissionPresentation({ ...parsed.data, actorUserId: session.user.id });
+    const presentation = await createMissionPresentation({
+      ...parsed.data,
+      actorUserId: session.user.id,
+    });
     return NextResponse.json(
       {
         id: presentation.id,
@@ -32,6 +46,9 @@ export async function POST(request: Request) {
       { status: 201 },
     );
   } catch (error) {
-    return NextResponse.json({ error: error instanceof Error ? error.message : "Présentation refusée" }, { status: 409 });
+    return NextResponse.json(
+      { error: error instanceof Error ? error.message : "Présentation refusée" },
+      { status: 409 },
+    );
   }
 }

@@ -1,37 +1,181 @@
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
-import ProfileForm from "./ProfileForm";
+import { redirect } from "next/navigation";
 import Link from "next/link";
+import ProfileForm from "./ProfileForm";
+import DocumentManager from "./DocumentManager";
+import ApplicationsList from "./ApplicationsList";
+import CandidateJobApplication from "./CandidateJobApplication";
+import CandidateJobMatches from "./CandidateJobMatches";
+import { matchCandidateToJob } from "@/lib/matching/candidate-job";
 
-const statusLabels: Record<string, string> = {
-  SUBMITTED: "Candidature envoyée",
-  REVIEWING: "En cours d'étude",
-  INTERVIEW: "Entretien",
-  SHORTLISTED: "Présélectionné",
-  REJECTED: "Clôturée",
-  HIRED: "Recruté",
+type Props = {
+  searchParams: Promise<{ jobId?: string }>;
 };
 
-export default async function CandidatPage() {
+export default async function CandidatPage({ searchParams }: Props) {
   const session = await auth();
-  if (!session?.user?.id || session.user.role !== "CANDIDAT") return null;
 
-  const profile = await prisma.candidateProfile.findUnique({ where: { userId: session.user.id } });
+  if (!session?.user?.id) {
+    redirect("/connexion");
+  }
+
+  if (session.user.role !== "CANDIDAT") {
+    redirect("/espace");
+  }
+
+  const { jobId } = await searchParams;
+
+  const [profile, categories] = await Promise.all([
+    prisma.candidateProfile.findUnique({ where: { userId: session.user.id } }),
+    prisma.jobCategory.findMany({
+      where: { isActive: true },
+      select: { id: true, code: true, name: true, parentId: true, sortOrder: true },
+      orderBy: [{ parentId: "asc" }, { sortOrder: "asc" }],
+    }),
+  ]);
+
   const applications = profile
     ? await prisma.application.findMany({
         where: { candidateId: profile.id, userId: session.user.id },
-        include: { job: { include: { company: true } } },
+        select: {
+          id: true,
+          status: true,
+          createdAt: true,
+          updatedAt: true,
+        },
         orderBy: { updatedAt: "desc" },
       })
     : [];
+
   const documents = profile
-    ? await prisma.candidateDocument.findMany({ where: { candidateId: profile.id }, orderBy: { createdAt: "desc" } })
+    ? await prisma.candidateDocument.findMany({
+        where: { candidateId: profile.id },
+        select: { id: true, name: true, createdAt: true },
+        orderBy: { createdAt: "desc" },
+      })
     : [];
+
+  let selectedJob: {
+    id: string;
+    title: string;
+    location: string | null;
+    description: string | null;
+    requiredSkills: unknown;
+    requiredExperienceYears: number | null;
+    missionType: string | null;
+    jobCategory: { code: string } | null;
+    subCategory: { code: string } | null;
+  } | null = null;
+
+  if (jobId) {
+    selectedJob = await prisma.job.findFirst({
+      where: { id: jobId, status: "OPEN" },
+      select: {
+        id: true,
+        title: true,
+        location: true,
+        description: true,
+        requiredSkills: true,
+        requiredExperienceYears: true,
+        missionType: true,
+        jobCategory: { select: { code: true } },
+        subCategory: { select: { code: true } },
+      },
+    });
+  }
+
+  const openJobs = profile
+    ? await prisma.job.findMany({
+        where: { status: "OPEN" },
+        select: {
+          id: true,
+          title: true,
+          location: true,
+          description: true,
+          requiredSkills: true,
+          requiredExperienceYears: true,
+          company: { select: { name: true } },
+        },
+        orderBy: { createdAt: "desc" },
+        take: 100,
+      })
+    : [];
+
+  const candidateForMatching = {
+    skills: Array.isArray(profile?.skills) ? profile.skills.filter((value): value is string => typeof value === "string") : [],
+    experienceYears: profile?.experienceYears ?? null,
+    headline: profile?.headline ?? null,
+    bio: profile?.bio ?? null,
+    location: profile?.location ?? null,
+    country: profile?.country ?? null,
+    primaryCategoryCode: null,
+    subCategoryCodes: [],
+  };
+
+  const candidateMatches = profile
+    ? openJobs
+        .map((job) => {
+          const match = matchCandidateToJob(candidateForMatching, {
+            requiredSkills: job.requiredSkills,
+            requiredExperienceYears: job.requiredExperienceYears,
+            title: job.title,
+            description: job.description,
+            location: job.location,
+            categoryCode: null,
+            subCategoryCode: null,
+          });
+          return {
+            jobId: job.id,
+            title: job.title,
+            companyName: job.company.name,
+            location: job.location,
+            score: match.score,
+            matchedSkills: match.matchedSkills,
+            missingSkills: match.missingSkills,
+            reasons: match.reasons,
+          };
+        })
+        .filter((match) => match.score >= 25)
+        .sort((a, b) => b.score - a.score)
+        .slice(0, 20)
+    : [];
+
+  const selectedApplication = selectedJob && profile
+    ? await prisma.application.findUnique({
+        where: { candidateId_jobId: { candidateId: profile.id, jobId: selectedJob.id } },
+        select: { id: true },
+      })
+    : null;
+
+  const selectedMatch = selectedJob
+    ? matchCandidateToJob(
+        {
+          skills: Array.isArray(profile?.skills) ? profile.skills.filter((value): value is string => typeof value === "string") : [],
+          experienceYears: profile?.experienceYears ?? null,
+          headline: profile?.headline ?? null,
+          bio: profile?.bio ?? null,
+          location: profile?.location ?? null,
+          country: profile?.country ?? null,
+          primaryCategoryCode: null,
+          subCategoryCodes: [],
+        },
+        {
+          requiredSkills: selectedJob.requiredSkills,
+          requiredExperienceYears: selectedJob.requiredExperienceYears,
+          title: selectedJob.title,
+          description: selectedJob.description,
+          location: selectedJob.location,
+          categoryCode: selectedJob.jobCategory?.code ?? null,
+          subCategoryCode: selectedJob.subCategory?.code ?? null,
+        },
+      ).score
+    : null;
 
   const stats = [
     ["Profil", profile?.headline ? "Complété" : "À compléter", "Votre présentation professionnelle"],
-    ["Candidatures", String(applications.length), "Suivi de vos opportunités"],
-    ["Documents", String(documents.length + (profile?.cvUrl ? 1 : 0)), "CV et pièces utiles"],
+    ["Dossiers", String(applications.length), "Suivi par Recrutement Privé"],
+    ["Documents", String(documents.length), "CV et pièces utiles"],
   ];
 
   return (
@@ -49,48 +193,51 @@ export default async function CandidatPage() {
         {stats.map(([label, value, description]) => (
           <div key={label} className="bg-[#111] p-7">
             <span className="text-[10px] uppercase tracking-[0.22em] text-white/40">{label}</span>
-            <p className="mt-6 font-serif text-3xl text-[#c7a15a]">{value}</p>
-            <p className="mt-3 text-sm text-white/45">{description}</p>
+            {label === "Dossiers" ? (
+              <Link href="/espace/candidat/candidatures" className="block group">
+                <p className="mt-6 font-serif text-3xl text-[#c7a15a]">{value}</p>
+                <p className="mt-3 text-sm text-white/45">{description}</p>
+                <span className="mt-3 block text-[9px] uppercase tracking-[0.14em] text-white/25 group-hover:text-[#c7a15a]">Ouvrir les candidatures →</span>
+              </Link>
+            ) : (
+              <>
+                <p className="mt-6 font-serif text-3xl text-[#c7a15a]">{value}</p>
+                <p className="mt-3 text-sm text-white/45">{description}</p>
+              </>
+            )}
           </div>
         ))}
       </div>
 
-      <div className="mt-10 grid gap-8 lg:grid-cols-[1.15fr_.85fr]">
-        <ProfileForm profile={profile} />
-        <aside className="space-y-8">
-          <section className="border border-white/10 p-8">
-            <p className="text-[10px] uppercase tracking-[0.25em] text-[#c7a15a]">Candidatures</p>
-            <div className="mt-6 space-y-4">
-              {applications.length === 0 ? (
-                <p className="text-sm leading-7 text-white/45">Aucune candidature n'est encore enregistrée sur votre compte.</p>
-              ) : (
-                applications.map((application) => (
-                  <div key={application.id} className="border-b border-white/10 pb-4 last:border-0 last:pb-0">
-                    <p className="font-serif text-xl">{application.job.title}</p>
-                    <p className="mt-1 text-xs uppercase tracking-[0.16em] text-white/35">{application.job.company.name}</p>
-                    <p className="mt-3 text-sm text-white/55">{statusLabels[application.status] ?? application.status}</p>
-                  </div>
-                ))
-              )}
-            </div>
-          </section>
+      {selectedJob && (
+        <div className="mt-10">
+          <CandidateJobApplication
+            jobId={selectedJob.id}
+            title={selectedJob.title}
+            location={selectedJob.location}
+            score={selectedMatch}
+            alreadyApplied={Boolean(selectedApplication)}
+          />
+        </div>
+      )}
 
-          <section className="border border-white/10 bg-[#111] p-8">
-            <p className="text-[10px] uppercase tracking-[0.25em] text-[#c7a15a]">Documents</p>
-            <div className="mt-6 space-y-3">
-              {profile?.cvUrl ? <Link href={profile.cvUrl} target="_blank" className="block text-sm text-white/70 hover:text-white">CV principal ↗</Link> : null}
-              {documents.map((document) => (
-                <Link key={document.id} href={document.url} target="_blank" className="block text-sm text-white/70 hover:text-white">{document.name} ↗</Link>
-              ))}
-              {!profile?.cvUrl && documents.length === 0 ? <p className="text-sm leading-7 text-white/45">Ajoutez votre CV depuis votre profil pour le rendre disponible à votre consultant.</p> : null}
-            </div>
-          </section>
+      <CandidateJobMatches matches={candidateMatches} />
+
+      <div className="mt-10 grid gap-8 lg:grid-cols-[1.1fr_0.9fr]">
+        <div className="space-y-8">
+          <ProfileForm profile={profile} categories={categories} />
+          <DocumentManager documents={documents} />
+        </div>
+        <aside>
+          <ApplicationsList applications={applications} />
         </aside>
       </div>
 
       <div className="mt-10 border border-white/10 p-8">
-        <p className="text-[10px] uppercase tracking-[0.25em] text-[#c7a15a]">Confidentialité</p>
-        <p className="mt-4 max-w-3xl text-sm leading-7 text-white/50">Votre espace ne donne accès qu'aux données rattachées à votre compte candidat. Les candidatures sont limitées à vos propres enregistrements et les documents sont associés à votre profil.</p>
+        <p className="text-[10px] uppercase tracking-[0.25em] text-[#c7a15a]">Confidentialité & Anonymat</p>
+        <p className="mt-4 max-w-3xl text-sm leading-7 text-white/50">
+          Votre espace garantit la protection stricte de vos informations personnelles. Vos données de contact et documents ne sont jamais exposés directement aux entreprises. Recrutement Privé qualifie les besoins, organise les présentations et maîtrise les conditions de mise en relation.
+        </p>
       </div>
     </section>
   );

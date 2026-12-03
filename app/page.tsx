@@ -1,66 +1,134 @@
+"use client";
+
 import React from "react";
-import CandidateCvForm from "./components/CandidateCvForm";
+import LanguageSelector from "./components/LanguageSelector";
+import { useI18n } from "@/lib/i18n/context";
+import { getSectorVisual } from "@/lib/taxonomy/sector-visuals";
+import PublicLeadForm from "./components/PublicLeadForm";
 
 const images = {
-  hero: "/visuals/hero-portrait.jpeg",
-  cabinet: "/visuals/cabinet-office.jpeg",
-  enterprise: "/visuals/enterprise-handshake.jpeg",
-  tech: "/visuals/ai-human.jpeg",
+  hero: "/visuals/rp-global-skyline.webp?v=rp-global-skyline-20261014",
+  talents: "https://images.unsplash.com/photo-1770992225308-154250075727?auto=format&fit=crop&fm=jpg&q=88&w=1400",
+  enterprise: "https://images.unsplash.com/photo-1521790797524-b2497295b8a0?auto=format&fit=crop&fm=jpg&q=88&w=1400",
+  intelligence: "https://images.unsplash.com/photo-1677442135136-760c813028c0?auto=format&fit=crop&fm=jpg&q=88&w=1400",
+  confidence: "https://images.unsplash.com/photo-1551836022-d5d88e9218df?auto=format&fit=crop&fm=jpg&q=88&w=1400",
 };
 
-const services = [
-  ["◉", "Recrutement", "Nous diffusons les meilleures offres pour répondre à vos besoins."],
-  ["◆", "Formation professionnelle", "Nous développons les compétences pour améliorer les performances et la croissance."],
-  ["◇", "Accompagnement RH", "Nous accompagnons les entreprises dans la gestion et le développement de leurs talents."],
-  ["↗", "Conseil en gestion des talents", "Nous aidons à élaborer des stratégies efficaces pour attirer, fidéliser et valoriser vos talents."],
-];
-const stats = [["+850","Candidats accompagnés"],["+350","Entreprises partenaires"],["+30","Ans d'expérience"],["98%","De satisfaction client"]];
+const nav = [["nav_home", "#accueil"], ["nav_cabinet", "/qui-sommes-nous"], ["nav_enterprises", "#entreprises"], ["nav_candidates", "#candidats"], ["nav_tech", "#technologie"], ["nav_contact", "#contact"]] as const;
+const reasons = [["⌯", "reason_matching_title", "reason_matching_text"], ["▣", "reason_project_title", "reason_project_text"], ["♙", "reason_longterm_title", "reason_longterm_text"], ["◎", "reason_global_title", "reason_global_text"]] as const;
+const assurances = [["assurance_ai_title", "assurance_ai_text"], ["assurance_human_title", "assurance_human_text"], ["assurance_private_title", "assurance_private_text"], ["assurance_global_title", "assurance_global_text"]] as const;
+const featureCards = [["feature_talents_eyebrow", images.talents, "feature_talents_title", "feature_talents_text", "feature_talents_cta", "#candidats"], ["feature_enterprise_eyebrow", images.enterprise, "feature_enterprise_title", "feature_enterprise_text", "feature_enterprise_cta", "#entreprises"], ["feature_ai_eyebrow", images.intelligence, "feature_ai_title", "feature_ai_text", "feature_ai_cta", "#technologie"], ["feature_confidence_eyebrow", images.confidence, "feature_confidence_title", "feature_confidence_text", "feature_confidence_cta", "#contact"]] as const;
+const testimonials = [["testimonial_1_name", "testimonial_1_role", "testimonial_1_quote", "MD"], ["testimonial_2_name", "testimonial_2_role", "testimonial_2_quote", "SL"], ["testimonial_3_name", "testimonial_3_role", "testimonial_3_quote", "JB"]] as const;
 
-function Button({ children, href = "#contact", light = false }: { children: React.ReactNode; href?: string; light?: boolean }) {
-  return <a className={`rp-btn ${light ? "rp-btn-light" : ""}`} href={href}>{children}</a>;
-}
-function SectionTitle({ eyebrow, title, children }: { eyebrow?: string; title: React.ReactNode; children?: React.ReactNode }) {
-  return <div className="rp-section-title">{eyebrow && <div className="rp-eyebrow">{eyebrow}</div>}<h2>{title}</h2>{children}</div>;
-}
-function Card({ icon, title, text }: { icon: string; title: string; text: string }) {
-  return <article className="rp-card"><div className="rp-icon" aria-hidden="true">{icon}</div><h3>{title}</h3><p>{text}</p></article>;
+function ArrowButton({ children, href, outline = false }: { children: React.ReactNode; href: string; outline?: boolean }) {
+  return <a className={`rp-btn ${outline ? "rp-btn-outline" : ""}`} href={href}>{children}</a>;
 }
 
-const quickNav = [
-  ["Accueil", "#accueil"], ["Le Cabinet", "#cabinet"], ["Entreprises", "#entreprises"],
-  ["Candidats", "#candidats"], ["Notre technologie", "#technologie"], ["Contact", "#contact"],
-];
+function SectionHeading({ children }: { children: React.ReactNode }) {
+  return <div className="rp-heading"><span className="rp-heading-line" />{children}</div>;
+}
 
 export default function HomePage() {
-  return <main className="rp-site">
+  const { t } = useI18n();
+  const publicSectorCards = [
+    {
+      code: "INDUSTRIE",
+      name: "Industrie",
+      jobs: ["Responsable production", "Ingénieur méthodes senior", "Technicien maintenance industrielle", "Expert QHSE", "Chef de projet industrialisation"],
+    },
+    {
+      code: "LOGISTIQUE",
+      name: "Logistique & Supply Chain",
+      jobs: ["Responsable logistique", "Acheteur stratégique", "Supply Chain Manager", "Planificateur industriel", "Chef d'équipe entrepôt"],
+    },
+    {
+      code: "COMMERCE",
+      name: "Commerce & Business",
+      jobs: ["Responsable commercial B2B", "Key Account Manager", "Business Developer senior", "Ingénieur commercial", "Manager retail / réseau"],
+    },
+    {
+      code: "AGROALIMENTAIRE",
+      name: "Agro-alimentaire",
+      jobs: ["Responsable production agroalimentaire", "Technicien qualité / sécurité alimentaire", "Ingénieur R&D / innovation", "Responsable approvisionnement", "Chef de projet industriel"],
+    },
+    {
+      code: "IT",
+      name: "Informatique & Tech",
+      jobs: ["Tech Lead senior", "Data Scientist senior", "Ingénieur cybersécurité", "DevOps / SRE senior", "Machine Learning Engineer"],
+    },
+    {
+      code: "AGRICULTURE",
+      name: "Agriculture",
+      jobs: ["Responsable d'exploitation agricole", "Ingénieur agronome", "Expert agroéquipements", "Responsable approvisionnement / distribution", "Chef de culture / production"],
+    },
+  ] as const;
+
+  return <main className="rp-home">
     <header className="rp-header">
-      <a href="#accueil" className="rp-brand" aria-label="Recrutement Privé - accueil"><span className="rp-logo">RP</span><span><strong>RECRUTEMENT PRIVÉ</strong><small>EXPERT RECRUTEMENT</small></span></a>
-      <nav className="rp-nav" aria-label="Navigation principale">{quickNav.map(([label,href],i)=><a key={label} className={i===0?"active":""} href={href}>{label}</a>)}</nav>
-      <a className="rp-login" href="/espace">ESPACE CONNECTÉ</a>
+      <a href="#accueil" className="rp-brand" aria-label="Recrutement Privé - accueil"><span className="rp-logo">RP</span><span className="rp-brand-copy"><strong>RECRUTEMENT PRIVÉ</strong><small>EXPERT RECRUTEMENT</small></span></a>
+      <nav className="rp-nav" aria-label="Navigation principale">{nav.map(([key, href], index) => <a key={key} href={href} className={[index === 0 ? "active" : "", key === "nav_cabinet" ? "rp-nav-about" : ""].filter(Boolean).join(" ")}>{t(key)}</a>)}</nav>
+      <div className="rp-header-actions"><LanguageSelector /><a className="rp-login" href="/espace"><span aria-hidden="true">●</span> ESPACE CONNECTÉ</a></div>
     </header>
 
-    <section id="accueil" className="rp-hero">
-      <div className="rp-hero-copy"><div className="rp-eyebrow">CABINET DE RECRUTEMENT</div><h1>Le recrutement d’excellence,<br/><span>guidé par l’humain</span><br/>et renforcé par<br/><span>l’intelligence artificielle.</span></h1><p>Nous connectons les entreprises aux meilleurs profils et accompagnons les candidats vers le succès.</p><p className="mt-4 max-w-2xl text-sm leading-7">Recrutement Privé ne vend pas les coordonnées des candidats. Recrutement Privé organise des mises en relation qualifiées, après validation de l'intérêt de l'entreprise et du candidat.</p><div className="rp-actions"><Button href="#candidats">↥ DÉPOSER UN CV</Button><Button href="#entreprises" light>♟ RECRUTER</Button></div></div>
-      <div className="rp-hero-image" role="img" aria-label="Consultant Recrutement Privé" style={{backgroundImage:`url(${images.hero})`}}/>
+    <section id="accueil" className="rp-hero rp-hero-reference">
+      <div className="rp-hero-seal" aria-hidden="true"><img src="/visuals/rp-global-partners-seal.webp?v=rp-seal-20261014" alt="" /></div>
+      <div className="rp-hero-copy">
+        <div className="rp-hero-kicker">CABINET DE RECRUTEMENT</div>
+        <h1>Le talent n’a pas de frontières.</h1>
+        <p className="rp-hero-statement">Nous connectons les entreprises<br className="rp-hero-desktop-break" /> aux compétences qui font avancer leurs projets<br className="rp-hero-desktop-break" /> en alliant expertise humaine<br className="rp-hero-desktop-break" /> et intelligence artificielle.</p>
+        <div className="rp-actions">
+          <ArrowButton href="#candidats">▤ &nbsp; {t("hero_cv_btn")} &nbsp; →</ArrowButton>
+          <ArrowButton href="#entreprises" outline>● &nbsp; {t("hero_recruit_btn")} &nbsp; →</ArrowButton>
+        </div>
+        <p className="rp-hero-privacy">Des mises en relation qualifiées, dans le respect de la confidentialité des candidats et des entreprises.</p>
+      </div>
+      <div className="rp-hero-image rp-hero-reference-image" role="img" aria-label={t("hero_image_alt")} style={{ backgroundImage: `url(${images.hero})` }} />
     </section>
 
-    <section className="rp-white rp-services"><SectionTitle title="Nos services"/><div className="rp-grid-4">{services.map(([icon,title,text])=><Card key={title} icon={icon} title={title} text={text}/>)}</div></section>
-    <section className="rp-stats" aria-label="Chiffres clés">{stats.map(([value,label])=><div className="rp-stat" key={label}><strong>{value}</strong><span>{label}</span></div>)}</section>
-
-    <section className="rp-white rp-testimonials"><SectionTitle title="Ils nous font confiance"/><div className="rp-grid-3">{[["Sarah D.","Directrice des Ressources Humaines","Grâce à Recrutement Privé, nous avons trouvé des profils de qualité en un temps record. Une équipe professionnelle et à l'écoute."],["Mariam K.","Responsable recrutement","Un travail de qualité qui comprend parfaitement nos enjeux. Merci pour votre accompagnement et votre réactivité."],["Julien G.","Responsable Talent Acquisition","Leur expertise en recrutement et en évaluation des talents fait vraiment la différence. Je recommande !"]].map(([name,role,quote])=><article className="rp-quote" key={name}><span className="quote-mark" aria-hidden="true">“</span><p>{quote}</p><strong>{name}</strong><small>{role}</small></article>)}</div></section>
-    <section className="rp-cta"><div><strong>Vous recrutez ou recherchez un emploi ?</strong><span>Contactez-nous dès aujourd'hui.</span></div><Button>NOUS CONTACTER →</Button></section>
-
-    <section id="cabinet" className="rp-white rp-split"><div><SectionTitle eyebrow="LE CABINET" title={<>Recrutement Privé,<br/><span>plus de 6 ans</span> à vos côtés</>}><p>Fort de plus de 30 ans d'expérience dans le recrutement et les ressources humaines, nous mettons notre expertise au service de votre réussite.</p></SectionTitle></div><div className="rp-photo" role="img" aria-label="Bureau Recrutement Privé" style={{backgroundImage:`url(${images.cabinet})`}}/></section>
-    <section className="rp-white rp-approach"><div className="rp-mini-stats">{[["+6","Années d'existence"],["+30","Ans d'expérience"],["+850","Recrutements réalisés"],["+350","Entreprises partenaires"]].map(([v,l])=><div key={l}><strong>{v}</strong><span>{l}</span></div>)}</div><div className="rp-approach-grid"><SectionTitle title="Notre approche"><p>Nous combinons expertise humaine et technologie pour offrir des solutions sur-mesure à chaque besoin.</p></SectionTitle><ul>{["Écoute et compréhension","Analyse précise des besoins","Sélection rigoureuse des talents","Suivi et accompagnement personnalisé"].map(x=><li key={x}>✓ {x}</li>)}</ul></div><SectionTitle title="Nos valeurs"/><div className="rp-grid-4">{["Intégrité","Excellence","Engagement","Confiance"].map((x,i)=><Card key={x} icon={["◉","✦","♙","▣"][i]} title={x} text="Nous plaçons cette valeur au cœur de notre relation et de nos décisions."/>)}</div><div className="rp-section-cta"><Button>NOUS CONTACTER →</Button></div></section>
-
-    <section id="entreprises" className="rp-white rp-enterprises"><div className="rp-enterprise-image rp-photo" role="img" aria-label="Partenariat entreprise" style={{backgroundImage:`url(${images.enterprise})`}}/><div className="rp-enterprise-copy"><SectionTitle eyebrow="ENTREPRISES" title={<>Trouvez les <span>talents</span><br/>qui feront la différence</>}><p>Nous vous accompagnons dans toutes vos étapes de recrutement pour vous faire gagner du temps et mieux recruter.</p></SectionTitle><div className="rp-actions"><Button href="/espace/entreprise">DÉPOSER UNE OFFRE</Button><a className="rp-text-link" href="#contact">Nous contacter →</a></div></div></section>
-    <section className="rp-white rp-solutions"><SectionTitle title="Nos solutions pour les entreprises"/><div className="rp-grid-4">{[["▣","Recrutement sur-mesure","Nous identifions les meilleurs profils adaptés à vos besoins."],["◷","Gain de temps","Nous gérons l'ensemble du processus pour vous."],["♙","Qualité garantie","Des candidats rigoureusement sélectionnés et évalués."],["♧","Accompagnement","Un suivi personnalisé avant, pendant et après le recrutement."]].map(([i,t,d])=><Card key={t} icon={i} title={t} text={d}/>)}</div><div className="rp-sectors"><h3>Secteurs d'activité</h3><div>{["Industrie","Logistique","Commerce","Service","Informatique","BTP"].map(x=><span key={x}>▦<b>{x}</b></span>)}</div><a href="/offres">VOIR NOS OFFRES →</a></div></section>
-
-    <section id="technologie" className="rp-white rp-tech"><div className="rp-tech-copy"><SectionTitle eyebrow="NOTRE TECHNOLOGIE" title={<>L'IA au service de <span>l'humain</span></>}><p>Notre IA transforme l'information en insights pertinents pour faciliter nos recherches et mieux servir entreprises et talents.</p></SectionTitle></div><div className="rp-tech-image rp-photo" role="img" aria-label="Technologie IA" style={{backgroundImage:`url(${images.tech})`}}/><div className="rp-tech-list">{["Analyse intelligente","Matching précis","Gain de temps","Décision humaine"].map((x,i)=><Card key={x} icon={["◈","♢","◷","◉"][i]} title={x} text="Des outils avancés au service d'un recrutement plus précis et plus humain."/>)}</div></section>
-
-    <section id="candidats" className="rp-white rp-candidates"><SectionTitle eyebrow="CANDIDATS" title="Une opportunité à la hauteur de votre parcours"><p>Faites-nous connaître votre projet professionnel. Nous vous accompagnons avec confidentialité.</p></SectionTitle><CandidateCvForm /></section>
-    <section id="contact" className="rp-white rp-contact"><div><SectionTitle eyebrow="CONTACT" title="Contactez-nous"><p>Nous sommes à votre écoute du lundi au vendredi.</p></SectionTitle><div className="rp-contact-details"><b>✉ Email</b><a href="mailto:contact@recrutement-prive.com">contact@recrutement-prive.com</a><b>⌖ Adresse</b><span>Saint-Amand-les-Eaux</span><b>⌚ Horaires</b><span>Lundi - Vendredi · 9h00 - 18h00</span></div></div><form className="rp-form" action="/api/contact" method="post"><label className="sr-only" htmlFor="contact-name">Nom complet</label><input id="contact-name" name="name" placeholder="Nom complet*" required/><label className="sr-only" htmlFor="contact-email">Email</label><input id="contact-email" name="email" type="email" placeholder="Email*" required/><label className="sr-only" htmlFor="contact-phone">Téléphone</label><input id="contact-phone" name="phone" placeholder="Téléphone"/><label className="sr-only" htmlFor="contact-subject">Sujet</label><select id="contact-subject" name="subject" defaultValue="" required><option value="" disabled>Sujet*</option><option>Recrutement</option><option>Candidature</option><option>Autre</option></select><label className="sr-only" htmlFor="contact-message">Votre message</label><textarea id="contact-message" name="message" placeholder="Votre message*" rows={5} required/><button className="rp-btn" type="submit">ENVOYER LE MESSAGE</button></form><div className="rp-map"><span>● Recrutement Privé<br/><small>Saint-Amand-les-Eaux</small></span></div></section>
-    <section className="rp-footer-cta"><div><strong>Envie d'en savoir plus ?</strong><span>Contactez-nous pour échanger sur vos besoins.</span></div><Button>NOUS CONTACTER →</Button></section>
-    <footer className="rp-footer"><div className="rp-brand"><span className="rp-logo">RP</span><span><strong>RECRUTEMENT PRIVÉ</strong><small>EXPERT RECRUTEMENT</small></span></div><div><b>NAVIGATION</b>{quickNav.map(([label,href])=><a key={label} href={href}>{label}</a>)}</div><div><b>LIENS UTILES</b><a href="/offres">Offres d'emploi</a><a href="#candidats">Déposer un CV</a><a href="/espace/entreprise">Espace entreprise</a><a href="/mentions-legales">Mentions légales</a></div><div><b>CONTACT</b><a href="mailto:contact@recrutement-prive.com">✉ contact@recrutement-prive.com</a><span>⌖ Saint-Amand-les-Eaux</span></div></footer>
+    <section id="secteurs" className="mx-auto w-[min(1180px,calc(100%-40px))] py-16 md:w-[min(1180px,calc(100%-72px))] md:py-20">
+      <SectionHeading><h2>Secteurs d’activité <span>&amp; métiers</span></h2></SectionHeading>
+      <p className="mx-auto mt-4 max-w-3xl text-center text-sm leading-7 text-white/50">Aperçu public des principaux secteurs. L’accès aux métiers, sous-métiers et fonctionnalités complètes est réservé aux utilisateurs inscrits.</p>
+      <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {publicSectorCards.map((sector) => {
+          const visual = getSectorVisual(sector.code, sector.name);
+          return (
+            <article key={sector.code} className="overflow-hidden border border-white/10 bg-[#111] transition hover:border-[#F97316]/50">
+              <div className="relative h-40 overflow-hidden bg-[#081625]">
+                <img
+                  src={visual.src}
+                  alt={visual.alt}
+                  width={960}
+                  height={480}
+                  loading="lazy"
+                  decoding="async"
+                  className="h-full w-full object-cover opacity-85 transition duration-500 group-hover:scale-[1.02]"
+                />
+                <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#111] via-[#081625]/10 to-transparent" />
+              </div>
+              <div className="p-6">
+                <h3 className="font-serif text-xl text-white">{sector.name}</h3>
+                <div className="mt-2 text-[9px] uppercase tracking-[0.18em] text-[#F97316]/80">Recherche de cadres supérieurs &amp; profils rares</div>
+                <div className="mt-4 flex flex-wrap gap-2">
+                  {sector.jobs.map((job) => (
+                    <span key={job} className="border border-white/10 px-2.5 py-1.5 text-[10px] uppercase tracking-[0.08em] text-white/50">
+                      {job}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            </article>
+          );
+        })}
+      </div>
+      <div className="mt-8 text-center">
+        <a href="/inscription" className="inline-flex border border-[#F97316] px-6 py-3 text-[10px] uppercase tracking-[0.2em] text-[#F97316]">S’inscrire pour accéder à tous les secteurs &amp; métiers →</a>
+      </div>
+    </section>
+    <section className="rp-reasons"><SectionHeading><h2>{t("why_prefix")} <span>{t("why_emphasis")}</span> ?</h2></SectionHeading><div className="rp-reason-grid">{reasons.map(([icon, titleKey, textKey]) => <article className="rp-reason" key={titleKey}><div className="rp-reason-icon" aria-hidden="true">{icon}</div><h3>{t(titleKey)}</h3><p>{t(textKey)}</p></article>)}</div></section>
+    <section className="rp-assurances" aria-label={t("assurances_label")}>{assurances.map(([titleKey, textKey]) => <div className="rp-assurance" key={titleKey}><span className="rp-assurance-ring" aria-hidden="true" /><div><strong>{t(titleKey)}</strong><small>{t(textKey)}</small></div></div>)}</section>
+    <section className="rp-feature-grid" aria-label={t("features_label")}>{featureCards.map(([eyebrowKey, image, titleKey, textKey, ctaKey, href]) => <article id={href.startsWith("#") ? href.slice(1) : undefined} className="rp-feature" key={eyebrowKey}><div className="rp-feature-image" style={{ backgroundImage: `url(${image})` }} role="img" aria-label={t(eyebrowKey)} /><div className="rp-feature-body"><span className="rp-feature-eyebrow">{t(eyebrowKey)}</span><h3>{t(titleKey)}</h3><p>{t(textKey)}</p><a href={href}>{t(ctaKey)}</a></div></article>)}</section>
+    <section className="mx-auto w-[min(1180px,calc(100%-40px))] py-16 md:w-[min(1180px,calc(100%-72px))] md:py-20" aria-label="Demande de recrutement"><PublicLeadForm /></section>
+    <section className="rp-final-cta"><div className="rp-final-icon" aria-hidden="true">●●●</div><div><strong>{t("final_cta_title")}</strong><span>{t("final_cta_text")}</span></div><ArrowButton href="#contact" outline>{t("final_cta_button")} &nbsp; →</ArrowButton></section>
+    <footer className="rp-footer"><div className="rp-footer-brand"><a href="#accueil" className="rp-brand"><span className="rp-logo">RP</span><span className="rp-brand-copy"><strong>RECRUTEMENT PRIVÉ</strong><small>EXPERT RECRUTEMENT</small></span></a><p>{t("footer_tagline_line_1")}<br />{t("footer_tagline_line_2")}</p><div className="rp-socials"><span>in</span><span>𝕏</span><span>◎</span><span>▶</span></div></div><div><h3>{t("footer_navigation")}</h3>{nav.map(([key, href]) => <a key={key} href={href}>{t(key)}</a>)}</div><div><h3>{t("footer_useful_links")}</h3><a href="/offres">{t("footer_jobs")}</a><a href="#candidats">{t("footer_training")}</a><a href="/espace/entreprise">{t("footer_company_space")}</a><a href="/espace">{t("footer_candidate_space")}</a><a href="/mentions-legales">{t("footer_legal")}</a><a href="/politique-confidentialite">{t("footer_privacy")}</a><a href="#accueil">{t("footer_sitemap")}</a></div><div id="contact"><h3>{t("footer_contact")}</h3><a href="mailto:contact@recrutement-prive.com">✉ &nbsp; contact@recrutement-prive.com</a><span>⌖ &nbsp; Saint-Amand-les-Eaux, France</span></div><div className="rp-copyright">© 2026 Recrutement Privé. {t("footer_rights")}</div></footer>
   </main>;
 }

@@ -1,11 +1,25 @@
 import NextAuth from "next-auth";
 import Credentials from "next-auth/providers/credentials";
-import { prisma } from "@/lib/prisma";
-import { verifyPassword } from "@/lib/password";
+import { authenticateCredentials } from "@/lib/auth-credentials";
+import { AsyncLocalStorage } from "node:async_hooks";
+import authConfig from "./auth.config";
+
+export type AuthSessionUser = { id?: string | null; role?: string | null; name?: string | null; email?: string | null };
+export type AuthSession = { user?: AuthSessionUser };
+
+const testSessionStorage = new AsyncLocalStorage<AuthSession>();
+
+export function runWithTestSession<T>(session: AuthSession, fn: () => Promise<T>): Promise<T> {
+  return testSessionStorage.run(session, fn);
+}
+
+export function getActiveSessionContext(): AuthSession | null {
+  return testSessionStorage.getStore() || null;
+}
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
+  ...authConfig,
   session: { strategy: "jwt" },
-  pages: { signIn: "/connexion" },
   providers: [
     Credentials({
       name: "Identifiants",
@@ -14,28 +28,24 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         password: { label: "Mot de passe", type: "password" },
       },
       async authorize(credentials) {
-        const email = String(credentials?.email ?? "").trim().toLowerCase();
-        const password = String(credentials?.password ?? "");
-        if (!email || !password) return null;
-
-        const user = await prisma.user.findUnique({ where: { email } });
-        if (!user?.passwordHash || !(await verifyPassword(password, user.passwordHash))) return null;
-        return { id: user.id, name: user.name, email: user.email, role: user.role };
+        return authenticateCredentials(credentials);
       },
     }),
   ],
   callbacks: {
+    ...authConfig.callbacks,
     async jwt({ token, user }) {
       if (user) token.role = user.role;
       return token;
     },
     async session({ session, token }) {
-      if (session.user) session.user.role = token.role as string | undefined;
+      if (session.user) {
+        // Preserve the authenticated database user id in the JWT-backed session.
+        // Protected candidate pages use it to load the user's own profile/data.
+        if (token.sub) session.user.id = token.sub;
+        session.user.role = token.role as string | undefined;
+      }
       return session;
-    },
-    authorized({ auth, request }) {
-      if (!request.nextUrl.pathname.startsWith("/espace")) return true;
-      return Boolean(auth?.user);
     },
   },
 });

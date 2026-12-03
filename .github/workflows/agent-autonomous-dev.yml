@@ -1,0 +1,19 @@
+name: Recrutement Privé — Autonomous Development Agent
+
+# INTENTIONALLY DISABLED
+# The previous implementation invoked openai/codex-action@v1 on a scheduled cadence.
+# Autonomous delegated execution is reserved for Jules and approved free automations.
+# This workflow is retained as an auditable, inert placeholder so the existing workflow
+# identity remains traceable without providing any Codex execution path.
+
+on:
+  workflow_dispatch:
+
+jobs:
+  disabled:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Confirm autonomous agent is disabled
+        run: |
+          echo "Disabled by policy: no Codex or paid autonomous agent is executed."
+          echo "Use Jules for delegated execution and free GitHub Actions for CI/validation.";
