@@ -34,6 +34,7 @@ export default async function OwnerCandidatesPage() {
       candidat: {
         select: {
           id: true,
+          status: true,
           headline: true,
           location: true,
           country: true,
@@ -75,7 +76,18 @@ export default async function OwnerCandidatesPage() {
               <div className="flex flex-col gap-5 md:flex-row md:items-start md:justify-between">
                 <div>
                   <p className="text-[10px] uppercase tracking-[0.2em] text-[#c7a15a]">Candidat</p>
-                  <h2 className="mt-2 font-serif text-2xl">{candidate.name || "Nom non renseigné"}</h2>
+                  <h2 className="mt-2 font-serif text-2xl">
+                    {profile?.id && profile.status === "ACTIVE" ? (
+                      <Link href={`/espace/owner/candidats/${profile.id}`} className="hover:text-[#c7a15a]">
+                        {candidate.name || "Nom non renseigné"}
+                      </Link>
+                    ) : candidate.name || "Nom non renseigné"}
+                  </h2>
+                  {profile?.id && profile.status === "ACTIVE" ? (
+                    <Link href={`/espace/owner/candidats/${profile.id}`} className="mt-2 inline-block text-[10px] uppercase tracking-[0.15em] text-[#c7a15a] hover:underline">
+                      Ouvrir le dossier intelligent →
+                    </Link>
+                  ) : null}
                   <p className="mt-2 text-sm text-white/45">{candidate.email}</p>
                 </div>
                 {canViewDocuments ? (
