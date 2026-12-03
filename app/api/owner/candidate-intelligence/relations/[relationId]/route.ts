@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
+import { isCandidateIntelligenceEnabled } from "@/lib/intelligence/feature-flags";
 
 export async function POST(
   request: Request,
@@ -10,6 +11,9 @@ export async function POST(
   const actorUserId = session?.user?.id;
   if (!actorUserId || session.user.role !== "OWNER") {
     return NextResponse.json({ error: "La validation des relations est réservée à l’OWNER." }, { status: 403 });
+  }
+  if (!isCandidateIntelligenceEnabled()) {
+    return NextResponse.json({ error: "La revue est désactivée tant que son stockage n’est pas préparé dans cet environnement." }, { status: 503 });
   }
 
   const form = await request.formData();

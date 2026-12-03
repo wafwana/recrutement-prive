@@ -2,9 +2,25 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
+import { isCandidateIntelligenceEnabled } from "@/lib/intelligence/feature-flags";
 
 const root = process.cwd();
 const read = (file: string) => fs.readFileSync(path.join(root, file), "utf8");
+
+test("candidate intelligence stays disabled unless the exact feature flag is enabled", () => {
+  const previous = process.env.CANDIDATE_INTELLIGENCE_ENABLED;
+  try {
+    delete process.env.CANDIDATE_INTELLIGENCE_ENABLED;
+    assert.equal(isCandidateIntelligenceEnabled(), false);
+    process.env.CANDIDATE_INTELLIGENCE_ENABLED = "1";
+    assert.equal(isCandidateIntelligenceEnabled(), false);
+    process.env.CANDIDATE_INTELLIGENCE_ENABLED = "true";
+    assert.equal(isCandidateIntelligenceEnabled(), true);
+  } finally {
+    if (previous === undefined) delete process.env.CANDIDATE_INTELLIGENCE_ENABLED;
+    else process.env.CANDIDATE_INTELLIGENCE_ENABLED = previous;
+  }
+});
 
 test("Owner candidate directory links active profiles to a dossier", () => {
   const page = read("app/espace/owner/candidats/page.tsx");
@@ -39,9 +55,12 @@ test("candidate exploration persists bounded positive and negative match history
   const searchRoute = read("app/api/owner/candidates/[candidateId]/exploration/route.ts");
   const reviewRoute = read("app/api/owner/candidate-intelligence/relations/[relationId]/route.ts");
   const schema = read("prisma/schema.prisma");
+  const flags = read("lib/intelligence/feature-flags.ts");
+  assert.match(flags, /CANDIDATE_INTELLIGENCE_ENABLED === "true"/);
   assert.match(service, /take: 100/);
   assert.match(service, /"POTENTIAL_MATCH" : "NO_MATCH"/);
   assert.match(searchRoute, /session\.user\.role !== "OWNER"/);
+  assert.match(searchRoute, /isCandidateIntelligenceEnabled\(\)/);
   assert.match(searchRoute, /candidateIntelligenceSearch\.create/);
   assert.match(searchRoute, /candidateIntelligenceRelation\.upsert/);
   assert.match(searchRoute, /candidateIntelligenceSearchResult\.createMany/);
@@ -51,6 +70,7 @@ test("candidate exploration persists bounded positive and negative match history
   assert.match(searchRoute, /sourceVerifiedAt: match\.sourceVerifiedAt/);
   assert.match(searchRoute, /CANDIDATE_INTELLIGENCE_SEARCHED/);
   assert.match(reviewRoute, /session\.user\.role !== "OWNER"/);
+  assert.match(reviewRoute, /isCandidateIntelligenceEnabled\(\)/);
   assert.match(reviewRoute, /CONFIRMED", "REJECTED/);
   assert.match(reviewRoute, /reviewNote\.trim\(\)\.length < 10/);
   assert.match(reviewRoute, /CANDIDATE_INTELLIGENCE_RELATION_CONFIRMED/);

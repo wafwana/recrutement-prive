@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
+import { isCandidateIntelligenceEnabled } from "@/lib/intelligence/feature-flags";
 import { collectCandidateOpportunityMatches } from "@/lib/intelligence/candidate-exploration";
 
 type JsonRecord = Record<string, unknown>;
@@ -52,6 +53,7 @@ export default async function OwnerCandidateDossierPage({
 }) {
   const session = await auth();
   if (!session?.user?.id || session.user.role !== "OWNER") redirect("/connexion");
+  const candidateIntelligenceEnabled = isCandidateIntelligenceEnabled();
   const { candidateId } = await params;
 
   const candidate = await prisma.candidateProfile.findFirst({
@@ -78,34 +80,6 @@ export default async function OwnerCandidateDossierPage({
         orderBy: { createdAt: "desc" },
         take: 50,
         select: { status: true, matching: true, createdAt: true },
-      },
-      intelligenceSearches: {
-        orderBy: { createdAt: "desc" },
-        take: 10,
-        select: {
-          id: true,
-          evaluatedCount: true,
-          potentialCount: true,
-          negativeCount: true,
-          sourceSummary: true,
-          createdAt: true,
-          results: {
-            orderBy: [{ score: "desc" }, { observedAt: "desc" }],
-            take: 20,
-            select: {
-              id: true,
-              resultStatus: true,
-              score: true,
-              sourceClass: true,
-              sourceName: true,
-              sourceUrl: true,
-              sourceCollectedAt: true,
-              companyNameSnapshot: true,
-              titleSnapshot: true,
-              locationSnapshot: true,
-            },
-          },
-        },
       },
       applications: {
         orderBy: { updatedAt: "desc" },
@@ -142,9 +116,42 @@ export default async function OwnerCandidateDossierPage({
   });
   if (!candidate) notFound();
 
-  const exploration = await collectCandidateOpportunityMatches(candidateId);
-  if (!exploration) notFound();
-  const matches = exploration.matches.filter((match) => match.resultStatus === "POTENTIAL_MATCH").slice(0, 40);
+  const intelligenceSearches = candidateIntelligenceEnabled
+    ? await prisma.candidateIntelligenceSearch.findMany({
+        where: { candidateProfileId: candidate.id },
+        orderBy: { createdAt: "desc" },
+        take: 10,
+        select: {
+          id: true,
+          evaluatedCount: true,
+          potentialCount: true,
+          negativeCount: true,
+          sourceSummary: true,
+          createdAt: true,
+          results: {
+            orderBy: [{ score: "desc" }, { observedAt: "desc" }],
+            take: 20,
+            select: {
+              id: true,
+              resultStatus: true,
+              score: true,
+              sourceClass: true,
+              sourceName: true,
+              sourceUrl: true,
+              sourceCollectedAt: true,
+              companyNameSnapshot: true,
+              titleSnapshot: true,
+              locationSnapshot: true,
+            },
+          },
+        },
+      })
+    : [];
+  const exploration = candidateIntelligenceEnabled
+    ? await collectCandidateOpportunityMatches(candidateId)
+    : null;
+  if (candidateIntelligenceEnabled && !exploration) notFound();
+  const matches = exploration?.matches.filter((match) => match.resultStatus === "POTENTIAL_MATCH").slice(0, 40) ?? [];
   const relations = matches.length
     ? await prisma.candidateIntelligenceRelation.findMany({
         where: { relationKey: { in: matches.map((match) => match.relationKey) } },
@@ -233,7 +240,7 @@ export default async function OwnerCandidateDossierPage({
         </Section>
       </div>
 
-      <Section title={`Rapprochements disponibles (${matches.length})`}>
+      {candidateIntelligenceEnabled ? <Section title={`Rapprochements disponibles (${matches.length})`}>
         <p className="mb-5 text-xs leading-5 text-white/45">Calcul déterministe avec le moteur de matching existant sur les offres ouvertes de la plateforme et les signaux externes qualifiés ayant une source et une date de collecte. Les scores expliquent une adéquation indicative, pas un besoin confirmé. Aucun contact n’est déclenché ; les signaux externes restent à vérifier auprès de leur source.</p>
         <form action={`/api/owner/candidates/${candidate.id}/exploration`} method="post" className="mb-6 flex flex-col gap-3 border border-[#c7a15a]/25 bg-[#c7a15a]/5 p-4 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-xs leading-5 text-white/55">Enregistre les résultats positifs et négatifs, leur provenance, les critères non sensibles et le score explicable. Maximum : 100 offres internes et 100 signaux sourcés par recherche.</p>
@@ -281,7 +288,7 @@ export default async function OwnerCandidateDossierPage({
         </article>)}</div> : <p className="text-sm text-white/45">Aucune opportunité ne dépasse le seuil d’adéquation (25/100) lors de ce calcul. Enregistre la recherche pour conserver également ce résultat négatif.</p>}
         <div className="mt-6 border-t border-white/10 pt-5">
           <h3 className="text-[10px] uppercase tracking-wider text-white/40">Historique des recherches (10 plus récentes)</h3>
-          {candidate.intelligenceSearches.length ? <div className="mt-3 space-y-2">{candidate.intelligenceSearches.map((search) => <div key={search.id} className="flex flex-col gap-1 border border-white/10 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+          {intelligenceSearches.length ? <div className="mt-3 space-y-2">{intelligenceSearches.map((search) => <div key={search.id} className="flex flex-col gap-1 border border-white/10 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-xs text-white/60">Recherche enregistrée le {search.createdAt.toLocaleString("fr-FR")} · {search.evaluatedCount} évaluées · {search.potentialCount} correspondances potentielles · {search.negativeCount} résultats négatifs</p>
             <details className="mt-2 w-full">
               <summary className="cursor-pointer text-[10px] uppercase tracking-wider text-[#c7a15a]">Voir les résultats historiques ({Math.min(search.evaluatedCount, 20)} sur {search.evaluatedCount})</summary>
@@ -296,7 +303,9 @@ export default async function OwnerCandidateDossierPage({
             </details>
           </div>)}</div> : <p className="mt-2 text-sm text-white/45">Aucune recherche n’a encore été enregistrée.</p>}
         </div>
-      </Section>
+      </Section> : <Section title="Intelligence de recrutement">
+        <p className="text-sm leading-6 text-white/55">Cette fonctionnalité est temporairement désactivée dans cet environnement. Elle sera disponible après préparation du stockage de Preview et activation de <code>CANDIDATE_INTELLIGENCE_ENABLED</code>.</p>
+      </Section>}
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Section title={`Candidatures (${candidate.applications.length})`}>

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
+import { isCandidateIntelligenceEnabled } from "@/lib/intelligence/feature-flags";
 import { collectCandidateOpportunityMatches } from "@/lib/intelligence/candidate-exploration";
 
 export const maxDuration = 60;
@@ -14,6 +15,9 @@ export async function POST(
   const actorUserId = session?.user?.id;
   if (!actorUserId || session.user.role !== "OWNER") {
     return NextResponse.json({ error: "Cette exploration est réservée à l’OWNER." }, { status: 403 });
+  }
+  if (!isCandidateIntelligenceEnabled()) {
+    return NextResponse.json({ error: "L’exploration est désactivée tant que son stockage n’est pas préparé dans cet environnement." }, { status: 503 });
   }
 
   const { candidateId } = await params;
