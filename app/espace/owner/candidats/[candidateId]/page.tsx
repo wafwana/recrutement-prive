@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
-import { matchCandidateToJob } from "@/lib/matching/candidate-job";
+import { collectCandidateOpportunityMatches } from "@/lib/intelligence/candidate-exploration";
 
 type JsonRecord = Record<string, unknown>;
 
@@ -28,16 +28,6 @@ function displayValue(value: unknown): string {
       .join(" · ");
   }
   return "";
-}
-
-function safeSourceUrl(value: string | null): string | null {
-  if (!value) return null;
-  try {
-    const url = new URL(value);
-    return url.protocol === "https:" || url.protocol === "http:" ? url.toString() : null;
-  } catch {
-    return null;
-  }
 }
 
 function categoryName(value: unknown): string {
@@ -89,6 +79,11 @@ export default async function OwnerCandidateDossierPage({
         take: 50,
         select: { status: true, matching: true, createdAt: true },
       },
+      intelligenceSearches: {
+        orderBy: { createdAt: "desc" },
+        take: 10,
+        select: { id: true, evaluatedCount: true, potentialCount: true, negativeCount: true, sourceSummary: true, createdAt: true },
+      },
       applications: {
         orderBy: { updatedAt: "desc" },
         take: 100,
@@ -124,149 +119,20 @@ export default async function OwnerCandidateDossierPage({
   });
   if (!candidate) notFound();
 
-  const categoryIds = Array.isArray(candidate.subCategoryIds)
-    ? candidate.subCategoryIds.filter((value): value is string => typeof value === "string")
+  const exploration = await collectCandidateOpportunityMatches(candidateId);
+  if (!exploration) notFound();
+  const matches = exploration.matches.filter((match) => match.resultStatus === "POTENTIAL_MATCH").slice(0, 40);
+  const relations = matches.length
+    ? await prisma.candidateIntelligenceRelation.findMany({
+        where: { relationKey: { in: matches.map((match) => match.relationKey) } },
+        select: { id: true, relationKey: true, reviewStatus: true, reviewNote: true },
+      })
     : [];
-  const [subcategoryRows, jobs, sourcedOffers] = await Promise.all([
-    categoryIds.length
-      ? prisma.jobCategory.findMany({ where: { id: { in: categoryIds } }, select: { code: true } })
-      : Promise.resolve([]),
-    prisma.job.findMany({
-      where: { status: "OPEN", company: { status: "ACTIVE" } },
-      orderBy: { updatedAt: "desc" },
-      take: 300,
-      select: {
-        id: true,
-        title: true,
-        description: true,
-        location: true,
-        requiredSkills: true,
-        requiredExperienceYears: true,
-        jobCategory: { select: { code: true } },
-        subCategory: { select: { code: true } },
-        company: { select: { id: true, name: true, country: true } },
-        updatedAt: true,
-      },
-    }),
-    prisma.externalJobOpportunity.findMany({
-      where: {
-        status: { in: ["QUALIFIED", "MATCHING"] },
-        sourceUrl: { not: null },
-        sourceCollectedAt: { not: null },
-        OR: [{ closingAt: null }, { closingAt: { gte: new Date() } }],
-      },
-      orderBy: { sourceCollectedAt: "desc" },
-      take: 300,
-      select: {
-        id: true,
-        title: true,
-        description: true,
-        country: true,
-        city: true,
-        skills: true,
-        experienceYears: true,
-        categoryCode: true,
-        subCategoryCode: true,
-        companyName: true,
-        source: true,
-        sourceUrl: true,
-        sourceCollectedAt: true,
-        status: true,
-        closingAt: true,
-      },
-    }),
-  ]);
-
-  const latestCvAnalysis = asRecord(candidate.documents.find((document) => document.docType === "CV")?.analysis);
-  const matchingCandidate = {
-    headline: candidate.headline || (typeof latestCvAnalysis?.headline === "string"
-      ? latestCvAnalysis.headline
-      : null),
-    bio: [
-      candidate.bio,
-      latestCvAnalysis?.summary,
-    ].filter((value): value is string => typeof value === "string").join(" "),
-    skills: [...new Set([
-      ...asStringList(candidate.skills),
-      ...asStringList(latestCvAnalysis?.skills),
-    ])],
-    experienceYears: candidate.experienceYears ?? (
-      typeof latestCvAnalysis?.experienceYears === "number"
-        ? latestCvAnalysis.experienceYears
-        : null
-    ),
-    location: candidate.location,
-    country: candidate.country,
-    primaryCategoryCode: candidate.primaryCategory?.code ?? (
-      typeof latestCvAnalysis?.primaryCategoryCode === "string"
-        ? latestCvAnalysis.primaryCategoryCode
-        : null
-    ),
-    subCategoryCodes: [...new Set([
-      ...subcategoryRows.map((row) => row.code),
-      ...asStringList(latestCvAnalysis?.subCategoryCodes),
-    ])],
-  };
-  const matches = [
-    ...jobs.map((job) => {
-      const result = matchCandidateToJob(matchingCandidate, {
-        title: job.title,
-        description: job.description,
-        requiredSkills: job.requiredSkills,
-        requiredExperienceYears: job.requiredExperienceYears,
-        location: job.location,
-        country: job.company.country,
-        categoryCode: job.jobCategory?.code ?? null,
-        subCategoryCode: job.subCategory?.code ?? null,
-      });
-      return {
-        id: `job:${job.id}`,
-        kind: "PLATFORM" as const,
-        title: job.title,
-        company: job.company.name,
-        location: job.location || job.company.country || "Localisation non renseignée",
-        score: result.score,
-        reasons: result.reasons,
-        matchedSkills: result.matchedSkills,
-        missingSkills: result.missingSkills,
-        updatedAt: job.updatedAt,
-        href: `/espace/owner/matching`,
-      };
-    }),
-    ...sourcedOffers.map((offer) => {
-      const result = matchCandidateToJob(matchingCandidate, {
-        title: offer.title,
-        description: offer.description,
-        requiredSkills: offer.skills,
-        requiredExperienceYears: offer.experienceYears,
-        location: [offer.city, offer.country].filter(Boolean).join(", "),
-        country: offer.country,
-        categoryCode: offer.categoryCode,
-        subCategoryCode: offer.subCategoryCode,
-      });
-      return {
-        id: `source:${offer.id}`,
-        kind: "SOURCED" as const,
-        title: offer.title,
-        company: offer.companyName || "Entreprise non identifiée",
-        location: [offer.city, offer.country].filter(Boolean).join(", ") || "Localisation non renseignée",
-        score: result.score,
-        reasons: result.reasons,
-        matchedSkills: result.matchedSkills,
-        missingSkills: result.missingSkills,
-        updatedAt: offer.sourceCollectedAt!,
-        source: offer.source,
-        sourceStatus: offer.status,
-        sourceUrl: safeSourceUrl(offer.sourceUrl),
-        href: `/espace/owner/offres-vivier/${offer.id}`,
-      };
-    }),
-  ].filter((match) => match.score >= 25)
-    .sort((a, b) => b.score - a.score || b.updatedAt.getTime() - a.updatedAt.getTime())
-    .slice(0, 40);
+  const relationByKey = new Map(relations.map((relation) => [relation.relationKey, relation]));
 
   const skills = asStringList(candidate.skills);
   const preferences = asRecord(candidate.preferences);
+  const preferenceList = asStringList(candidate.preferences);
   const documentsWithAnalysis = candidate.documents.filter((document) => asRecord(document.analysis));
   const consentRecords = candidate.cvIntakes.map((intake) => {
     const consent = asRecord(asRecord(intake.matching)?.consent);
@@ -309,7 +175,7 @@ export default async function OwnerCandidateDossierPage({
           </div>
           <div className="mt-5 border-t border-white/10 pt-5">
             <p className="text-[10px] uppercase tracking-wider text-white/35">Préférences déclarées</p>
-            {preferences && Object.keys(preferences).length ? <dl className="mt-3 grid gap-2 sm:grid-cols-2">{Object.entries(preferences).map(([key, value]) => <div key={key} className="text-xs text-white/60"><dt className="text-white/35">{key}</dt><dd className="mt-1">{displayValue(value) || "Non renseigné"}</dd></div>)}</dl> : <p className="mt-2 text-sm text-white/45">Aucune préférence enregistrée.</p>}
+            {preferenceList.length ? <div className="mt-3 flex flex-wrap gap-2">{preferenceList.map((value) => <span key={value} className="border border-white/15 px-2 py-1 text-xs text-white/70">{value}</span>)}</div> : preferences && Object.keys(preferences).length ? <dl className="mt-3 grid gap-2 sm:grid-cols-2">{Object.entries(preferences).map(([key, value]) => <div key={key} className="text-xs text-white/60"><dt className="text-white/35">{key}</dt><dd className="mt-1">{displayValue(value) || "Non renseigné"}</dd></div>)}</dl> : <p className="mt-2 text-sm text-white/45">Aucune préférence enregistrée.</p>}
           </div>
           <div className="mt-5 border-t border-white/10 pt-5">
             <p className="text-[10px] uppercase tracking-wider text-white/35">Consentement documenté pour les CV importés</p>
@@ -345,28 +211,58 @@ export default async function OwnerCandidateDossierPage({
       </div>
 
       <Section title={`Rapprochements disponibles (${matches.length})`}>
-        <p className="mb-5 text-xs leading-5 text-white/45">Calcul déterministe à partir des offres ouvertes de la plateforme et des offres externes qualifiées avec source et date de collecte. Le score est explicable et ne vaut ni validation de besoin ni décision de recrutement. Aucun contact n’est déclenché. Les résultats externes restent à vérifier auprès de leur source.</p>
-        {matches.length ? <div className="grid gap-4 lg:grid-cols-2">{matches.map((match) => <article key={match.id} className="border border-white/10 bg-black/20 p-5">
+        <p className="mb-5 text-xs leading-5 text-white/45">Calcul déterministe avec le moteur de matching existant sur les offres ouvertes de la plateforme et les signaux externes qualifiés ayant une source et une date de collecte. Les scores expliquent une adéquation indicative, pas un besoin confirmé. Aucun contact n’est déclenché ; les signaux externes restent à vérifier auprès de leur source.</p>
+        <form action={`/api/owner/candidates/${candidate.id}/exploration`} method="post" className="mb-6 flex flex-col gap-3 border border-[#c7a15a]/25 bg-[#c7a15a]/5 p-4 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-xs leading-5 text-white/55">Enregistre les résultats positifs et négatifs, leur provenance, les critères non sensibles et le score explicable. Maximum : 100 offres internes et 100 signaux sourcés par recherche.</p>
+          <button type="submit" className="shrink-0 border border-[#c7a15a] px-4 py-3 text-[10px] uppercase tracking-wider text-[#c7a15a] hover:bg-[#c7a15a] hover:text-black">Enregistrer cette recherche</button>
+        </form>
+        {matches.length ? <div className="grid gap-4 lg:grid-cols-2">{matches.map((match) => <article key={match.relationKey} className="border border-white/10 bg-black/20 p-5">
           <div className="flex items-start justify-between gap-4">
             <div>
-              <p className={`text-[9px] uppercase tracking-wider ${match.kind === "PLATFORM" ? "text-emerald-300" : "text-amber-200"}`}>{match.kind === "PLATFORM" ? "Offre publiée sur la plateforme" : `Signal sourcé · ${match.sourceStatus} · à vérifier`}</p>
+              <p className={`text-[9px] uppercase tracking-wider ${match.sourceClass === "PUBLISHED_PLATFORM_JOB" ? "text-emerald-300" : "text-amber-200"}`}>{match.sourceClass === "PUBLISHED_PLATFORM_JOB" ? "Offre publiée · statut ouvert vérifié" : `Signal sourcé · ${match.evidence.sourceStatus} · à vérifier`}</p>
               <h3 className="mt-2 text-lg text-white">{match.title}</h3>
-              <p className="mt-1 text-sm text-white/60">{match.company}</p>
+              <p className="mt-1 text-sm text-white/60">{match.companyName || "Entreprise non identifiée"}</p>
               <p className="mt-1 text-xs text-white/40">{match.location}</p>
             </div>
             <div className="shrink-0 text-right"><p className="text-2xl text-[#c7a15a]">{match.score}%</p><p className="text-[9px] uppercase tracking-wider text-white/35">adéquation indicative</p></div>
           </div>
-          <p className="mt-3 text-[10px] text-white/35">{match.kind === "PLATFORM" ? "Offre actualisée" : `Source : ${match.source} · collectée`} {match.updatedAt.toLocaleDateString("fr-FR")}</p>
-          {match.kind === "SOURCED" && match.sourceUrl ? <a href={match.sourceUrl} target="_blank" rel="noreferrer" className="mt-2 inline-block text-xs text-[#c7a15a] hover:underline">Consulter la source ↗</a> : null}
+          <p className="mt-3 text-[10px] text-white/35">{match.sourceClass === "PUBLISHED_PLATFORM_JOB" ? "Dernière mise à jour" : `Source : ${match.sourceName || "non renseignée"} · collectée`} {match.updatedAt.toLocaleDateString("fr-FR")}</p>
+          {match.sourceClass === "SOURCED_RECRUITMENT_SIGNAL" && match.sourceUrl ? <a href={match.sourceUrl} target="_blank" rel="noreferrer" className="mt-2 inline-block text-xs text-[#c7a15a] hover:underline">Consulter la source ↗</a> : null}
           <div className="mt-4 border-t border-white/10 pt-3">
             <p className="text-[10px] uppercase tracking-wider text-white/35">Compétences correspondantes</p>
-            <p className="mt-2 text-xs text-emerald-200/75">{match.matchedSkills.length ? match.matchedSkills.join(", ") : "Aucune compétence confirmée"}</p>
-            {match.missingSkills.length ? <p className="mt-2 text-xs text-amber-100/65">À vérifier : {match.missingSkills.join(", ")}</p> : null}
-            <ul className="mt-3 space-y-1">{match.reasons.map((reason) => <li key={reason} className="text-xs leading-5 text-white/50">• {reason}</li>)}</ul>
+            <p className="mt-2 text-xs text-emerald-200/75">{match.evidence.matchedSkills.length ? match.evidence.matchedSkills.join(", ") : "Aucune compétence confirmée"}</p>
+            {match.evidence.missingSkills.length ? <p className="mt-2 text-xs text-amber-100/65">À vérifier : {match.evidence.missingSkills.join(", ")}</p> : null}
+            <ul className="mt-3 space-y-1">{match.evidence.reasons.map((reason) => <li key={reason} className="text-xs leading-5 text-white/50">• {reason}</li>)}</ul>
           </div>
-          <Link href={match.href} className="mt-4 inline-block text-[10px] uppercase tracking-wider text-[#c7a15a] hover:underline">{match.kind === "PLATFORM" ? "Ouvrir le matching" : "Ouvrir l’offre du vivier"} →</Link>
-        </article>)}</div> : <p className="text-sm text-white/45">Aucune offre ouverte ne dépasse le seuil d’adéquation (25/100) avec les données actuellement renseignées.</p>}
-        <p className="mt-5 border-t border-white/10 pt-4 text-xs text-white/35">Les recherches et résultats négatifs ne sont pas encore historisés par ce parcours ; ce calcul est relancé à chaque ouverture du dossier.</p>
+          <Link href={match.href} className="mt-4 inline-block text-[10px] uppercase tracking-wider text-[#c7a15a] hover:underline">{match.sourceClass === "PUBLISHED_PLATFORM_JOB" ? "Ouvrir le matching" : "Ouvrir l’offre du vivier"} →</Link>
+          {(() => {
+            const relation = relationByKey.get(match.relationKey);
+            return relation ? (
+              <div className="mt-4 border-t border-white/10 pt-3">
+                <p className="text-[10px] uppercase tracking-wider text-white/40">Revue OWNER : {relation.reviewStatus}{relation.reviewNote ? ` · ${relation.reviewNote}` : ""}</p>
+                <p className="mt-2 text-[10px] text-white/35">Valider la correspondance ne confirme pas un besoin RH et n’autorise aucun contact.</p>
+                {relation.reviewStatus === "UNREVIEWED" ? (
+                  <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                    {(["CONFIRMED", "REJECTED"] as const).map((reviewStatus) => (
+                      <form key={reviewStatus} action={`/api/owner/candidate-intelligence/relations/${relation.id}`} method="post" className="space-y-2">
+                        <input type="hidden" name="reviewStatus" value={reviewStatus} />
+                        <textarea required minLength={10} maxLength={500} name="reviewNote" placeholder="Justification (10 à 500 caractères)" className="min-h-16 w-full border border-white/10 bg-[#111] p-2 text-xs text-white" />
+                        <button type="submit" className={`border px-3 py-2 text-[9px] uppercase tracking-wider ${reviewStatus === "CONFIRMED" ? "border-emerald-500/40 text-emerald-200" : "border-rose-500/40 text-rose-200"}`}>{reviewStatus === "CONFIRMED" ? "Valider la correspondance" : "Refuser la correspondance"}</button>
+                      </form>
+                    ))}
+                  </div>
+                ) : null}
+              </div>
+            ) : <p className="mt-3 text-[10px] text-white/35">Enregistre la recherche pour historiser puis valider ou refuser cette correspondance.</p>;
+          })()}
+        </article>)}</div> : <p className="text-sm text-white/45">Aucune opportunité ne dépasse le seuil d’adéquation (25/100) lors de ce calcul. Enregistre la recherche pour conserver également ce résultat négatif.</p>}
+        <div className="mt-6 border-t border-white/10 pt-5">
+          <h3 className="text-[10px] uppercase tracking-wider text-white/40">Historique des recherches (10 plus récentes)</h3>
+          {candidate.intelligenceSearches.length ? <div className="mt-3 space-y-2">{candidate.intelligenceSearches.map((search) => <div key={search.id} className="flex flex-col gap-1 border border-white/10 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-xs text-white/60">Recherche enregistrée le {search.createdAt.toLocaleString("fr-FR")} · {search.evaluatedCount} évaluées · {search.potentialCount} correspondances potentielles · {search.negativeCount} résultats négatifs</p>
+            <span className="text-[9px] uppercase tracking-wider text-white/35">{search.id}</span>
+          </div>)}</div> : <p className="mt-2 text-sm text-white/45">Aucune recherche n’a encore été enregistrée.</p>}
+        </div>
       </Section>
 
       <div className="grid gap-6 lg:grid-cols-2">
