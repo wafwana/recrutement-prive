@@ -795,6 +795,8 @@ model RecruitmentBillingRule {
 }
 
 model RecruitmentInvoice {
+  bankAccountKey   String   @default("FR")
+  bankAccountSnapshot Json?
   id                String   @id @default(cuid())
   invoiceNumber     String   @unique
   companyId         String

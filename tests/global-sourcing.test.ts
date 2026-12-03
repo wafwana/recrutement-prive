@@ -114,13 +114,13 @@ test("Gemini offer sanitization removes company name case-insensitively from tit
 });
 
 
-test("Gemini defaults to a current economical model unless explicitly configured", () => {
+test("Gemini Free Tier remains hard-pinned despite environment model overrides", () => {
   const originalModel = process.env.GEMINI_MODEL;
   try {
     delete process.env.GEMINI_MODEL;
     assert.equal(getGeminiModel(), "gemini-3.5-flash-lite");
     process.env.GEMINI_MODEL = "gemini-3.8-flash";
-    assert.equal(getGeminiModel(), "gemini-3.8-flash");
+    assert.equal(getGeminiModel(), "gemini-3.5-flash-lite");
   } finally {
     if (originalModel === undefined) delete process.env.GEMINI_MODEL;
     else process.env.GEMINI_MODEL = originalModel;

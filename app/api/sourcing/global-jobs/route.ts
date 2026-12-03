@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { auth, getActiveSessionContext } from "@/auth";
 import { ingestGlobalJobs } from "@/lib/sourcing/ingest";
-import { configuredSources } from "@/lib/sourcing/global";
+import { getConfiguredSourcesAsync } from "@/lib/sourcing/global";
 import { hasPermission } from "@/lib/auth/permissions";
 import { readBatchOffset, writeBatchOffset } from "@/lib/sourcing/batch-state";
 import { selectNextSource } from "@/lib/sourcing/source-rotation";
@@ -26,7 +26,7 @@ export async function POST(request: Request) {
   const sourceUrl = typeof body === "object" && body && "sourceUrl" in body && typeof (body as {sourceUrl?: unknown}).sourceUrl === "string"
     ? (body as {sourceUrl:string}).sourceUrl : null;
   const explicitSource = sourceUrl && /^https:\/\//i.test(sourceUrl) ? sourceUrl : null;
-  const sources = explicitSource ? [explicitSource] : configuredSources("RP_GLOBAL_JOB_SOURCES");
+  const sources = explicitSource ? [explicitSource] : await getConfiguredSourcesAsync("RP_GLOBAL_JOB_SOURCES");
   if (!sources.length) return NextResponse.json({ error: "Aucune source HTTPS configurée." }, { status: 400 });
 
   const cursorKey = "sourcing:manual-global-jobs-source-rotation";
