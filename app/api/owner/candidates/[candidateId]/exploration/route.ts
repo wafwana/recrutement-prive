@@ -56,6 +56,8 @@ export async function POST(
       sourceCollectedAt: Date | null;
       sourceVerifiedAt: Date | null;
       companyNameSnapshot: string | null;
+      titleSnapshot: string;
+      locationSnapshot: string;
       observedAt: Date;
     }> = [];
     for (const match of exploration.matches) {
@@ -78,6 +80,8 @@ export async function POST(
           sourceCollectedAt: match.sourceCollectedAt,
           sourceVerifiedAt: match.sourceVerifiedAt,
           companyNameSnapshot: match.companyNameSnapshot,
+          titleSnapshot: match.title,
+          locationSnapshot: match.location,
           firstSeenAt: exploration.observedAt,
           lastSeenAt: exploration.observedAt,
           updatedAt: exploration.observedAt,
@@ -97,6 +101,8 @@ export async function POST(
           sourceCollectedAt: match.sourceCollectedAt,
           sourceVerifiedAt: match.sourceVerifiedAt,
           companyNameSnapshot: match.companyNameSnapshot,
+          titleSnapshot: match.title,
+          locationSnapshot: match.location,
           lastSeenAt: exploration.observedAt,
           updatedAt: exploration.observedAt,
         },
@@ -115,6 +121,8 @@ export async function POST(
         sourceCollectedAt: match.sourceCollectedAt,
         sourceVerifiedAt: match.sourceVerifiedAt,
         companyNameSnapshot: match.companyNameSnapshot,
+        titleSnapshot: match.title,
+        locationSnapshot: match.location,
         observedAt: exploration.observedAt,
       });
     }

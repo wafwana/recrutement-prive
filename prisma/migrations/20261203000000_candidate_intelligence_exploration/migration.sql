@@ -37,6 +37,8 @@ CREATE TABLE "CandidateIntelligenceRelation" (
     "sourceCollectedAt" TIMESTAMP(3),
     "sourceVerifiedAt" TIMESTAMP(3),
     "companyNameSnapshot" TEXT,
+    "titleSnapshot" TEXT,
+    "locationSnapshot" TEXT,
     "firstSeenAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "lastSeenAt" TIMESTAMP(3) NOT NULL,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -59,6 +61,8 @@ CREATE TABLE "CandidateIntelligenceSearchResult" (
     "sourceCollectedAt" TIMESTAMP(3),
     "sourceVerifiedAt" TIMESTAMP(3),
     "companyNameSnapshot" TEXT,
+    "titleSnapshot" TEXT,
+    "locationSnapshot" TEXT,
     "observedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
     CONSTRAINT "CandidateIntelligenceSearchResult_pkey" PRIMARY KEY ("id")

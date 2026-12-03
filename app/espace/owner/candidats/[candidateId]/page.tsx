@@ -82,7 +82,30 @@ export default async function OwnerCandidateDossierPage({
       intelligenceSearches: {
         orderBy: { createdAt: "desc" },
         take: 10,
-        select: { id: true, evaluatedCount: true, potentialCount: true, negativeCount: true, sourceSummary: true, createdAt: true },
+        select: {
+          id: true,
+          evaluatedCount: true,
+          potentialCount: true,
+          negativeCount: true,
+          sourceSummary: true,
+          createdAt: true,
+          results: {
+            orderBy: [{ score: "desc" }, { observedAt: "desc" }],
+            take: 20,
+            select: {
+              id: true,
+              resultStatus: true,
+              score: true,
+              sourceClass: true,
+              sourceName: true,
+              sourceUrl: true,
+              sourceCollectedAt: true,
+              companyNameSnapshot: true,
+              titleSnapshot: true,
+              locationSnapshot: true,
+            },
+          },
+        },
       },
       applications: {
         orderBy: { updatedAt: "desc" },
@@ -260,7 +283,17 @@ export default async function OwnerCandidateDossierPage({
           <h3 className="text-[10px] uppercase tracking-wider text-white/40">Historique des recherches (10 plus récentes)</h3>
           {candidate.intelligenceSearches.length ? <div className="mt-3 space-y-2">{candidate.intelligenceSearches.map((search) => <div key={search.id} className="flex flex-col gap-1 border border-white/10 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-xs text-white/60">Recherche enregistrée le {search.createdAt.toLocaleString("fr-FR")} · {search.evaluatedCount} évaluées · {search.potentialCount} correspondances potentielles · {search.negativeCount} résultats négatifs</p>
-            <span className="text-[9px] uppercase tracking-wider text-white/35">{search.id}</span>
+            <details className="mt-2 w-full">
+              <summary className="cursor-pointer text-[10px] uppercase tracking-wider text-[#c7a15a]">Voir les résultats historiques ({Math.min(search.evaluatedCount, 20)} sur {search.evaluatedCount})</summary>
+              <div className="mt-3 space-y-2">
+                {search.results.map((result) => <article key={result.id} className="border border-white/10 px-3 py-2">
+                  <p className="text-xs text-white/75">{result.titleSnapshot || "Opportunité sans titre"} · {result.companyNameSnapshot || "Entreprise non identifiée"} · {result.score}%</p>
+                  <p className="mt-1 text-[10px] text-white/40">{result.locationSnapshot || "Localisation non renseignée"} · {result.sourceClass === "PUBLISHED_PLATFORM_JOB" ? "Offre publiée" : `Signal sourcé${result.sourceName ? ` · ${result.sourceName}` : ""}`} · {result.resultStatus === "POTENTIAL_MATCH" ? "correspondance potentielle" : "pas de correspondance"}</p>
+                  {result.sourceCollectedAt ? <p className="mt-1 text-[10px] text-white/35">Collecté le {result.sourceCollectedAt.toLocaleDateString("fr-FR")}</p> : null}
+                  {result.sourceUrl ? <a href={result.sourceUrl} target="_blank" rel="noreferrer" className="mt-1 inline-block text-[10px] text-[#c7a15a] hover:underline">Consulter la source ↗</a> : null}
+                </article>)}
+              </div>
+            </details>
           </div>)}</div> : <p className="mt-2 text-sm text-white/45">Aucune recherche n’a encore été enregistrée.</p>}
         </div>
       </Section>

@@ -34,6 +34,7 @@ test("candidate dossier reuses explainable matching and requires provenance on e
 });
 
 test("candidate exploration persists bounded positive and negative match history with OWNER review", () => {
+  const page = read("app/espace/owner/candidats/[candidateId]/page.tsx");
   const service = read("lib/intelligence/candidate-exploration.ts");
   const searchRoute = read("app/api/owner/candidates/[candidateId]/exploration/route.ts");
   const reviewRoute = read("app/api/owner/candidate-intelligence/relations/[relationId]/route.ts");
@@ -44,6 +45,8 @@ test("candidate exploration persists bounded positive and negative match history
   assert.match(searchRoute, /candidateIntelligenceSearch\.create/);
   assert.match(searchRoute, /candidateIntelligenceRelation\.upsert/);
   assert.match(searchRoute, /candidateIntelligenceSearchResult\.createMany/);
+  assert.match(searchRoute, /titleSnapshot: match\.title/);
+  assert.match(searchRoute, /locationSnapshot: match\.location/);
   assert.match(searchRoute, /sourceCollectedAt: match\.sourceCollectedAt/);
   assert.match(searchRoute, /sourceVerifiedAt: match\.sourceVerifiedAt/);
   assert.match(searchRoute, /CANDIDATE_INTELLIGENCE_SEARCHED/);
@@ -54,6 +57,9 @@ test("candidate exploration persists bounded positive and negative match history
   assert.match(reviewRoute, /CANDIDATE_INTELLIGENCE_RELATION_REJECTED/);
   assert.match(schema, /model CandidateIntelligenceSearchResult/);
   assert.match(schema, /@@unique\(\[searchId, relationId\]\)/);
+  assert.match(page, /Voir les résultats historiques/);
   assert.match(schema, /sourceCollectedAt DateTime\?/);
   assert.match(schema, /companyNameSnapshot String\?/);
+  assert.match(schema, /titleSnapshot String\?/);
+  assert.match(schema, /locationSnapshot String\?/);
 });

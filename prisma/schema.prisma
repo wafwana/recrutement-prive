@@ -210,6 +210,8 @@ model CandidateIntelligenceRelation {
   sourceCollectedAt       DateTime?
   sourceVerifiedAt        DateTime?
   companyNameSnapshot     String?
+  titleSnapshot           String?
+  locationSnapshot        String?
   firstSeenAt             DateTime                           @default(now())
   lastSeenAt              DateTime                           @updatedAt
   candidate               CandidateProfile                   @relation(fields: [candidateProfileId], references: [id], onDelete: Cascade)
@@ -242,6 +244,8 @@ model CandidateIntelligenceSearchResult {
   sourceCollectedAt DateTime?
   sourceVerifiedAt  DateTime?
   companyNameSnapshot String?
+  titleSnapshot String?
+  locationSnapshot String?
   observedAt   DateTime                      @default(now())
   search       CandidateIntelligenceSearch   @relation(fields: [searchId], references: [id], onDelete: Cascade)
   relation     CandidateIntelligenceRelation @relation(fields: [relationId], references: [id], onDelete: Cascade)
