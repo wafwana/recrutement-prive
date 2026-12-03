@@ -9,8 +9,9 @@ const read = (file: string) => fs.readFileSync(path.join(root, file), "utf8");
 test("Candidate directory is server-protected and lists only active candidate accounts", () => {
   const page = read("app/espace/owner/candidats/page.tsx");
   assert.match(page, /const session = await auth\(\)/);
-  assert.match(page, /role !== "ADMIN" \|\| !\(await hasPermission\(userId, role, "CANDIDATES_VIEW"\)\)/);
-  assert.match(page, /hasPermission\(userId, role, "CANDIDATES_MANAGE"\)/);
+  assert.match(page, /const canViewCandidates = isOwner \|\| role === "ADMIN" && await hasPermission\(userId, role, "CANDIDATES_VIEW"\)/);
+  assert.match(page, /const canManageCandidates = isOwner \|\| role === "ADMIN" && await hasPermission\(userId, role, "CANDIDATES_MANAGE"\)/);
+  assert.match(page, /if \(!canViewCandidates && !canManageCandidates\)/);
   assert.match(page, /hasPermission\(userId, role, "DOCUMENTS_VIEW"\)/);
   assert.match(page, /documents: canViewDocuments/);
   assert.match(page, /canManageCandidates && canDepositDocuments/);
