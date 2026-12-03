@@ -49,11 +49,12 @@ test("AI provider resolution is fail-closed", () => {
 });
 
 
-test("Gemini uses a current economical default model and respects an explicit override", () => {
+test("Gemini Free Tier is hard-pinned and ignores environment model overrides", () => {
   delete process.env.GEMINI_MODEL;
   assert.equal(getGeminiModel(), "gemini-3.5-flash-lite");
   process.env.GEMINI_MODEL = "gemini-3.8-flash";
-  assert.equal(getGeminiModel(), "gemini-3.8-flash");
+  assert.equal(getGeminiModel(), "gemini-3.5-flash-lite");
+  delete process.env.GEMINI_MODEL;
 });
 
 
