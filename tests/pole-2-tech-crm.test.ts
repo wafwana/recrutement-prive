@@ -63,6 +63,7 @@ testCase("Pôle 1 map uses permission-filtered recruitment models and anonymized
   assert.ok(adminNavigation.includes('{ href: "/espace/owner/crm/carte", labelKey: "ws_owner_world_map", permission: "CRM" }'));
   assert.ok(adminNavigation.includes('<TechOwnerNavigation role="ADMIN" />'));
   assert.ok(legacyApi.includes("status: 410"));
+  assert.ok(route.includes('href: "/espace/owner/offres-vivier"'));
 });
 
 testCase("CRM map geolocates only the country centroid and labels it as approximate", () => {

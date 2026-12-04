@@ -98,7 +98,7 @@ export async function GET() {
       id: `job:${job.id}`, companyName: job.title, country: job.company.country, region: null, city: null,
       sector: job.company.apeCode, status: "Offre publiée", priority: "", createdAt: job.updatedAt.toISOString(),
       updatedAt: job.updatedAt.toISOString(), evidenceType: "OPEN_JOB" as const, source: job.company.name,
-      sourceUrl: null, collectedAt: job.updatedAt.toISOString(), verifiedAt: null, href: "/espace/owner/offres",
+      sourceUrl: null, collectedAt: job.updatedAt.toISOString(), verifiedAt: null, href: "/espace/owner/offres-vivier",
     })),
     ...sourcedOffers.map((offer) => ({
       id: `signal:${offer.id}`,
