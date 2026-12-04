@@ -11,14 +11,15 @@ export default async function OwnerCandidatesPage() {
   if (!userId || !role) redirect("/connexion");
 
   const isOwner = role === "OWNER";
-  if (!isOwner && (role !== "ADMIN" || !(await hasPermission(userId, role, "CANDIDATES_VIEW")))) {
+  const canViewCandidates = isOwner || role === "ADMIN" && await hasPermission(userId, role, "CANDIDATES_VIEW");
+  const canManageCandidates = isOwner || role === "ADMIN" && await hasPermission(userId, role, "CANDIDATES_MANAGE");
+  if (!canViewCandidates && !canManageCandidates) {
     redirect("/espace");
   }
 
-  const [canManageCandidates, canViewDocuments, canDepositDocuments] = isOwner
-    ? [true, true, true]
+  const [canViewDocuments, canDepositDocuments] = isOwner
+    ? [true, true]
     : await Promise.all([
-        hasPermission(userId, role, "CANDIDATES_MANAGE"),
         hasPermission(userId, role, "DOCUMENTS_VIEW"),
         hasPermission(userId, role, "DOCUMENTS_DEPOSIT"),
       ]);

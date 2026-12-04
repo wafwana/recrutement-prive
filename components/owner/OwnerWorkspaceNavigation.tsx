@@ -11,6 +11,7 @@ type NavGroup = { titleKey: string; links: NavItem[] };
 const primaryLinks: NavItem[] = [
   { href: "/espace/owner", labelKey: "ws_owner_overview" },
   { href: "/espace/owner/candidats", labelKey: "ws_owner_candidates" },
+  { href: "/espace/presentations", labelKey: "ws_admin_presentations" },
   { href: "/espace/documents/cv-library", labelKey: "ws_owner_cv_library" },
   { href: "/espace/owner/metiers", labelKey: "ws_owner_jobs_taxonomy" },
   { href: "/espace/owner/sourcing", labelKey: "ws_owner_sourcing" },

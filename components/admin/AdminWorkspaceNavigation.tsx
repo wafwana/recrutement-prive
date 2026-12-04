@@ -13,7 +13,7 @@ const groups: NavGroup[] = [
   {
     titleKey: "ws_owner_group_cv_documents",
     links: [
-      { href: "/espace/owner/candidats", labelKey: "ws_owner_candidates", permission: "CANDIDATES_VIEW" },
+      { href: "/espace/owner/candidats", labelKey: "ws_owner_candidates", permission: ["CANDIDATES_VIEW", "CANDIDATES_MANAGE"] },
       { href: "/espace/owner/cv-intake", labelKey: "ws_owner_cv_intake", permission: "CV_INTAKE" },
       { href: "/espace/admin/documents/depot", labelKey: "ws_admin_document_deposit", permission: "DOCUMENTS_DEPOSIT" },
       { href: "/espace/documents", labelKey: "ws_owner_documents", permission: "DOCUMENTS_VIEW" },
@@ -56,6 +56,7 @@ const groups: NavGroup[] = [
     links: [
       { href: "/espace/messages", labelKey: "ws_admin_enterprise_messaging", permission: "MESSAGING_CLIENTS_ENTERPRISE" },
       { href: "/espace/admin/contacts-securises", labelKey: "ws_admin_secure_contacts", permission: ["SECURE_CONTACTS_AUTHORIZE", "FACTURATION"] },
+      { href: "/espace/presentations", labelKey: "ws_admin_presentations", permission: "PRESENTATIONS_MANAGE" },
     ],
   },
 ];
