@@ -175,17 +175,6 @@ export async function confirmMissionFinancialCondition(presentationId: string, a
       },
     });
 
-    await tx.auditLog.create({
-      data: {
-        actorUserId,
-        actorRole: "OWNER",
-        action: "TRUST_IDENTITY_DISCLOSURE_APPROVED",
-        targetType: "MISSION_PRESENTATION",
-        targetId: presentationId,
-        details: { requestId: consentRequest.id, candidateConsent: true, consentedByUserId: presentation.candidateUserId },
-      },
-    });
-
     return updated;
   });
 }
@@ -256,6 +245,17 @@ export async function unlockMissionPresentation(presentationId: string, actorUse
         fromStatus: presentation.state,
         toStatus: "IDENTITE_DEBLOQUEE",
         details: { presentationId },
+      },
+    });
+
+    await tx.auditLog.create({
+      data: {
+        actorUserId,
+        actorRole: "OWNER",
+        action: "TRUST_IDENTITY_DISCLOSURE_APPROVED",
+        targetType: "MISSION_PRESENTATION",
+        targetId: presentationId,
+        details: { requestId: consentRequest.id, candidateConsent: true, consentedByUserId: presentation.candidateUserId },
       },
     });
 
