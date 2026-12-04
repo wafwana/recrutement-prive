@@ -3,6 +3,7 @@ import { isIP } from "node:net";
 import { executeAiStructuredTask, getActiveAiProvider } from "@/lib/ai/client";
 import { lookupCompanyBySiret } from "@/lib/company/public-registry";
 import { sendEmail } from "@/lib/email/service";
+import type { Prisma } from "@prisma/client";
 
 export type RawOfferAnalysis = {
   title:string; companyName:string|null; companySiret:string|null; country:string|null; city:string|null;
@@ -12,6 +13,39 @@ export type RawOfferAnalysis = {
   contactEmail:string|null; website:string|null; inPlatformScope:boolean; scopeReason:string; confidence:number;
   outreachSubject:string; outreachBody:string;
 };
+
+export function preserveSentRawOfferOutreach(
+  existing: {
+    analysis: Prisma.JsonValue | null;
+    outreachStatus?: string | null;
+    outreachRecipient?: string | null;
+    outreachSubject?: string | null;
+    outreachBody?: string | null;
+    outreachSentAt?: Date | null;
+    outreachMessageId?: string | null;
+  } | null,
+  prepared: { recipient: string | null; subject: string; body: string; status: string; sentAt: null; messageId: null },
+) {
+  const analysis = existing?.analysis;
+  const previous = analysis && typeof analysis === "object" && !Array.isArray(analysis)
+    ? analysis.outreach
+    : null;
+  if (previous && typeof previous === "object" && !Array.isArray(previous)
+    && (previous.status === "SENT" || previous.sentAt)) {
+    return previous;
+  }
+  if (existing?.outreachStatus === "SENT" || existing?.outreachSentAt) {
+    return {
+      recipient: existing.outreachRecipient,
+      subject: existing.outreachSubject,
+      body: existing.outreachBody,
+      status: existing.outreachStatus || "SENT",
+      sentAt: existing.outreachSentAt,
+      messageId: existing.outreachMessageId,
+    };
+  }
+  return prepared;
+}
 const schema={type:"object",additionalProperties:false,properties:{
  title:{type:"string"},companyName:{type:["string","null"]},companySiret:{type:["string","null"]},
  country:{type:["string","null"]},city:{type:["string","null"]},location:{type:["string","null"]},
