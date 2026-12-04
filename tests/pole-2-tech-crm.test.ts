@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import testCase from "node:test";
+import { resolveCountryLocation } from "@/lib/geo/country-location";
 
 testCase("Pôle 2 CRM schema remains additive and isolated", () => {
   const schema = fs.readFileSync("prisma/schema.prisma", "utf8");
@@ -29,15 +30,46 @@ testCase("Pôle 2 CRM routes audit business mutations", () => {
   ]) assert.ok(fs.readFileSync(path, "utf8").includes("auditLog.create"));
 });
 
-testCase("Pôle 2 company bridge imports only safe Pôle 1 identity data under OWNER control", () => {
+testCase("Pôle 1 and Pôle 2 no longer transfer company records across poles", () => {
   const route = fs.readFileSync("app/api/tech/prospects/import-pole1/route.ts", "utf8");
-  assert.ok(route.includes("if (!actor.isOwner)"));
-  assert.ok(route.includes('status: "ACTIVE"'));
-  assert.ok(route.includes("siren: true"));
-  assert.ok(route.includes("siret: true"));
-  assert.ok(route.includes("sourceCompanyId: company.id"));
-  assert.ok(route.includes('contactPermission: "NOT_GRANTED"'));
-  assert.ok(route.includes("Aucun contact externe"));
-  assert.ok(!route.includes("application.findMany"));
-  assert.ok(!route.includes("job.findMany"));
+  const workspace = fs.readFileSync("app/espace/owner/solutions-tech/crm/workspace.tsx", "utf8");
+  assert.ok(route.includes("status: 410"));
+  assert.ok(route.includes("Les données historiques sont conservées"));
+  assert.ok(!route.includes("prisma.company.findMany"));
+  assert.ok(!workspace.includes("import-pole1"));
+  assert.ok(!workspace.includes("Importer les entreprises du Pôle 1"));
+});
+
+testCase("Pôle 1 map uses permission-filtered recruitment models and anonymized candidate aggregates", () => {
+  const route = fs.readFileSync("app/api/owner/recruitment-map/route.ts", "utf8");
+  const page = fs.readFileSync("app/espace/owner/crm/carte/page.tsx", "utf8");
+  const legacyApi = fs.readFileSync("app/api/tech/prospects/map/route.ts", "utf8");
+  const ownerNavigation = fs.readFileSync("components/owner/OwnerWorkspaceNavigation.tsx", "utf8");
+  const adminNavigation = fs.readFileSync("components/admin/AdminWorkspaceNavigation.tsx", "utf8");
+  assert.ok(route.includes('hasPermission(userId, role, "CRM")'));
+  assert.ok(route.includes('hasPermission(userId, role, "CANDIDATES_VIEW")'));
+  assert.ok(route.includes("prisma.candidateProfile.groupBy"));
+  assert.ok(route.includes("entry._count._all >= 5"));
+  assert.ok(route.includes('evidenceType: "CANDIDATE_POOL"'));
+  assert.ok(route.includes('evidenceType: "OPEN_JOB"'));
+  assert.ok(route.includes('evidenceType: "RECRUITMENT_SIGNAL"'));
+  assert.ok(route.includes('evidenceType: "PARTNER"'));
+  assert.ok(!route.includes("contactEmail"));
+  assert.ok(!route.includes("phone"));
+  assert.ok(!route.includes("cvUrl"));
+  assert.ok(page.includes('"CRM"'));
+  assert.ok(page.includes("Recrutement Privé · Pôle 1"));
+  assert.ok(ownerNavigation.includes("/espace/owner/crm/carte"));
+  assert.ok(adminNavigation.includes('{ href: "/espace/owner/crm/carte", labelKey: "ws_owner_world_map", permission: "CRM" }'));
+  assert.ok(adminNavigation.includes('<TechOwnerNavigation role="ADMIN" />'));
+  assert.ok(legacyApi.includes("status: 410"));
+});
+
+testCase("CRM map geolocates only the country centroid and labels it as approximate", () => {
+  const france = resolveCountryLocation("République française");
+  assert.equal(france?.countryCode, "FR");
+  assert.equal(france?.precision, "COUNTRY_CENTROID");
+  assert.ok(france?.latitude === 46 && france.longitude === 2);
+  assert.equal(resolveCountryLocation("日本")?.countryCode, "JP");
+  assert.equal(resolveCountryLocation("unknown place"), null);
 });

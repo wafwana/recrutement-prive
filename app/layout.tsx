@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import "leaflet/dist/leaflet.css";
 import { I18nProvider } from "@/lib/i18n/context";
 import RpBrandSeal from "@/app/components/RpBrandSeal";
 import GlobalBackButton from "@/components/navigation/GlobalBackButton";

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useI18n } from "@/lib/i18n/context";
+import TechOwnerNavigation from "@/components/owner/TechOwnerNavigation";
 
 type WorkspaceRole = "CANDIDAT" | "ENTREPRISE" | "CONSULTANT" | "ADMIN";
 export type WorkspaceNavigationPermission = "PLATFORM_SETTINGS" | "PARTNERS_MANAGE" | "CV_INTAKE";
@@ -67,13 +68,20 @@ function isActive(pathname: string, href: string): boolean {
 export default function RoleWorkspaceNavigation({
   role,
   allowedAdminPermissions = [],
+  techSolutionsAllowed = false,
 }: {
   role: WorkspaceRole;
   allowedAdminPermissions?: WorkspaceNavigationPermission[];
+  techSolutionsAllowed?: boolean;
 }) {
   const { t } = useI18n();
   const pathname = usePathname() || "/";
   const searchParams = useSearchParams();
+  if (
+    role === "CONSULTANT" &&
+    techSolutionsAllowed &&
+    (pathname.startsWith("/espace/owner/solutions-tech") || pathname.startsWith("/espace/tech"))
+  ) return <TechOwnerNavigation role="CONSULTANT" />;
   const activeCompanyId = role === "ENTREPRISE" ? searchParams.get("companyId") : null;
   const workspace = workspaces[role];
   const getHref = (href: string) => {

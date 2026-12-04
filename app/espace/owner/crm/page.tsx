@@ -142,6 +142,7 @@ export default async function OwnerCommercialCrmPage() {
             {role === "OWNER" && canOutreach && <Link href="/espace/owner/contacts-securises" className="border border-white/15 px-3 py-2 text-[10px] uppercase tracking-[0.14em] text-white/65">Contacts & réponses</Link>}
             {role === "OWNER" && canPresentations && <Link href="/espace/owner/contacts-securises" className="border border-white/15 px-3 py-2 text-[10px] uppercase tracking-[0.14em] text-white/65">Présentations & rendez-vous</Link>}{canAdminSecureContacts && <Link href="/espace/admin/contacts-securises" className="border border-white/15 px-3 py-2 text-[10px] uppercase tracking-[0.14em] text-white/65">Autorisations ADMIN</Link>}
             {role === "OWNER" && canBilling && <Link href="/espace/owner/facturation" className="border border-white/15 px-3 py-2 text-[10px] uppercase tracking-[0.14em] text-white/65">Facturation</Link>}
+            <Link href="/espace/owner/crm/carte" className="border border-[#c7a15a]/60 px-3 py-2 text-[10px] uppercase tracking-[0.14em] text-[#c7a15a]">Cartographie mondiale</Link>
           </nav>
         </header>
 
@@ -156,7 +157,7 @@ export default async function OwnerCommercialCrmPage() {
         </section>
 
         <div className="grid gap-6 lg:grid-cols-2">
-          {canCompanies && <section className={panel}>
+          {canCompanies && <section id="entreprises" className={panel}>
             <div className="flex items-center justify-between gap-3"><h2 className="font-serif text-2xl">Entreprises & prospects</h2><span className="text-[10px] text-white/35">{companies.length} affichées</span></div>
             {companies.map((company) => <div key={company.id} className={row}>
               <div><p className="text-sm text-white/85">{company.name}</p><p className="mt-1 text-[10px] text-white/40">{company.country || "Pays non renseigné"} · {company.sourceType || "Origine non renseignée"} · collecté le {dateLabel(company.sourceCollectedAt)}</p>{company.sourceUrl && <a href={company.sourceUrl} target="_blank" rel="noreferrer" className="mt-1 inline-block text-[10px] text-[#c7a15a] hover:underline">Voir la provenance</a>}</div>

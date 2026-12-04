@@ -37,6 +37,8 @@ const navGroups: NavGroup[] = [
       { href: "/espace/owner#entreprises", labelKey: "ws_owner_companies" },
       { href: "/espace/owner/entreprises/nouvelle", labelKey: "ws_owner_add_company" },
       { href: "/espace/owner#offres", labelKey: "ws_owner_offers" },
+      { href: "/espace/owner/crm", labelKey: "ws_owner_companies" },
+      { href: "/espace/owner/crm/carte", labelKey: "ws_owner_world_map" },
       { href: "/espace/owner/offres/nouvelle", labelKey: "ws_owner_add_offer" },
       { href: "/espace/owner/offres-vivier", labelKey: "ws_owner_offer_pool" },
     ],

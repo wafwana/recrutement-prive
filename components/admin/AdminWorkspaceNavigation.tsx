@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useI18n } from "@/lib/i18n/context";
 import type { Permission } from "@/lib/auth/permissions";
+import TechOwnerNavigation from "@/components/owner/TechOwnerNavigation";
 
 type NavItem = { href: string; labelKey: string; permission: Permission | Permission[] };
 type NavGroup = { titleKey: string; links: NavItem[] };
@@ -34,6 +35,8 @@ const groups: NavGroup[] = [
     links: [
       { href: "/espace/admin#entreprises", labelKey: "ws_owner_companies", permission: "COMPANIES_MANAGE" },
       { href: "/espace/admin#offres", labelKey: "ws_owner_offers", permission: "JOBS_MANAGE" },
+      { href: "/espace/owner/crm", labelKey: "ws_owner_companies", permission: "CRM" },
+      { href: "/espace/owner/crm/carte", labelKey: "ws_owner_world_map", permission: "CRM" },
     ],
   },
   {
@@ -65,6 +68,12 @@ function isActive(pathname: string, href: string): boolean {
 export default function AdminWorkspaceNavigation({ permissions }: { permissions: Permission[] }) {
   const { t } = useI18n();
   const pathname = usePathname() || "/espace/admin";
+  const isTechRoute = pathname.startsWith("/espace/owner/solutions-tech") || pathname.startsWith("/espace/tech");
+  if (isTechRoute) {
+    return permissions.includes("TECH_SOLUTIONS_MANAGE")
+      ? <TechOwnerNavigation role="ADMIN" />
+      : <section aria-label="Navigation Pôle 2 restreinte" className="border-b border-white/10 bg-[#0e1115] p-4 text-sm text-white/60">Accès Pôle 2 non autorisé.</section>;
+  }
   const allowed = new Set(permissions);
   const visibleGroups = groups
     .map((group) => ({
