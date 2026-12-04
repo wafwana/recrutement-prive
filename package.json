@@ -73,7 +73,9 @@
     "resend": "6.32.1",
     "server-only": "0.0.1",
     "mammoth": "^1.13.0",
-    "pdf-parse": "^2.4.5"
+    "pdf-parse": "^2.4.5",
+    "leaflet": "^1.9.4",
+    "world-countries": "^5.1.0"
   },
   "devDependencies": {
     "typescript": "5.9.2",
@@ -85,7 +87,8 @@
     "@types/node": "24.5.2",
     "@types/react": "19.1.13",
     "@types/react-dom": "19.1.9",
-    "@types/pdf-parse": "^1.1.5"
+    "@types/pdf-parse": "^1.1.5",
+    "@types/leaflet": "^1.9.23"
   },
   "overrides": {
     "deepmerge-ts": "^8.0.2",
@@ -95,7 +98,7 @@
     "sharp": "^0.35.5",
     "uuid": "^11.1.1",
     "minimatch": "^11.0.10",
-    "cross-spawn": "7.1.0",
+    "cross-spawn": "7.1.2",
     "tar": "8.0.5"
   }
 }

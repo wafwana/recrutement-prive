@@ -19,6 +19,10 @@ export default async function EspaceLayout({ children }: { children: ReactNode }
     role === "ADMIN" && session?.user?.id
       ? (await getUserPermissions(session.user.id)) ?? []
       : [];
+  const consultantPermissions: Permission[] =
+    role === "CONSULTANT" && session?.user?.id
+      ? (await getUserPermissions(session.user.id)) ?? []
+      : [];
   const workspaceRole =
     role === "CANDIDAT" || role === "ENTREPRISE" || role === "CONSULTANT"
       ? role
@@ -43,7 +47,7 @@ export default async function EspaceLayout({ children }: { children: ReactNode }
       <CollaboratorActivityTracker />
       {role === "OWNER" ? <OwnerWorkspaceNavigation /> : null}
       {role === "ADMIN" ? <AdminWorkspaceNavigation permissions={adminPermissions} /> : null}
-      {workspaceRole ? <RoleWorkspaceNavigation role={workspaceRole} /> : null}
+      {workspaceRole ? <RoleWorkspaceNavigation role={workspaceRole} techSolutionsAllowed={consultantPermissions.includes("TECH_SOLUTIONS_MANAGE")} /> : null}
       <ContextBackButton />
       {children}
       {assistantRole ? <WorkspaceAssistant role={assistantRole} /> : null}
