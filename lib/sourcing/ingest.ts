@@ -6,6 +6,10 @@ import { matchCandidateToJob } from "@/lib/matching/candidate-job";
 import { readBatchOffset, writeBatchOffset } from "@/lib/sourcing/batch-state";
 import { selectBatchWindow } from "@/lib/sourcing/batch-window";
 import { shouldPreserveSourcedCandidateStatus, shouldRematchSourcedCandidate } from "@/lib/sourcing/candidate-status";
+import {
+  getBestSourcedCandidateMatchScore,
+  getInitialSourcedCandidateMatchStatus,
+} from "@/lib/sourcing/candidate-matching-status";
 
 export async function markExpiredGlobalJobs() {
   const now = new Date();
@@ -151,6 +155,7 @@ async function rematchSourcedCandidateAgainstQualifiedOffers(candidateId: string
     where: { id: candidateId },
     select: {
       id: true, status: true, source: true, consentStatus: true, skills: true, experienceYears: true,
+      matchingScore: true,
       headline: true, location: true, matchingDetails: true,
     },
   });
@@ -207,13 +212,17 @@ async function rematchSourcedCandidateAgainstQualifiedOffers(candidateId: string
     candidate.matchingDetails && typeof candidate.matchingDetails === "object" && !Array.isArray(candidate.matchingDetails)
       ? candidate.matchingDetails as Record<string, unknown>
       : {};
+  const bestMatchScore = getBestSourcedCandidateMatchScore(matches);
+  const retainedJobMatchScore = typeof previousDetails.jobId === "string" && (candidate.matchingScore ?? 0) > 0
+    ? candidate.matchingScore
+    : null;
 
   const updated = await prisma.sourcedCandidate.updateMany({
     where: candidate.source === "PLATFORM_CV_INTAKE"
       ? { id: candidate.id, consentStatus: "AUTHORIZED" }
       : { id: candidate.id },
     data: {
-      matchingScore: matches[0]?.score ?? 0,
+      matchingScore: bestMatchScore ?? retainedJobMatchScore,
       matchingDetails: {
         ...previousDetails,
         mode: previousDetails.mode || "CANDIDATE_TO_OFFER",
@@ -229,7 +238,7 @@ async function rematchSourcedCandidateAgainstQualifiedOffers(candidateId: string
     candidateId: candidate.id,
     evaluated: offers.length,
     matches: updated.count ? matches.length : 0,
-    bestScore: updated.count ? matches[0]?.score ?? 0 : 0,
+    bestScore: updated.count ? bestMatchScore ?? retainedJobMatchScore ?? 0 : 0,
   };
 }
 
@@ -723,10 +732,10 @@ export async function ingestGlobalCandidates(params: {
           );
           score = result.score;
           matchDetails = { jobId: targetJob.id, externalId: candidate.externalId, country: candidate.country ?? null, match: result } as unknown as Prisma.InputJsonValue;
-          if (score > 0) matched++;
+          if (score >= 25) matched++;
         }
 
-        const initialStatus: "MATCHED" | "DETECTED" = targetJob ? "MATCHED" : "DETECTED";
+        const initialStatus = getInitialSourcedCandidateMatchStatus(score);
 
         const data = {
           source: candidate.source,
