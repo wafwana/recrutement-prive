@@ -52,6 +52,14 @@ const COMMON: Record<string, StrongProfile[]> = {
     { title: "Responsable affrètement", kind: "specialist" },
     { title: "Manager opérations logistiques", kind: "operations" },
   ],
+  CONDUCTEUR_TRAIN: [
+    { title: "Conducteur de train voyageurs", kind: "operations" },
+    { title: "Conducteur de train de fret", kind: "operations" },
+    { title: "Conducteur de manœuvre ferroviaire", kind: "operations" },
+    { title: "Conducteur de trains régionaux", kind: "specialist" },
+    { title: "Conducteur de trains à grande vitesse", kind: "specialist" },
+    { title: "Responsable / référent conduite ferroviaire", kind: "management" },
+  ],
   ACHATS: [
     { title: "Directeur achats", kind: "direction" },
     { title: "Responsable achats", kind: "management" },
