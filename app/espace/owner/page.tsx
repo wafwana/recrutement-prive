@@ -58,7 +58,6 @@ export default async function OwnerPage() {
           <Link href="/espace/owner/entreprises/nouvelle" className="border border-[#c7a15a] bg-[#c7a15a]/10 px-4 py-3 text-[10px] uppercase tracking-[0.18em] text-[#c7a15a]">Rentrer une entreprise</Link>
           <Link href="/espace/owner/offres/nouvelle" className="border border-[#F97316] bg-[#F97316]/10 px-4 py-3 text-[10px] uppercase tracking-[0.18em] text-[#F97316]">Rentrer une offre</Link>
           <Link href="/espace/owner/partenaires" className="border border-[#c7a15a] bg-[#c7a15a]/10 px-4 py-3 text-[10px] uppercase tracking-[0.18em] text-[#c7a15a]">Partenaires & Sources</Link>
-          <Link href="/espace/owner/solutions-tech" className="border border-[#F97316] bg-[#F97316]/10 px-4 py-3 text-[10px] uppercase tracking-[0.18em] text-[#F97316]">Solutions technologiques · Pôle 2</Link>
           <Link href="/espace/owner/contacts-securises" className="border border-[#F97316] bg-[#F97316]/10 px-4 py-3 text-[10px] uppercase tracking-[0.18em] text-[#F97316]">Outreach & Contacts sécurisés</Link>
           <Link href="/espace/owner/crm" className="border border-[#c7a15a] bg-[#c7a15a]/10 px-4 py-3 text-[10px] uppercase tracking-[0.18em] text-[#c7a15a]">CRM commercial · Pôle 1</Link>
           <Link href="/espace/owner/offres-vivier" className="border border-[#c7a15a] bg-[#c7a15a]/10 px-4 py-3 text-[10px] uppercase tracking-[0.18em] text-[#c7a15a]">Vivier des offres</Link>
@@ -73,6 +72,15 @@ export default async function OwnerPage() {
           <span className="border border-[#c7a15a]/30 px-4 py-3 text-[10px] uppercase tracking-[0.18em] text-[#c7a15a]">{role}</span>
         </div>
       </div>
+
+      <section aria-label="Espace indépendant du Pôle 2" className="mt-6 border border-[#c7a15a]/30 bg-[#0b0f14] p-6 md:flex md:items-center md:justify-between md:gap-8">
+        <div>
+          <p className="text-[10px] uppercase tracking-[0.22em] text-[#c7a15a]">Espace indépendant · Pôle 2</p>
+          <h2 className="mt-2 font-serif text-2xl text-white">Solutions technologiques & plateformes sur mesure</h2>
+          <p className="mt-2 max-w-3xl text-sm leading-6 text-white/55">Un environnement distinct pour la prospection technologique, les cahiers des charges, les propositions, les clients et le pilotage des projets. Ses dossiers et permissions restent séparés du Pôle 1.</p>
+        </div>
+        <Link href="/espace/owner/solutions-tech" className="mt-5 inline-flex min-h-11 shrink-0 items-center border border-[#c7a15a] px-5 py-3 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#f1ce8b] hover:bg-[#c7a15a]/10 md:mt-0">Ouvrir le Pôle 2 →</Link>
+      </section>
 
       {owner && <div className="mt-6 border border-[#c7a15a]/20 bg-[#111] px-5 py-4 text-xs text-white/45">Compte Owner actif : <span className="text-white/75">{owner.name || "Owner Recrutement Privé"}</span> · {owner.email}</div>}
 
