@@ -56,7 +56,8 @@
     "test:partner-sourcing-usability": "node --import tsx --test tests/partner-sourcing-usability.test.ts",
     "test:role-workspace-navigation": "node --import tsx --test tests/role-workspace-navigation.test.ts",
     "test:workspace-navigation-locales": "node --import tsx --test tests/workspace-navigation-locales.test.ts",
-    "test:no-automatic-outreach": "node --import tsx --test tests/no-automatic-outreach.test.ts"
+    "test:no-automatic-outreach": "node --import tsx --test tests/no-automatic-outreach.test.ts",
+    "test:owner-billing-authorization": "node --import tsx --test tests/owner-billing-authorization.test.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
@@ -76,7 +77,8 @@
     "mammoth": "^1.13.0",
     "pdf-parse": "^2.4.5",
     "leaflet": "^1.9.4",
-    "world-countries": "^5.1.0"
+    "world-countries": "^5.1.0",
+    "pdfkit": "^0.21.0"
   },
   "devDependencies": {
     "typescript": "5.9.2",
@@ -89,7 +91,8 @@
     "@types/react": "19.1.13",
     "@types/react-dom": "19.1.9",
     "@types/pdf-parse": "^1.1.5",
-    "@types/leaflet": "^1.9.23"
+    "@types/leaflet": "^1.9.23",
+    "@types/pdfkit": "^0.17.7"
   },
   "overrides": {
     "deepmerge-ts": "^8.0.2",
@@ -101,5 +104,8 @@
     "minimatch": "^11.0.10",
     "cross-spawn": "7.1.2",
     "tar": "8.0.5"
+  },
+  "engines": {
+    "node": ">=22"
   }
 }

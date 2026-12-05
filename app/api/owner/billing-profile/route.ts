@@ -22,11 +22,13 @@ const profileSchema = z.object({
 const legalSchema = z.object({
   legalName: z.string().min(1).max(200),
   legalForm: z.enum(["ENTREPRENEUR_INDIVIDUEL", "EURL", "SASU", "SARL", "SAS", "AUTRE"]),
+  professionalStatus: z.enum(["MICRO_ENTREPRENEUR", "ENTREPRENEUR_INDIVIDUEL", "COMPANY"]).default("MICRO_ENTREPRENEUR"),
   commercialName: z.string().max(200),
   siren: z.string().regex(/^\d{9}$/),
   siret: z.string().regex(/^\d{14}$/),
   apeCode: z.string().max(10),
   vatRegime: z.enum(["FRANCHISE_BASE", "VAT_REGISTERED"]),
+  vatRate: z.union([z.literal(0), z.literal(2.1), z.literal(5.5), z.literal(10), z.literal(20)]).default(20),
   vatMention: z.string().max(240),
   vatNumber: z.string().max(32).optional().default(""),
   vatServiceThreshold: z.number().positive().max(1000000),
@@ -35,6 +37,10 @@ const legalSchema = z.object({
   companyTransitionReviewProfit: z.number().positive().max(10000000).nullable(),
   annualRevenueOutsidePlatform: z.number().min(0).max(10000000),
   annualNetProfitEstimate: z.number().min(-10000000).max(10000000),
+}).superRefine((legal, context) => {
+  if (legal.vatRegime === "VAT_REGISTERED" && legal.vatRate === 0) {
+    context.addIssue({ code: "custom", path: ["vatRate"], message: "Le régime TVA enregistré exige un taux positif configuré." });
+  }
 });
 
 const BANK_ACCOUNTS_KEY = "owner.billing.bank-accounts";
@@ -102,7 +108,13 @@ export async function PUT(request: Request) {
   const actorUserId = session.user.id;
   let body: unknown;
   try { body = await request.json(); } catch { return NextResponse.json({ error: "JSON invalide." }, { status: 400 }); }
-  const input = z.object({ profile: profileSchema, legal: legalSchema, bankAccounts: z.array(bankAccountSchema).length(2).optional() }).safeParse(body);
+  const input = z.object({
+    profile: profileSchema,
+    legal: legalSchema,
+    bankAccounts: z.array(bankAccountSchema).length(2).refine(
+      accounts => accounts.some(account => account.key === "FR" && account.country === "FR") && accounts.some(account => account.key === "BE" && account.country === "BE"),
+    ).optional(),
+  }).safeParse(body);
   if (!input.success) return NextResponse.json({ error: "Données de facturation ou informations légales invalides." }, { status: 400 });
 
   const existing = await prisma.ownerBillingProfile.findFirst();
@@ -110,11 +122,11 @@ export async function PUT(request: Request) {
     existing
       ? prisma.ownerBillingProfile.update({ where: { id: existing.id }, data: input.data.profile })
       : prisma.ownerBillingProfile.create({ data: input.data.profile }),
-    prisma.systemSetting.upsert({
+    ...(input.data.bankAccounts ? [prisma.systemSetting.upsert({
       where: { key: BANK_ACCOUNTS_KEY },
-      create: { key: BANK_ACCOUNTS_KEY, value: input.data.bankAccounts ?? defaultBankAccounts },
-      update: { value: input.data.bankAccounts ?? defaultBankAccounts },
-    }),
+      create: { key: BANK_ACCOUNTS_KEY, value: input.data.bankAccounts },
+      update: { value: input.data.bankAccounts },
+    })] : []),
     prisma.systemSetting.upsert({
       where: { key: OWNER_BILLING_LEGAL_KEY },
       create: { key: OWNER_BILLING_LEGAL_KEY, value: input.data.legal },
@@ -127,7 +139,7 @@ export async function PUT(request: Request) {
         action: "UPDATE_OWNER_BILLING_PROFILE",
         targetType: "OWNER_BILLING_PROFILE",
         targetId: existing?.id ?? "OWNER",
-        details: { legalForm: input.data.legal.legalForm, vatRegime: input.data.legal.vatRegime, bankDetailsUpdated: true },
+        details: { legalForm: input.data.legal.legalForm, vatRegime: input.data.legal.vatRegime, bankDetailsUpdated: !!input.data.bankAccounts },
       },
     }),
   ]);
