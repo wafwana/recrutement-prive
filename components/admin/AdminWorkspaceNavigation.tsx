@@ -46,12 +46,6 @@ const groups: NavGroup[] = [
     ],
   },
   {
-    titleKey: "ws_owner_group_technology",
-    links: [
-      { href: "/espace/owner/solutions-tech", labelKey: "ws_owner_tech_solutions", permission: "TECH_SOLUTIONS_MANAGE" },
-    ],
-  },
-  {
     titleKey: "ws_admin_group_communication",
     links: [
       { href: "/espace/messages", labelKey: "ws_admin_enterprise_messaging", permission: "MESSAGING_CLIENTS_ENTERPRISE" },
@@ -158,6 +152,18 @@ export default function AdminWorkspaceNavigation({ permissions }: { permissions:
               })}
             </div>
           </details>
+        ) : null}
+
+        {permissions.includes("TECH_SOLUTIONS_MANAGE") ? (
+          <section aria-label="Accès indépendant au Pôle 2" className="mt-4 flex flex-col gap-3 border border-[#c7a15a]/30 bg-[#c7a15a]/[0.04] p-4 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#f1ce8b]">Pôle 2 · Solutions technologiques & plateformes sur mesure</p>
+              <p className="mt-1 text-xs text-white/50">Espace autonome, distinct des fonctions Recrutement Privé · Pôle 1.</p>
+            </div>
+            <Link href="/espace/owner/solutions-tech" className="inline-flex min-h-10 shrink-0 items-center border border-[#c7a15a]/60 px-4 py-2 text-xs font-semibold text-[#f1ce8b] hover:bg-[#c7a15a]/10">
+              Entrer dans le Pôle 2 →
+            </Link>
+          </section>
         ) : null}
       </div>
     </section>
