@@ -22,6 +22,22 @@ test("Candidate directory is server-protected and lists only active candidate ac
   assert.match(page, /\/api\/candidats\/documents\/\$\{doc\.id\}/);
 });
 
+test("Only OWNER sees links to the intelligent candidate dossier", () => {
+  const page = read("app/espace/owner/candidats/page.tsx");
+  assert.match(page, /\{isOwner && profile\?\.id && profile\.status === "ACTIVE" \? \([\s\S]*?href=\{`\/espace\/owner\/candidats\/\$\{profile\.id\}`\}/);
+  assert.match(page, /\{isOwner && profile\?\.id && profile\.status === "ACTIVE" \? \([\s\S]*?Ouvrir le dossier intelligent/);
+});
+
+test("ADMIN direct requests to the intelligent dossier and its APIs are rejected", () => {
+  const page = read("app/espace/owner/candidats/[candidateId]/page.tsx");
+  const explorationRoute = read("app/api/owner/candidates/[candidateId]/exploration/route.ts");
+  const reviewRoute = read("app/api/owner/candidate-intelligence/relations/[relationId]/route.ts");
+  assert.match(page, /if \(!session\?\.user\?\.id \|\| session\.user\.role !== "OWNER"\) redirect\("\/connexion"\)/);
+  assert.ok(page.indexOf('session.user.role !== "OWNER"') < page.indexOf("prisma.candidateProfile.findFirst"));
+  assert.match(explorationRoute, /if \(!actorUserId \|\| session\.user\.role !== "OWNER"\)[\s\S]*?status: 403/);
+  assert.match(reviewRoute, /if \(!actorUserId \|\| session\.user\.role !== "OWNER"\)[\s\S]*?status: 403/);
+});
+
 test("Candidate document uploads require view, manage and deposit permissions and audit the actor role", () => {
   const route = read("app/api/owner/candidates/documents/route.ts");
   for (const permission of ["CANDIDATES_VIEW", "CANDIDATES_MANAGE", "DOCUMENTS_DEPOSIT"]) {

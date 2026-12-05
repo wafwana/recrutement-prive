@@ -3,6 +3,10 @@ import assert from "node:assert/strict";
 import { configuredSources, fetchGlobalCandidates } from "@/lib/sourcing/global";
 import { ingestGlobalCandidates } from "@/lib/sourcing/ingest";
 import { matchCandidateToJob } from "@/lib/matching/candidate-job";
+import {
+  getBestSourcedCandidateMatchScore,
+  getInitialSourcedCandidateMatchStatus,
+} from "@/lib/sourcing/candidate-matching-status";
 
 test("configuredSources candidates activates two safe public defaults when not set or invalid", () => {
   const originalEnv = process.env.RP_GLOBAL_CANDIDATE_SOURCES;
@@ -131,6 +135,15 @@ test("matchCandidateToJob evaluates candidates against job constraints persisten
   assert.deepEqual(result.matchedSkills, ["react", "typescript"]);
   assert.deepEqual(result.missingSkills, ["graphql"]);
   assert.equal(result.reasons.length, 4);
+});
+
+test("unverified external profiles with zero or no offer matches remain detected, not professionally matched", () => {
+  assert.equal(getInitialSourcedCandidateMatchStatus(0), "DETECTED");
+  assert.equal(getInitialSourcedCandidateMatchStatus(null), "DETECTED");
+  assert.equal(getInitialSourcedCandidateMatchStatus(24), "DETECTED");
+  assert.equal(getInitialSourcedCandidateMatchStatus(25), "MATCHED");
+  assert.equal(getBestSourcedCandidateMatchScore([]), null);
+  assert.equal(getBestSourcedCandidateMatchScore([{ score: 0 }]), 0);
 });
 
 test("Cron authorization rejects requests without valid CRON_SECRET", async () => {
