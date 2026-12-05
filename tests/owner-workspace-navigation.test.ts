@@ -30,6 +30,10 @@ test("OWNER navigation offers core work areas, grouped routes and keyboard/scree
   assert.match(nav, /aria-current=\{active \? "page" : undefined\}/);
   assert.match(nav, /focus-visible:ring-2/);
   assert.match(nav, /t\("ws_owner_navigation_aria"\)/);
+  const primaryLinks = nav.split("const navGroups")[0];
+  assert.match(primaryLinks, /\/espace\/owner\/crm\/carte/);
+  assert.match(nav, /aria-label="Accès indépendant au Pôle 2"/);
+  assert.match(nav, /TechOwnerNavigation/);
 });
 
 test("every hard-coded OWNER navigation destination resolves to an existing App Router page", () => {

@@ -17,6 +17,7 @@ const primaryLinks: NavItem[] = [
   { href: "/espace/owner/sourcing", labelKey: "ws_owner_sourcing" },
   { href: "/espace/owner/cv-matching", labelKey: "ws_owner_matching" },
   { href: "/espace/owner/contacts-securises", labelKey: "ws_owner_executive_search" },
+  { href: "/espace/owner/crm/carte", labelKey: "ws_owner_world_map" },
 ];
 
 const navGroups: NavGroup[] = [
@@ -39,7 +40,6 @@ const navGroups: NavGroup[] = [
       { href: "/espace/owner/entreprises/nouvelle", labelKey: "ws_owner_add_company" },
       { href: "/espace/owner#offres", labelKey: "ws_owner_offers" },
       { href: "/espace/owner/crm", labelKey: "ws_owner_companies" },
-      { href: "/espace/owner/crm/carte", labelKey: "ws_owner_world_map" },
       { href: "/espace/owner/offres/nouvelle", labelKey: "ws_owner_add_offer" },
       { href: "/espace/owner/offres-vivier", labelKey: "ws_owner_offer_pool" },
     ],
@@ -126,6 +126,16 @@ export default function OwnerWorkspaceNavigation() {
         <nav aria-label={t("ws_owner_quick_navigation_aria")} className="mt-4 flex flex-wrap gap-2">
           {primaryLinks.map((item) => <NavLink key={item.href} item={item} pathname={pathname} t={t} />)}
         </nav>
+
+        <section aria-label="Accès indépendant au Pôle 2" className="mt-4 flex flex-col gap-3 border border-[#c7a15a]/30 bg-[#c7a15a]/[0.04] p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#f1ce8b]">Pôle 2 · Solutions technologiques & plateformes sur mesure</p>
+            <p className="mt-1 text-xs text-white/50">Espace autonome : prospects, cahiers des charges, clients et projets. Hors navigation Recrutement Privé · Pôle 1.</p>
+          </div>
+          <Link href="/espace/owner/solutions-tech" className="inline-flex min-h-10 shrink-0 items-center border border-[#c7a15a]/60 px-4 py-2 text-xs font-semibold text-[#f1ce8b] hover:bg-[#c7a15a]/10">
+            Entrer dans le Pôle 2 →
+          </Link>
+        </section>
 
         <details
           open={isDeepOwnerRoute || undefined}
