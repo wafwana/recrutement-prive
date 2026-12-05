@@ -85,6 +85,36 @@ export default function HomePage() {
       <div className="rp-hero-image rp-hero-reference-image" role="img" aria-label={t("hero_image_alt")} style={{ backgroundImage: `url(${images.hero})` }} />
     </section>
 
+    <section id="activites" aria-labelledby="activities-heading" className="bg-[#f8fafc] px-5 py-12 md:px-10 md:py-16">
+      <div className="mx-auto max-w-6xl">
+        <div className="mx-auto mb-8 max-w-3xl text-center">
+          <p className="text-[10px] font-bold uppercase tracking-[0.24em] text-[#F97316]">Nos trois domaines d’activité</p>
+          <h2 id="activities-heading" className="mt-3 font-serif text-3xl text-[#081625] md:text-4xl">Trois expertises, une même exigence</h2>
+          <p className="mt-3 text-sm leading-7 text-slate-600">Choisissez l’activité qui correspond à votre besoin. Chaque domaine dispose de son parcours et de ses outils dédiés.</p>
+        </div>
+        <div className="grid gap-4 md:grid-cols-3">
+          <a href="#secteurs" className="group border-2 border-[#F97316] bg-[#081625] p-6 text-white transition hover:-translate-y-1 hover:shadow-xl">
+            <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#F97316]">Pôle 1 · Activité historique</span>
+            <h3 className="mt-4 font-serif text-2xl">Chasseur de tête</h3>
+            <p className="mt-3 text-sm leading-6 text-white/70">Recrutement, chasse de profils rares, sourcing, matching et cartographie des opportunités.</p>
+            <span className="mt-6 inline-flex text-xs font-bold uppercase tracking-[0.14em] text-[#F97316]">Découvrir le recrutement →</span>
+          </a>
+          <a href="#creation-plateforme" className="group border border-slate-200 bg-white p-6 text-[#081625] transition hover:-translate-y-1 hover:border-[#c7a15a] hover:shadow-xl">
+            <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#9b793d]">Pôle 2 · Solutions technologiques</span>
+            <h3 className="mt-4 font-serif text-2xl">Création de plateformes personnalisées</h3>
+            <p className="mt-3 text-sm leading-6 text-slate-600">Conception de sites, applications et plateformes métier adaptées aux processus de votre entreprise.</p>
+            <span className="mt-6 inline-flex text-xs font-bold uppercase tracking-[0.14em] text-[#9b793d]">Découvrir les solutions →</span>
+          </a>
+          <a href="#formation-ia" className="group border border-slate-200 bg-white p-6 text-[#081625] transition hover:-translate-y-1 hover:border-[#F97316] hover:shadow-xl">
+            <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#F97316]">Pôle 3 · Formation & accompagnement</span>
+            <h3 className="mt-4 font-serif text-2xl">Formation à l’IA</h3>
+            <p className="mt-3 text-sm leading-6 text-slate-600">Comprendre les outils d’intelligence artificielle et apprendre à les intégrer dans les usages professionnels.</p>
+            <span className="mt-6 inline-flex text-xs font-bold uppercase tracking-[0.14em] text-[#F97316]">Découvrir la formation →</span>
+          </a>
+        </div>
+      </div>
+    </section>
+
     <section id="secteurs" className="mx-auto w-[min(1180px,calc(100%-40px))] py-16 md:w-[min(1180px,calc(100%-72px))] md:py-20">
       <SectionHeading><h2>Secteurs d’activité <span>&amp; métiers</span></h2></SectionHeading>
       <p className="mx-auto mt-4 max-w-3xl text-center text-sm leading-7 text-white/50">Aperçu public des principaux secteurs. L’accès aux métiers, sous-métiers et fonctionnalités complètes est réservé aux utilisateurs inscrits.</p>
@@ -127,6 +157,30 @@ export default function HomePage() {
     <section className="rp-reasons"><SectionHeading><h2>{t("why_prefix")} <span>{t("why_emphasis")}</span> ?</h2></SectionHeading><div className="rp-reason-grid">{reasons.map(([icon, titleKey, textKey]) => <article className="rp-reason" key={titleKey}><div className="rp-reason-icon" aria-hidden="true">{icon}</div><h3>{t(titleKey)}</h3><p>{t(textKey)}</p></article>)}</div></section>
     <section className="rp-assurances" aria-label={t("assurances_label")}>{assurances.map(([titleKey, textKey]) => <div className="rp-assurance" key={titleKey}><span className="rp-assurance-ring" aria-hidden="true" /><div><strong>{t(titleKey)}</strong><small>{t(textKey)}</small></div></div>)}</section>
     <section className="rp-feature-grid" aria-label={t("features_label")}>{featureCards.map(([eyebrowKey, image, titleKey, textKey, ctaKey, href]) => <article id={href.startsWith("#") ? href.slice(1) : undefined} className="rp-feature" key={eyebrowKey}><div className="rp-feature-image" style={{ backgroundImage: `url(${image})` }} role="img" aria-label={t(eyebrowKey)} /><div className="rp-feature-body"><span className="rp-feature-eyebrow">{t(eyebrowKey)}</span><h3>{t(titleKey)}</h3><p>{t(textKey)}</p><a href={href}>{t(ctaKey)}</a></div></article>)}</section>
+    <section id="creation-plateforme" aria-labelledby="tech-offer-heading" className="bg-[#081625] px-5 py-16 text-white md:px-10">
+      <div className="mx-auto grid max-w-6xl gap-8 md:grid-cols-[1fr_1.2fr] md:items-center">
+        <div>
+          <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#c7a15a]">Pôle 2 · Solutions technologiques</p>
+          <h2 id="tech-offer-heading" className="mt-3 font-serif text-3xl md:text-4xl">Création de plateformes personnalisées</h2>
+        </div>
+        <div>
+          <p className="text-sm leading-7 text-white/70">Nous accompagnons les entreprises de l’analyse de leurs besoins à la conception et à la livraison de leurs outils numériques : sites professionnels, applications web, espaces clients, CRM et plateformes métier. Chaque projet suit un parcours dédié, distinct des activités de recrutement.</p>
+          <a href="#contact" className="mt-6 inline-flex border border-[#c7a15a] px-5 py-3 text-[10px] font-bold uppercase tracking-[0.16em] text-[#e2c68d] transition hover:bg-[#c7a15a] hover:text-[#081625]">Présenter mon projet technologique →</a>
+        </div>
+      </div>
+    </section>
+    <section id="formation-ia" aria-labelledby="ai-training-heading" className="bg-[#f8fafc] px-5 py-16 md:px-10">
+      <div className="mx-auto grid max-w-6xl gap-8 md:grid-cols-[1fr_1.2fr] md:items-center">
+        <div>
+          <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#F97316]">Pôle 3 · Formation & accompagnement</p>
+          <h2 id="ai-training-heading" className="mt-3 font-serif text-3xl text-[#081625] md:text-4xl">Formation à l’intelligence artificielle</h2>
+        </div>
+        <div>
+          <p className="text-sm leading-7 text-slate-600">Des formations et un accompagnement progressif pour comprendre les usages de l’IA, choisir les outils adaptés, gagner en efficacité et intégrer ces solutions dans les activités professionnelles. Le programme est défini selon le niveau et les objectifs de chaque organisation.</p>
+          <a href="#contact" className="mt-6 inline-flex border border-[#F97316] px-5 py-3 text-[10px] font-bold uppercase tracking-[0.16em] text-[#c94f0a] transition hover:bg-[#F97316] hover:text-white">Demander un échange sur la formation →</a>
+        </div>
+      </div>
+    </section>
     <section className="mx-auto w-[min(1180px,calc(100%-40px))] py-16 md:w-[min(1180px,calc(100%-72px))] md:py-20" aria-label="Demande de recrutement"><PublicLeadForm /></section>
     <section className="rp-final-cta"><div className="rp-final-icon" aria-hidden="true">●●●</div><div><strong>{t("final_cta_title")}</strong><span>{t("final_cta_text")}</span></div><ArrowButton href="#contact" outline>{t("final_cta_button")} &nbsp; →</ArrowButton></section>
     <footer className="rp-footer"><div className="rp-footer-brand"><a href="#accueil" className="rp-brand"><span className="rp-logo">RP</span><span className="rp-brand-copy"><strong>RECRUTEMENT PRIVÉ</strong><small>EXPERT RECRUTEMENT</small></span></a><p>{t("footer_tagline_line_1")}<br />{t("footer_tagline_line_2")}</p><div className="rp-socials"><span>in</span><span>𝕏</span><span>◎</span><span>▶</span></div></div><div><h3>{t("footer_navigation")}</h3>{nav.map(([key, href]) => <a key={key} href={href}>{t(key)}</a>)}</div><div><h3>{t("footer_useful_links")}</h3><a href="/offres">{t("footer_jobs")}</a><a href="#candidats">{t("footer_training")}</a><a href="/espace/entreprise">{t("footer_company_space")}</a><a href="/espace">{t("footer_candidate_space")}</a><a href="/mentions-legales">{t("footer_legal")}</a><a href="/politique-confidentialite">{t("footer_privacy")}</a><a href="#accueil">{t("footer_sitemap")}</a></div><div id="contact"><h3>{t("footer_contact")}</h3><a href="mailto:contact@recrutement-prive.com">✉ &nbsp; contact@recrutement-prive.com</a><span>⌖ &nbsp; Saint-Amand-les-Eaux, France</span></div><div className="rp-copyright">© 2026 Recrutement Privé. {t("footer_rights")}</div></footer>
