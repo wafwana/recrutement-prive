@@ -99,17 +99,17 @@ export default function HomePage() {
             <p className="mt-3 text-sm leading-6 text-white/70">Recrutement, chasse de profils rares, sourcing, matching et cartographie des opportunités.</p>
             <span className="mt-6 inline-flex text-xs font-bold uppercase tracking-[0.14em] text-[#F97316]">Découvrir le recrutement →</span>
           </a>
-          <a href="#creation-plateforme" className="group border border-slate-200 bg-white p-6 text-[#081625] transition hover:-translate-y-1 hover:border-[#c7a15a] hover:shadow-xl">
+          <a href="/inscription/entreprise" className="group border border-slate-200 bg-white p-6 text-[#081625] transition hover:-translate-y-1 hover:border-[#c7a15a] hover:shadow-xl">
             <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#9b793d]">Pôle 2 · Solutions technologiques</span>
             <h3 className="mt-4 font-serif text-2xl">Création de plateformes personnalisées</h3>
             <p className="mt-3 text-sm leading-6 text-slate-600">Conception de sites, applications et plateformes métier adaptées aux processus de votre entreprise.</p>
-            <span className="mt-6 inline-flex text-xs font-bold uppercase tracking-[0.14em] text-[#9b793d]">Découvrir les solutions →</span>
+            <span className="mt-6 inline-flex text-xs font-bold uppercase tracking-[0.14em] text-[#9b793d]">Accessible après inscription entreprise →</span>
           </a>
-          <a href="#formation-ia" className="group border border-slate-200 bg-white p-6 text-[#081625] transition hover:-translate-y-1 hover:border-[#F97316] hover:shadow-xl">
+          <a href="/inscription/entreprise" className="group border border-slate-200 bg-white p-6 text-[#081625] transition hover:-translate-y-1 hover:border-[#F97316] hover:shadow-xl">
             <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#F97316]">Pôle 3 · Formation & accompagnement</span>
             <h3 className="mt-4 font-serif text-2xl">Formation à l’IA</h3>
             <p className="mt-3 text-sm leading-6 text-slate-600">Comprendre les outils d’intelligence artificielle et apprendre à les intégrer dans les usages professionnels.</p>
-            <span className="mt-6 inline-flex text-xs font-bold uppercase tracking-[0.14em] text-[#F97316]">Découvrir la formation →</span>
+            <span className="mt-6 inline-flex text-xs font-bold uppercase tracking-[0.14em] text-[#F97316]">Accessible après inscription entreprise →</span>
           </a>
         </div>
       </div>
@@ -164,8 +164,8 @@ export default function HomePage() {
           <h2 id="tech-offer-heading" className="mt-3 font-serif text-3xl md:text-4xl">Création de plateformes personnalisées</h2>
         </div>
         <div>
-          <p className="text-sm leading-7 text-white/70">Nous accompagnons les entreprises de l’analyse de leurs besoins à la conception et à la livraison de leurs outils numériques : sites professionnels, applications web, espaces clients, CRM et plateformes métier. Chaque projet suit un parcours dédié, distinct des activités de recrutement.</p>
-          <a href="#contact" className="mt-6 inline-flex border border-[#c7a15a] px-5 py-3 text-[10px] font-bold uppercase tracking-[0.16em] text-[#e2c68d] transition hover:bg-[#c7a15a] hover:text-[#081625]">Présenter mon projet technologique →</a>
+          <p className="text-sm leading-7 text-white/70">Nous accompagnons les entreprises de l’analyse de leurs besoins à la conception et à la livraison de leurs outils numériques : sites professionnels, applications web, espaces clients, CRM et plateformes métier. Chaque projet suit un parcours dédié, distinct des activités de recrutement. Ces services sont accessibles aux entreprises après création de leur compte : inscrivez-vous ou connectez-vous pour présenter votre besoin.</p>
+          <a href="/inscription/entreprise" className="mt-6 inline-flex border border-[#c7a15a] px-5 py-3 text-[10px] font-bold uppercase tracking-[0.16em] text-[#e2c68d] transition hover:bg-[#c7a15a] hover:text-[#081625]">Créer mon compte entreprise →</a>
         </div>
       </div>
     </section>
@@ -176,8 +176,8 @@ export default function HomePage() {
           <h2 id="ai-training-heading" className="mt-3 font-serif text-3xl text-[#081625] md:text-4xl">Formation à l’intelligence artificielle</h2>
         </div>
         <div>
-          <p className="text-sm leading-7 text-slate-600">Des formations et un accompagnement progressif pour comprendre les usages de l’IA, choisir les outils adaptés, gagner en efficacité et intégrer ces solutions dans les activités professionnelles. Le programme est défini selon le niveau et les objectifs de chaque organisation.</p>
-          <a href="#contact" className="mt-6 inline-flex border border-[#F97316] px-5 py-3 text-[10px] font-bold uppercase tracking-[0.16em] text-[#c94f0a] transition hover:bg-[#F97316] hover:text-white">Demander un échange sur la formation →</a>
+          <p className="text-sm leading-7 text-slate-600">Des formations et un accompagnement progressif pour comprendre les usages de l’IA, choisir les outils adaptés, gagner en efficacité et intégrer ces solutions dans les activités professionnelles. Le programme est défini selon le niveau et les objectifs de chaque organisation. L’accès à cette offre se fait depuis votre compte entreprise, après inscription.</p>
+          <a href="/inscription/entreprise" className="mt-6 inline-flex border border-[#F97316] px-5 py-3 text-[10px] font-bold uppercase tracking-[0.16em] text-[#c94f0a] transition hover:bg-[#F97316] hover:text-white">Créer mon compte entreprise →</a>
         </div>
       </div>
     </section>
