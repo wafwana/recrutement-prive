@@ -2,7 +2,23 @@
 
 > **Checkpoint commun obligatoire pour tous les agents, automatisations et conversations.** Consulter ce fichier avant de déclarer un incident actif, de modifier du code ou de relancer un correctif.
 >
-> Dernière vérification de référence : **16 octobre 2026**. Ce registre est un état traçable, pas une affirmation permanente : revérifier les SHA GitHub et Vercel au début d'une nouvelle intervention.
+> Dernière mise à jour du registre : **5 décembre 2026**. L'instantané du 16 octobre ci-dessous est conservé comme référence historique ; l'état courant est consigné dans la section suivante.
+
+## État de livraison courant — 5 décembre 2026
+
+- Dépôt : `wafwana/recrutement-prive`, branche `main`.
+- Dernier SHA de `main` : `818d2e239b5abe797a8980562abdb032a2736583`.
+- Dernier déploiement Vercel de production confirmé READY : `dpl_CNngT4FqSVKicdLD3NTsT22xwVYS`, SHA `89721bb00b638181746ff06600adf167b73f6aca`. Le commit workflow-only `818d2e2` est postérieur ; ne pas le déclarer READY avant confirmation Vercel.
+- **Sourcing avec validation humaine** : [PR #397 fusionnée](https://github.com/wafwana/recrutement-prive/pull/397), merge SHA `4910c5cf46832f122e3de61b9a8bf1f5aaf1bcbc`, déploiement production READY `dpl_C1G84GcuYpVmRW13R88Q25Twiup1`. Les prises de contact automatiques sont désactivées ; les messages sont préparés pour validation humaine.
+- **Consentement candidat / divulgation d'identité** : [PR #398 fusionnée](https://github.com/wafwana/recrutement-prive/pull/398), merge SHA `e846d262a3fc8a1d70fddf3fb394c29e47517009`, déploiement production READY `dpl_FpxzWenrHLt2DMcY6vGn8sMJvijc`. La divulgation exige la demande du candidat concerné, la confirmation financière et une décision autorisée journalisée.
+- **Schéma facturation et intelligence candidat** : [PR #401 fusionnée](https://github.com/wafwana/recrutement-prive/pull/401), merge SHA `89721bb00b638181746ff06600adf167b73f6aca`, déploiement production READY `dpl_CNngT4FqSVKicdLD3NTsT22xwVYS`. Trois migrations additives sont présentes dans le dépôt. **Elles ne sont pas déclarées appliquées à la base Neon.**
+- **Workflows Prisma manuels** : [PR #402 fusionnée](https://github.com/wafwana/recrutement-prive/pull/402), merge SHA `818d2e239b5abe797a8980562abdb032a2736583`. Les workflows de contrôle/récupération Prisma utilisent Node 24 ; aucun workflow de production n'a été lancé.
+- **Facturation OWNER** : [PR #399](https://github.com/wafwana/recrutement-prive/pull/399), code applicatif préparé sur le main actuel ; CI et porte OWNER précédemment vertes, revalidation du dernier rebase en cours. Fusion suspendue jusqu'à l'application contrôlée des migrations de production.
+- **Dossier intelligent candidat OWNER** : [PR #400](https://github.com/wafwana/recrutement-prive/pull/400), code applicatif préparé ; feature flag `CANDIDATE_INTELLIGENCE_ENABLED` désactivé par défaut ; revalidation du dernier rebase en cours. Fusion suspendue jusqu'à l'application contrôlée des migrations de production.
+- Les anciennes PR #392, #393, #389 et #395 ont été fermées comme remplacées ; leurs branches et historiques sont conservés.
+- **Neon** : aucun accès, aucune requête, aucune création de branche DB et aucune migration de production n'ont été exécutés pendant cette intervention. Le quota n'est pas confirmé comme rétabli. Le workflow `Read-only Prisma 0010 Precheck` doit être lancé en premier lorsque l'accès sera autorisé ; le workflow de déploiement reste manuel et exige les confirmations exactes prévues.
+
+**Règle de reprise :** ne pas fusionner les PR applicatives #399 et #400 ni lancer les migrations de production avant le précontrôle lecture seule 0010, la vérification de l'historique 0011-0014 et l'autorisation explicite requise. Ne jamais confondre une migration présente dans Git avec une migration appliquée dans Neon.
 
 ## Référence de production vérifiée
 
