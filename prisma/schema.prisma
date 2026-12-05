@@ -106,6 +106,8 @@ model User {
   sourcedCandidates SourcedCandidate[]
   proactiveSearches ProactiveSearch[]
   offerSourcingSearches OfferSourcingSearch[]
+  candidateIntelligenceSearches CandidateIntelligenceSearch[]
+  reviewedCandidateIntelligenceRelations CandidateIntelligenceRelation[] @relation("CandidateIntelligenceRelationReviewer")
   outreachContacts OutreachContact[] @relation("CandidateOutreach")
   receivedTransfers InternalTransfer[] @relation("TransferredToCollaborator")
   grantedTransfers InternalTransfer[] @relation("TransferredByOwner")
@@ -137,6 +139,8 @@ model CandidateProfile {
   documents CandidateDocument[]
   cvIntakes CvIntake[]
   presentations MissionPresentation[]
+  intelligenceSearches CandidateIntelligenceSearch[]
+  intelligenceRelations CandidateIntelligenceRelation[]
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   contactMeetings ContactMeeting[]
@@ -161,6 +165,94 @@ model CandidateDocument {
 
   @@index([candidateId, docType])
   @@index([folderPath])
+}
+
+model CandidateIntelligenceSearch {
+  id                 String                            @id @default(cuid())
+  candidateProfileId String
+  actorUserId        String
+  direction          String                            @default("CANDIDATE_TO_OPPORTUNITIES")
+  status             String                            @default("COMPLETED")
+  criteria           Json
+  evaluatedCount     Int                               @default(0)
+  potentialCount     Int                               @default(0)
+  negativeCount      Int                               @default(0)
+  sourceSummary      Json
+  completedAt        DateTime                          @default(now())
+  candidate          CandidateProfile                  @relation(fields: [candidateProfileId], references: [id], onDelete: Cascade)
+  actor              User                              @relation(fields: [actorUserId], references: [id], onDelete: Restrict)
+  results            CandidateIntelligenceSearchResult[]
+  createdAt          DateTime                          @default(now())
+
+  @@index([candidateProfileId, createdAt])
+  @@index([actorUserId, createdAt])
+}
+
+model CandidateIntelligenceRelation {
+  id                      String                             @id @default(cuid())
+  relationKey             String                             @unique
+  candidateProfileId      String
+  companyId               String?
+  jobId                   String?
+  externalJobOpportunityId String?
+  relationType            String
+  sourceClass             String
+  resultStatus            String
+  reviewStatus            String                             @default("UNREVIEWED")
+  reviewNote              String?
+  reviewedByUserId        String?
+  reviewedAt              DateTime?
+  score                   Int
+  confidence              String                             @default("NOT_ASSESSED")
+  evidence                Json
+  sourceName              String?
+  sourceUrl               String?
+  sourceCollectedAt       DateTime?
+  sourceVerifiedAt        DateTime?
+  companyNameSnapshot     String?
+  titleSnapshot           String?
+  locationSnapshot        String?
+  firstSeenAt             DateTime                           @default(now())
+  lastSeenAt              DateTime                           @updatedAt
+  candidate               CandidateProfile                   @relation(fields: [candidateProfileId], references: [id], onDelete: Cascade)
+  company                 Company?                           @relation(fields: [companyId], references: [id], onDelete: SetNull)
+  job                     Job?                               @relation(fields: [jobId], references: [id], onDelete: SetNull)
+  externalJobOpportunity  ExternalJobOpportunity?            @relation(fields: [externalJobOpportunityId], references: [id], onDelete: SetNull)
+  reviewedBy              User?                              @relation("CandidateIntelligenceRelationReviewer", fields: [reviewedByUserId], references: [id], onDelete: SetNull)
+  searches                CandidateIntelligenceSearchResult[]
+  createdAt               DateTime                           @default(now())
+  updatedAt               DateTime                           @updatedAt
+
+  @@index([candidateProfileId, resultStatus, lastSeenAt])
+  @@index([companyId, resultStatus, lastSeenAt])
+  @@index([jobId])
+  @@index([externalJobOpportunityId])
+  @@index([reviewStatus, lastSeenAt])
+}
+
+model CandidateIntelligenceSearchResult {
+  id           String                        @id @default(cuid())
+  searchId     String
+  relationId   String
+  resultStatus String
+  score        Int
+  confidence   String
+  evidence     Json
+  sourceClass  String
+  sourceName   String?
+  sourceUrl    String?
+  sourceCollectedAt DateTime?
+  sourceVerifiedAt  DateTime?
+  companyNameSnapshot String?
+  titleSnapshot String?
+  locationSnapshot String?
+  observedAt   DateTime                      @default(now())
+  search       CandidateIntelligenceSearch   @relation(fields: [searchId], references: [id], onDelete: Cascade)
+  relation     CandidateIntelligenceRelation @relation(fields: [relationId], references: [id], onDelete: Cascade)
+
+  @@unique([searchId, relationId])
+  @@index([searchId, resultStatus, score])
+  @@index([relationId, observedAt])
 }
 
 
@@ -220,6 +312,7 @@ model Company {
   jobs Job[]
   enterpriseSourcedOffers EnterpriseSourcedOffer[]
   presentations MissionPresentation[]
+  intelligenceRelations CandidateIntelligenceRelation[]
   recruitmentInvoices RecruitmentInvoice[]
   outreachContacts OutreachContact[]
   contactMeetings ContactMeeting[]
@@ -265,6 +358,7 @@ model Job {
   history RecruitmentHistory[]
   recruitmentBillingRules RecruitmentBillingRule[]
   recruitmentInvoices RecruitmentInvoice[]
+  intelligenceRelations CandidateIntelligenceRelation[]
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   @@index([companyId, status])
@@ -405,6 +499,7 @@ model ExternalJobOpportunity {
   rawData Json?
   translations Json?
   enterpriseMatches EnterpriseSourcedOffer[]
+  candidateIntelligenceRelations CandidateIntelligenceRelation[]
   status String @default("DETECTED")
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -651,10 +746,13 @@ model ArchivedDocument {
   year               Int?
   month              Int?
   quarter            Int?
+  recruitmentInvoiceId String?
+  documentRevision   Int?
   verificationNotes  String?
   verifiedAt         DateTime?
   verifiedByUserId   String?
   messages           Message[]
+  recruitmentInvoice RecruitmentInvoice? @relation(fields: [recruitmentInvoiceId], references: [id], onDelete: Restrict)
   createdAt          DateTime              @default(now())
   updatedAt          DateTime              @updatedAt
 
@@ -664,6 +762,7 @@ model ArchivedDocument {
   @@index([candidateId])
   @@index([year, month])
   @@index([year, quarter])
+  @@unique([recruitmentInvoiceId, documentRevision])
 }
 
 model OwnerNotification {
@@ -795,8 +894,20 @@ model RecruitmentBillingRule {
 }
 
 model RecruitmentInvoice {
+  documentType      String   @default("INVOICE")
   bankAccountKey   String   @default("FR")
   bankAccountSnapshot Json?
+  issuerSnapshot    Json?
+  clientSnapshot    Json?
+  lineItems         Json?
+  validUntilAt      DateTime?
+  paymentDays       Int      @default(30)
+  depositAmount     Float    @default(0)
+  paymentTerms      String?
+  revision          Int      @default(1)
+  acceptedAt        DateTime?
+  acceptanceReference String?
+  sourceQuoteId     String?  @unique
   id                String   @id @default(cuid())
   invoiceNumber     String   @unique
   companyId         String
@@ -819,6 +930,7 @@ model RecruitmentInvoice {
   presentation      MissionPresentation? @relation(fields: [presentationId], references: [id], onDelete: Restrict)
   billingRule       RecruitmentBillingRule? @relation(fields: [billingRuleId], references: [id], onDelete: SetNull)
   payments          RecruitmentInvoicePayment[]
+  archivedDocuments ArchivedDocument[]
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
   @@index([companyId, status])
@@ -830,6 +942,11 @@ model RecruitmentInvoice {
 model RecruitmentInvoicePayment {
   id          String   @id @default(cuid())
   invoiceId   String
+  idempotencyKey String? @unique
+  status      String   @default("CONFIRMED")
+  receivedAt  DateTime?
+  confirmedAt DateTime?
+  reconciledAt DateTime?
   amount      Float
   paidAt      DateTime @default(now())
   method      String
