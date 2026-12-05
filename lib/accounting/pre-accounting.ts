@@ -15,6 +15,11 @@ export type MonthlySummary = {
   reconciliationStatus: "OK" | "A_VERIFIER" | "ANOMALIE";
   status: "EN_COURS" | "COMPLET" | "DOSSIER_COMPTABLE_PRET";
   folders: string[];
+  circuits: {
+    FR: { totalHt: number; totalTva: number; totalTtc: number; documentsCount: number };
+    BE: { totalHt: number; totalTva: number; totalTtc: number; documentsCount: number };
+    NON_CLASSE: { totalHt: number; totalTva: number; totalTtc: number; documentsCount: number };
+  };
 };
 
 export type QuarterlyDossier = {
@@ -64,6 +69,7 @@ export async function generateMonthlySummary(year: number, month: number): Promi
       id: true,
       name: true,
       categoryPath: true,
+      senderRole: true,
       amountHt: true,
       amountTva: true,
       amountTtc: true,
@@ -79,13 +85,22 @@ export async function generateMonthlySummary(year: number, month: number): Promi
   let paymentsCount = 0;
   let anomaliesCount = 0;
   let missingDocsCount = 0;
+  const circuits: MonthlySummary["circuits"] = {
+    FR: { totalHt: 0, totalTva: 0, totalTtc: 0, documentsCount: 0 },
+    BE: { totalHt: 0, totalTva: 0, totalTtc: 0, documentsCount: 0 },
+    NON_CLASSE: { totalHt: 0, totalTva: 0, totalTtc: 0, documentsCount: 0 },
+  };
 
   for (const doc of docs) {
-    if (doc.amountHt) totalHt += doc.amountHt;
-    if (doc.amountTva) totalTva += doc.amountTva;
-    if (doc.amountTtc) totalTtc += doc.amountTtc;
+    const isInvoice = doc.categoryPath.includes("FACTURES") || Boolean(doc.docType?.toUpperCase().includes("FACTURE"));
+    const isQuote = doc.categoryPath.includes("DEVIS") || Boolean(doc.docType?.toUpperCase().includes("DEVIS"));
+    if (!isQuote || isInvoice) {
+      if (doc.amountHt) totalHt += doc.amountHt;
+      if (doc.amountTva) totalTva += doc.amountTva;
+      if (doc.amountTtc) totalTtc += doc.amountTtc;
+    }
 
-    if (doc.categoryPath.includes("FACTURES") || (doc.docType && doc.docType.includes("FACTURE"))) {
+    if (isInvoice) {
       invoicesCount++;
     }
     if (doc.categoryPath.includes("PAIEMENTS") || (doc.docType && doc.docType.includes("PAIEMENT"))) {
@@ -93,6 +108,17 @@ export async function generateMonthlySummary(year: number, month: number): Promi
     }
     if (doc.status === "A_VERIFIER" || doc.status === "ANOMALIE") {
       anomaliesCount++;
+    }
+    if (isInvoice && doc.senderRole === "OWNER" && doc.categoryPath.includes("/COMPTABILITE/")) {
+      const circuit = /\/COMPTABILITE\/FR(?:\/|$)/.test(doc.categoryPath)
+        ? circuits.FR
+        : /\/COMPTABILITE\/BE(?:\/|$)/.test(doc.categoryPath)
+          ? circuits.BE
+          : circuits.NON_CLASSE;
+      circuit.totalHt += doc.amountHt ?? 0;
+      circuit.totalTva += doc.amountTva ?? 0;
+      circuit.totalTtc += doc.amountTtc ?? 0;
+      circuit.documentsCount++;
     }
   }
 
@@ -132,6 +158,7 @@ export async function generateMonthlySummary(year: number, month: number): Promi
     reconciliationStatus,
     status,
     folders: ACCOUNTING_FOLDERS.map((f) => `COMPTABILITE/${year}/${monthName}/${f}`),
+    circuits,
   };
 }
 

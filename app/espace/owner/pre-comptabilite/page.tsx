@@ -20,6 +20,11 @@ type MonthlySummary = {
   reconciliationStatus: string;
   status: string;
   folders: string[];
+  circuits: {
+    FR: { totalHt: number; totalTva: number; totalTtc: number; documentsCount: number };
+    BE: { totalHt: number; totalTva: number; totalTtc: number; documentsCount: number };
+    NON_CLASSE: { totalHt: number; totalTva: number; totalTtc: number; documentsCount: number };
+  };
 };
 
 type QuarterlyDossier = {
@@ -216,6 +221,15 @@ export default function PreComptabilitePage() {
                     <div className="flex justify-between border-t border-white/5 pt-2">
                       <span>Montant HT:</span>
                       <span className="font-mono text-white">{m.totalHt.toLocaleString("fr-FR", { minimumFractionDigits: 2 })} €</span>
+                    </div>
+                    <div className="mt-3 space-y-1 border-t border-white/10 pt-3">
+                      <p className="text-[10px] uppercase tracking-wider text-white/45">Factures par circuit (HT)</p>
+                      {(["FR", "BE", "NON_CLASSE"] as const).map((circuit) => (
+                        <div key={circuit} className="flex justify-between">
+                          <span>{circuit === "NON_CLASSE" ? "Circuit à classer" : `Comptabilité ${circuit}`}</span>
+                          <span className="font-mono text-white">{m.circuits[circuit].totalHt.toLocaleString("fr-FR", { minimumFractionDigits: 2 })} € · {m.circuits[circuit].documentsCount}</span>
+                        </div>
+                      ))}
                     </div>
                   </div>
 

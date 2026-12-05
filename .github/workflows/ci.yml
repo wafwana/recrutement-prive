@@ -45,7 +45,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: ''
       - run: npm ci
       - name: Audit npm dependency vulnerabilities
@@ -94,6 +94,14 @@ jobs:
       - run: npm run test:secure-contact-authorization
       - run: npm run test:cv-matching-dashboard
       - run: npm run test:secure-contact-payments
+      - name: Validate OWNER-only pricing and immutable invoice issuance
+        run: npm run test:owner-billing-authorization
+      - name: Validate billing totals use safe cent arithmetic
+        run: node --import tsx --test tests/billing-calculation.test.ts
+      - name: Validate generated billing PDFs
+        run: node --import tsx --test tests/billing-document-pdf.test.ts
+      - name: Validate OWNER billing lifecycle against isolated PostgreSQL
+        run: BILLING_TEST_DATABASE=1 node --import tsx --test tests/owner-billing-integration.test.ts
       - name: Validate public contact form input and abuse guard
         run: node --import tsx --test tests/public-contact-validation.test.ts
       - name: Validate CV consent authorization and revocation gate
