@@ -35,6 +35,8 @@ export const RP_TAXONOMY: TaxonomyNode[] = [
     positioning: RP_POSITIONING, subcategories: [
     { code: "LOGISTIQUE_TRANSPORT", name: { fr: "Logistique / Transport", en: "Logistics / Transport", es: "Logística / Transporte", de: "Logistik / Transport", it: "Logistica / Trasporti", nl: "Logistiek / Transport", ar: "اللوجستيات / النقل" },
       positioning: RP_POSITIONING },
+    { code: "CONDUCTEUR_TRAIN", name: { fr: "Conducteur de train", en: "Train Driver", es: "Maquinista de tren", de: "Triebfahrzeugführer", it: "Macchinista ferroviario", nl: "Treinmachinist", ar: "سائق قطار" },
+      positioning: RP_POSITIONING },
     { code: "ACHATS", name: { fr: "Achats", en: "Procurement", es: "Compras", de: "Einkauf", it: "Acquisti", nl: "Inkoop", ar: "المشتريات" },
       positioning: RP_POSITIONING },
     { code: "SUPPLY_CHAIN", name: { fr: "Supply Chain", en: "Supply Chain", es: "Supply Chain", de: "Supply Chain", it: "Supply Chain", nl: "Supply Chain", ar: "سلسلة الإمداد" },
