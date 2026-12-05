@@ -8,6 +8,7 @@ import { POST as postExclusions } from "../app/api/owner/exclusions/route";
 import { POST as postCandidateDocument } from "../app/api/owner/candidates/documents/route";
 import { POST as postGlobalJobs } from "../app/api/sourcing/global-jobs/route";
 import { POST as postCandidateActions } from "../app/api/sourcing/candidate-actions/route";
+import { GET as getDisclosureQueue, PATCH as patchDisclosure, POST as postDisclosure } from "../app/api/trust/disclosure/route";
 
 const ownerSession: AuthSession = {
   user: { id: "owner_usr_001", role: "OWNER", name: "Owner Test", email: "owner@recrutement-prive.com" },
@@ -19,6 +20,10 @@ const unconfiguredAdminSession: AuthSession = {
 
 const consultantSession: AuthSession = {
   user: { id: "consultant_usr_001", role: "CONSULTANT", name: "Consultant Test", email: "consultant@recrutement-prive.fr" },
+};
+
+const enterpriseSession: AuthSession = {
+  user: { id: "enterprise_usr_001", role: "ENTREPRISE", name: "Company Test", email: "company@example.test" },
 };
 
 test("Governance Security: OWNER possesses supreme authority across all permissions natively", async () => {
@@ -109,4 +114,33 @@ test("Route Guard Security: POST /api/sourcing/candidate-actions rejects unconfi
   assert.equal(adminRes.status, 403);
   const adminData = await adminRes.json();
   assert.equal(adminData.error, "Permission de sourcing non accordée.");
+});
+
+test("Presentation disclosure queue and decisions require OWNER or explicit ADMIN permission", async () => {
+  const getGuest = await runWithTestSession({}, () => getDisclosureQueue());
+  assert.equal(getGuest.status, 401);
+
+  const getConsultant = await runWithTestSession(consultantSession, () => getDisclosureQueue());
+  assert.equal(getConsultant.status, 403);
+
+  const getUnconfiguredAdmin = await runWithTestSession(unconfiguredAdminSession, () => getDisclosureQueue());
+  assert.equal(getUnconfiguredAdmin.status, 403);
+
+  const decisionRequest = () => new Request("http://localhost:3000/api/trust/disclosure", {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ requestId: "request_test", decision: "APPROVE" }),
+  });
+  const adminDecision = await runWithTestSession(unconfiguredAdminSession, () => patchDisclosure(decisionRequest()));
+  assert.equal(adminDecision.status, 403);
+  const consultantDecision = await runWithTestSession(consultantSession, () => patchDisclosure(decisionRequest()));
+  assert.equal(consultantDecision.status, 403);
+
+  const companyConsentRequest = () => new Request("http://localhost:3000/api/trust/disclosure", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ presentationId: "presentation_test", reason: "Consentement explicite du candidat" }),
+  });
+  const companyCannotConsentForCandidate = await runWithTestSession(enterpriseSession, () => postDisclosure(companyConsentRequest()));
+  assert.equal(companyCannotConsentForCandidate.status, 403);
 });

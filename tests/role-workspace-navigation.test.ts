@@ -57,8 +57,8 @@ test("every hard-coded role workspace destination resolves to a page and every i
 test("ADMIN navigation exposes only routes with a matching persisted permission and verified page", () => {
   const nav = read("components/admin/AdminWorkspaceNavigation.tsx");
   const layout = read("app/espace/layout.tsx");
-  for (const permission of ["CANDIDATES_VIEW", "CV_INTAKE", "DOCUMENTS_DEPOSIT", "DOCUMENTS_VIEW", "CV_LIBRARY", "CV_MATCHING", "METIERS_DOSSIERS", "SOURCING", "OFFRES_VIVIER", "COMPANIES_MANAGE", "JOBS_MANAGE", "PARTNERS_MANAGE", "TECH_SOLUTIONS_MANAGE", "ENTERPRISE_OFFER_SOURCING", "MESSAGING_CLIENTS_ENTERPRISE"]) {
-    assert.ok(nav.includes(`permission: "${permission}"`), `missing ADMIN navigation mapping: ${permission}`);
+  for (const permission of ["CANDIDATES_VIEW", "CANDIDATES_MANAGE", "CV_INTAKE", "DOCUMENTS_DEPOSIT", "DOCUMENTS_VIEW", "CV_LIBRARY", "CV_MATCHING", "METIERS_DOSSIERS", "SOURCING", "OFFRES_VIVIER", "COMPANIES_MANAGE", "JOBS_MANAGE", "PARTNERS_MANAGE", "TECH_SOLUTIONS_MANAGE", "ENTERPRISE_OFFER_SOURCING", "MESSAGING_CLIENTS_ENTERPRISE", "PRESENTATIONS_MANAGE"]) {
+    assert.ok(nav.includes(`"${permission}"`), `missing ADMIN navigation mapping: ${permission}`);
   }
   assert.ok(nav.includes("allowed.has(permission)"));
   assert.ok(layout.includes("getUserPermissions(session.user.id)"));
@@ -82,6 +82,20 @@ test("ADMIN navigation exposes only routes with a matching persisted permission 
   assert.equal((read("lib/i18n/dictionaries.ts").match(/"ws_admin_group_communication":/g) || []).length, 7);
   assert.equal((read("lib/i18n/dictionaries.ts").match(/"ws_admin_enterprise_messaging":/g) || []).length, 7);
   assert.equal((read("lib/i18n/dictionaries.ts").match(/"ws_admin_secure_contacts":/g) || []).length, 7);
+  assert.equal((read("lib/i18n/dictionaries.ts").match(/"ws_admin_presentations":/g) || []).length, 7);
+  assert.equal((read("lib/i18n/dictionaries.ts").match(/"presentation_queue_title":/g) || []).length, 7);
+  const disclosurePage = read("app/espace/presentations/page.tsx");
+  const disclosureQueue = read("components/admin/PresentationDisclosureQueue.tsx");
+  const disclosureApi = read("app/api/trust/disclosure/route.ts");
+  assert.ok(disclosurePage.includes('hasPermission(userId, role, "PRESENTATIONS_MANAGE")'));
+  assert.ok(disclosureQueue.includes('method: "PATCH"'));
+  const disclosureGet = disclosureApi.split("export async function GET")[1]?.split("export async function POST")[0] || "";
+  assert.ok(disclosureGet.includes("candidateAlias"));
+  assert.ok(disclosureGet.includes("companyAlias"));
+  assert.ok(disclosureGet.includes("candidateConsent"));
+  assert.ok(disclosureGet.includes("item.requestedByUserId === item.presentation.candidateUserId"));
+  assert.ok(!disclosureGet.includes("companyUserId: true"));
+  assert.ok(!disclosureGet.includes("email: true"));
   assert.ok(nav.includes('permission: ["SECURE_CONTACTS_AUTHORIZE", "FACTURATION"]'));
   assert.ok(nav.includes("Array.isArray(item.permission)"));
   const secureContactsPage = read("app/espace/admin/contacts-securises/page.tsx");
