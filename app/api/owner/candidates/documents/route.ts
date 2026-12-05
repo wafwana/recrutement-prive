@@ -52,7 +52,7 @@ export async function POST(request: Request) {
     }
 
     const docType = DOC_TYPES.has(requestedType) ? requestedType : "AUTRE";
-    const safeName = file.name.replace(/[\\/\\u0000]/g, "").slice(0, 180) || "document";
+    const safeName = file.name.replace(/[\/\\\u0000]/g, "").slice(0, 180) || "document";
     const isPrimaryCv = docType === "CV";
     await prisma.$transaction(async (tx) => {
       if (isPrimaryCv) {

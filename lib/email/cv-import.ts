@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { classifyDocument } from "@/lib/archiving/classifier";
 import { validateUploadedDocument } from "@/lib/security/file-validation";
+import { requireFileScanInProduction, scanBufferWithClamAV } from "@/lib/security/file-scan";
 import { sendOwnerAlert } from "@/lib/email/service";
 import { buildCandidateFolder } from "@/lib/cv/folders";
 import { createHash } from "node:crypto";
@@ -53,6 +54,17 @@ export async function processInboundEmailCv(input: InboundCvImportInput): Promis
   const fileCheck = await validateUploadedDocument(mockFile);
   if (!fileCheck.ok) {
     return { ok: false, imported: false, candidateMatched: false, error: fileCheck.error || "Fichier non conforme." };
+  }
+
+  if (requireFileScanInProduction()) {
+    const scan = await scanBufferWithClamAV(input.fileBuffer);
+    if (scan.status === "infected") {
+      return { ok: false, imported: false, candidateMatched: false, error: "Le CV a été bloqué par le contrôle antivirus." };
+    }
+    if (scan.status === "unavailable") {
+      console.error("[email cv import] antivirus unavailable; import blocked", scan.reason);
+      return { ok: false, imported: false, candidateMatched: false, error: "Le contrôle antivirus est temporairement indisponible. Le CV n’a pas été importé." };
+    }
   }
 
   // Candidate matching

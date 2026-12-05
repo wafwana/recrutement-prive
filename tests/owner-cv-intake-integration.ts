@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
+import { createServer, type Server } from "node:net";
 import { once } from "node:events";
 import { readFile } from "node:fs/promises";
 import { createHash, randomBytes } from "node:crypto";
@@ -59,6 +60,10 @@ async function main() {
   let consultantId: string | null = null;
   let candidateUserId: string | null = null;
   let child: ReturnType<typeof spawn> | null = null;
+  let clamavServer: Server | null = null;
+  let clamavMode: "clean" | "infected" | "unavailable" = "clean";
+  let adminUploadCandidateUserId: string | null = null;
+  let adminUploadCandidateProfileId: string | null = null;
   let serverOutput = "";
   const jar = new Map<string, string>();
   const adminJar = new Map<string, string>();
@@ -103,6 +108,25 @@ async function main() {
     });
     consultantId = consultant.id;
 
+    const scannerServer = createServer((socket) => {
+      let received = Buffer.alloc(0);
+      socket.on("data", (chunk) => {
+        received = Buffer.concat([received, chunk]);
+        if (received.length >= 4 && received.subarray(-4).equals(Buffer.alloc(4))) {
+          if (clamavMode === "unavailable") socket.destroy();
+          else if (clamavMode === "infected") socket.end("stream: Eicar-Test-Signature FOUND\0");
+          else socket.end("stream: OK\0");
+        }
+      });
+    });
+    clamavServer = scannerServer;
+    await new Promise<void>((resolve, reject) => {
+      scannerServer.once("error", reject);
+      scannerServer.listen(0, "127.0.0.1", resolve);
+    });
+    const scannerAddress = scannerServer.address();
+    if (!scannerAddress || typeof scannerAddress === "string") throw new Error("Synthetic ClamAV server did not bind a TCP port");
+
     child = spawn(process.execPath, [
       "node_modules/next/dist/bin/next",
       "start",
@@ -118,6 +142,8 @@ async function main() {
         NEXTAUTH_URL: BASE_URL,
         MAINTENANCE_MODE: "false",
         RESEND_API_KEY: "mock_key",
+        CLAMAV_HOST: "127.0.0.1",
+        CLAMAV_PORT: String(scannerAddress.port),
       },
       stdio: ["ignore", "pipe", "pipe"],
     });
@@ -275,6 +301,31 @@ async function main() {
     assert.ok(audit, "CV import must produce an audit entry");
     assert.equal((audit.details as Record<string, unknown>).analysisGenerated, false);
 
+    // Fail-closed checks: an infected file and an unavailable scanner must never be persisted.
+    clamavMode = "infected";
+    const infectedForm = new FormData();
+    infectedForm.set("file", new Blob([new Uint8Array(pdfBytes)], { type: "application/pdf" }), "infected-synthetic-cv.pdf");
+    const infectedResponse = await fetch(`${BASE_URL}/api/owner/cv-intake`, {
+      method: "POST",
+      headers: { Cookie: cookieHeader(jar) },
+      body: infectedForm,
+    });
+    assert.equal(infectedResponse.status, 422, "A confirmed infected CV must be rejected");
+    assert.equal(await prisma.cvIntake.findFirst({ where: { name: "infected-synthetic-cv.pdf" }, select: { id: true } }), null);
+
+    clamavMode = "unavailable";
+    const unavailableForm = new FormData();
+    unavailableForm.set("file", new Blob([new Uint8Array(pdfBytes)], { type: "application/pdf" }), "scanner-unavailable-cv.pdf");
+    const unavailableResponse = await fetch(`${BASE_URL}/api/owner/cv-intake`, {
+      method: "POST",
+      headers: { Cookie: cookieHeader(jar) },
+      body: unavailableForm,
+    });
+    assert.equal(unavailableResponse.status, 503, "An unavailable antivirus must block persistence");
+    assert.equal(await prisma.cvIntake.findFirst({ where: { name: "scanner-unavailable-cv.pdf" }, select: { id: true } }), null);
+    clamavMode = "clean";
+
+
     // A manual retry before consent must skip extraction altogether.
     const pendingRetryResponse = await fetch(`${BASE_URL}/api/owner/cv-intake/reprocess`, {
       method: "POST",
@@ -309,6 +360,71 @@ async function main() {
       });
       assert.equal(permissionResponse.status, 200, `OWNER must be able to grant CV_INTAKE to ${userId}`);
     }
+
+    // Positive ADMIN candidate-document upload: grant permissions only to this synthetic CI user.
+    const adminUploadCandidateEmail = `e2e.admin-upload-candidate.${suffix}@example.test`;
+    emailsToClean.push(adminUploadCandidateEmail);
+    const adminUploadCandidate = await prisma.user.create({
+      data: {
+        name: "Synthetic ADMIN Upload Candidate",
+        email: adminUploadCandidateEmail,
+        role: "CANDIDAT",
+        status: "ACTIVE",
+        passwordHash: await hashPassword(PASSWORD),
+      },
+      select: { id: true },
+    });
+    adminUploadCandidateUserId = adminUploadCandidate.id;
+    const adminUploadCandidateProfile = await prisma.candidateProfile.create({
+      data: { userId: adminUploadCandidate.id, phone: "+33600000001" },
+      select: { id: true },
+    });
+    adminUploadCandidateProfileId = adminUploadCandidateProfile.id;
+
+    const grantAdminDocumentPermissions = await fetch(`${BASE_URL}/api/owner/permissions`, {
+      method: "PUT",
+      headers: { Cookie: cookieHeader(jar), "Content-Type": "application/json" },
+      body: JSON.stringify({
+        userId: admin.id,
+        permissions: ["CANDIDATES_VIEW", "CANDIDATES_MANAGE", "DOCUMENTS_DEPOSIT"],
+        reason: "E2E positive ADMIN candidate document upload",
+      }),
+    });
+    assert.equal(grantAdminDocumentPermissions.status, 200, "OWNER must grant the three candidate-document permissions to the synthetic ADMIN");
+
+    const adminDocumentForm = new FormData();
+    adminDocumentForm.set("candidateId", adminUploadCandidateProfile.id);
+    adminDocumentForm.set("docType", "CV");
+    adminDocumentForm.set("file", new Blob([new Uint8Array(pdfBytes)], { type: "application/pdf" }), "admin-upload-synthetic.pdf");
+    const adminDocumentResponse = await fetch(`${BASE_URL}/api/owner/candidates/documents`, {
+      method: "POST",
+      headers: { Cookie: cookieHeader(adminJar) },
+      body: adminDocumentForm,
+      redirect: "manual",
+    });
+    assert.equal(adminDocumentResponse.status, 303, `ADMIN with all three permissions must complete the upload: ${(await adminDocumentResponse.clone().text()).slice(0, 500)}`);
+
+    const adminUploadedDocument = await prisma.candidateDocument.findFirst({
+      where: { candidateId: adminUploadCandidateProfile.id, name: "admin-upload-synthetic.pdf" },
+      select: { id: true },
+    });
+    assert.ok(adminUploadedDocument, "Successful ADMIN upload must persist the candidate document");
+    const adminUploadAudit = await prisma.auditLog.findFirst({
+      where: { action: "ADMIN_CANDIDATE_DOCUMENT_UPLOAD", targetType: "CANDIDATE_DOCUMENT", targetId: adminUploadedDocument.id },
+      select: { actorUserId: true, actorRole: true, details: true },
+    });
+    assert.equal(adminUploadAudit?.actorUserId, admin.id);
+    assert.equal(adminUploadAudit?.actorRole, "ADMIN");
+    assert.equal((adminUploadAudit?.details as Record<string, unknown> | undefined)?.provenance, "ADMIN_MANUAL_UPLOAD");
+
+    const restoreAdminCvIntakePermission = await fetch(`${BASE_URL}/api/owner/permissions`, {
+      method: "PUT",
+      headers: { Cookie: cookieHeader(jar), "Content-Type": "application/json" },
+      body: JSON.stringify({ userId: admin.id, permissions: ["CV_INTAKE"], reason: "E2E restore synthetic ADMIN CV intake permissions" }),
+    });
+    assert.equal(restoreAdminCvIntakePermission.status, 200);
+
+
     for (const delegatedJar of [adminJar, consultantJar]) {
       const delegatedListResponse = await fetch(`${BASE_URL}/api/owner/cv-intake`, { headers: { Cookie: cookieHeader(delegatedJar) } });
       assert.equal(delegatedListResponse.status, 200);
@@ -500,6 +616,7 @@ async function main() {
         concurrentRevocationAndReanalysisSafe: true,
         staffWithoutCvIntakePermissionDenied: true,
         adminConsentAuthorizationAndAudit: true,
+        adminCandidateDocumentUploadAndAudit: true,
         consultantConsentRevocationAndAudit: true,
         delegatedInvitationDenied: true,
         missingEvidenceRejected: true,
@@ -530,6 +647,11 @@ async function main() {
         await prisma.candidateDocument.deleteMany({ where: { candidateId: { in: candidateIds } } });
         await prisma.candidateProfile.deleteMany({ where: { id: { in: candidateIds } } });
       }
+      if (adminUploadCandidateProfileId) {
+        await prisma.candidateDocument.deleteMany({ where: { candidateId: adminUploadCandidateProfileId } });
+        await prisma.candidateProfile.deleteMany({ where: { id: adminUploadCandidateProfileId } });
+      }
+      if (adminUploadCandidateUserId) await prisma.user.deleteMany({ where: { id: adminUploadCandidateUserId } });
       if (candidateUserId) {
         const candidate = await prisma.user.findUnique({ where: { id: candidateUserId }, select: { candidat: { select: { id: true } } } });
         if (candidate?.candidat) {
@@ -550,6 +672,7 @@ async function main() {
       child.kill("SIGTERM");
       await Promise.race([once(child, "exit"), new Promise((resolve) => setTimeout(resolve, 3000))]);
     }
+    if (clamavServer) await new Promise<void>((resolve) => clamavServer!.close(() => resolve()));
     for (const key of AI_ENV_KEYS) {
       const original = originalAiEnv[key];
       if (typeof original === "string") process.env[key] = original;

@@ -3,6 +3,7 @@ import { auth, getActiveSessionContext } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { classifyDocument } from "@/lib/archiving/classifier";
 import { validateUploadedDocument } from "@/lib/security/file-validation";
+import { requireFileScanInProduction, scanBufferWithClamAV } from "@/lib/security/file-scan";
 import { hasPermission } from "@/lib/auth/permissions";
 import { sendDepositConfirmation, sendOwnerAlert } from "@/lib/email/service";
 
@@ -133,6 +134,20 @@ export async function POST(request: Request) {
     const isSensitiveDocument = classification.categoryPath.toUpperCase().startsWith("ARCHIVAGE/FINANCE") || classification.categoryPath.toUpperCase().startsWith("ARCHIVAGE/COMPTABILITE") || classification.categoryPath.toUpperCase().startsWith("ARCHIVAGE/CONTRATS");
     if ((userRole === "ADMIN" || userRole === "CONSULTANT") && isSensitiveDocument) {
       return NextResponse.json({ error: "Les documents financiers, comptables, contractuels ou sensibles sont réservés à l'Owner." }, { status: 403 });
+    }
+
+    if (requireFileScanInProduction()) {
+      const scan = await scanBufferWithClamAV(buffer);
+      if (scan.status === "infected") {
+        return NextResponse.json({ error: "Le document a été bloqué par le contrôle antivirus." }, { status: 422 });
+      }
+      if (scan.status === "unavailable") {
+        console.error("[document deposit] antivirus unavailable; deposit blocked", scan.reason);
+        return NextResponse.json(
+          { error: "Le contrôle antivirus est temporairement indisponible. Le document n’a pas été enregistré. Réessayez ultérieurement." },
+          { status: 503, headers: { "Retry-After": "60" } },
+        );
+      }
     }
 
     const transmissionRef = `DEP-${Date.now()}-${Math.floor(Math.random() * 10000)}`;

@@ -149,11 +149,6 @@ export async function uploadCandidateDocument(formData: FormData) {
   const validation = await validateUploadedDocument(file);
   if (!validation.ok) throw new Error(validation.error);
 
-  let profile = await prisma.candidateProfile.findUnique({ where: { userId: session.user.id } });
-  if (!profile) {
-    profile = await prisma.candidateProfile.create({ data: { userId: session.user.id } });
-  }
-
   const name = docName || file.name;
   const buffer = Buffer.from(await file.arrayBuffer());
 
@@ -161,10 +156,14 @@ export async function uploadCandidateDocument(formData: FormData) {
     const scan = await scanBufferWithClamAV(buffer);
     if (scan.status === "infected") throw new Error("Le document a été bloqué par le contrôle de sécurité.");
     if (scan.status === "unavailable") {
-      // A missing antivirus daemon must not make every production CV upload impossible.
-      // Keep signature/type/size validation; reject only a confirmed infected file.
-      console.warn("[uploadCandidateDocument] antivirus unavailable; upload continues after file validation", scan.reason);
+      console.error("[uploadCandidateDocument] antivirus unavailable; upload blocked", scan.reason);
+      throw new Error("Le contrôle antivirus est temporairement indisponible. Votre document n’a pas été enregistré. Réessayez ultérieurement.");
     }
+  }
+
+  let profile = await prisma.candidateProfile.findUnique({ where: { userId: session.user.id } });
+  if (!profile) {
+    profile = await prisma.candidateProfile.create({ data: { userId: session.user.id } });
   }
 
   const mimeType = file.type || "application/pdf";
