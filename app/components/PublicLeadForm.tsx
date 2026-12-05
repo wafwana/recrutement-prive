@@ -47,9 +47,9 @@ export default function PublicLeadForm() {
       <div className="grid gap-8 lg:grid-cols-[0.8fr_1.2fr]">
         <div>
           <p className="text-[10px] uppercase tracking-[0.24em] text-[#F97316]">Parlons de votre besoin</p>
-          <h2 className="mt-3 font-serif text-3xl text-white md:text-4xl">Un recrutement à réussir ?</h2>
+          <h2 className="mt-3 font-serif text-3xl text-white md:text-4xl">Un projet à concrétiser ?</h2>
           <p className="mt-4 text-sm leading-7 text-white/60">
-            Décrivez le poste, le profil recherché ou votre projet. Le cabinet vous recontactera pour qualifier le besoin et définir la prochaine étape.
+            Décrivez votre besoin en recrutement, votre projet de plateforme ou votre objectif de formation à l’IA. Nous vous recontacterons pour qualifier votre demande et définir la prochaine étape.
           </p>
           <p className="mt-6 text-sm text-white/70">Réponse directe : <a className="text-[#F97316] underline" href="mailto:contact@recrutement-prive.com">contact@recrutement-prive.com</a></p>
         </div>
@@ -61,6 +61,8 @@ export default function PublicLeadForm() {
               <option>Besoin de recrutement</option>
               <option>Recherche d'un profil rare / chasse de tête</option>
               <option>Partenariat entreprise</option>
+              <option>Création de plateforme personnalisée</option>
+              <option>Formation et accompagnement à l’IA</option>
               <option>Candidature</option>
               <option>Autre demande professionnelle</option>
             </select>
