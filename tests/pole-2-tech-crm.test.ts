@@ -61,7 +61,12 @@ testCase("Pôle 1 map uses permission-filtered recruitment models and anonymized
   assert.ok(page.includes("Recrutement Privé · Pôle 1"));
   assert.ok(ownerNavigation.includes("/espace/owner/crm/carte"));
   assert.ok(adminNavigation.includes('{ href: "/espace/owner/crm/carte", labelKey: "ws_owner_world_map", permission: "CRM" }'));
+  assert.ok(adminNavigation.includes('permissions.includes("TECH_SOLUTIONS_MANAGE")'));
+  assert.ok(adminNavigation.includes('aria-label="Accès indépendant au Pôle 2"'));
   assert.ok(adminNavigation.includes('<TechOwnerNavigation role="ADMIN" />'));
+  const ownerPrimaryLinks = ownerNavigation.split("const navGroups")[0];
+  assert.ok(ownerPrimaryLinks.includes('{ href: "/espace/owner/crm/carte", labelKey: "ws_owner_world_map" }'));
+  assert.ok(ownerNavigation.includes('aria-label="Accès indépendant au Pôle 2"'));
   assert.ok(legacyApi.includes("status: 410"));
   assert.ok(route.includes('href: "/espace/owner/offres-vivier"'));
 });
