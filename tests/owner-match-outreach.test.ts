@@ -42,7 +42,8 @@ test("OWNER can edit a queued matching email while preserving required privacy n
   const component = read("app/espace/owner/candidats/[candidateId]/CandidateMatchOutreach.tsx");
   assert.match(route, /session\?\.user\?\.role !== "OWNER"/);
   assert.match(route, /contact\.status !== "QUEUED"/);
-  assert.match(route, /candidateName\.toLocaleLowerCase/);
+  assert.match(route, /candidateName.*toLocaleLowerCase/);
+  assert.match(route, /identityTokens\.some/);
   assert.match(route, /candidate\.user\.email/);
   assert.match(route, /Aucune présentation nominative/);
   assert.match(route, /L’identité et les coordonnées du candidat restent confidentielles/);
