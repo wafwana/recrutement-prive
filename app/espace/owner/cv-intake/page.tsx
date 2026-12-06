@@ -110,7 +110,7 @@ export default function RealCvRegistryPage() {
   const [retryingId, setRetryingId] = useState<string | null>(null);
   const [invitingId, setInvitingId] = useState<string | null>(null);
   const [message, setMessage] = useState("");
-  const [showCompleted, setShowCompleted] = useState(false);
+  const [showCompleted, setShowCompleted] = useState(true);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [processingAll, setProcessingAll] = useState(false);
   const [identityById, setIdentityById] = useState<Record<string, { name: string; email: string; sourceType: string; sourceReference: string; sourceCollectedAt: string }>>({});
@@ -532,6 +532,11 @@ export default function RealCvRegistryPage() {
     }
   }
 
+  const completedCount = items.filter(isCompleted).length;
+  const authorizedCount = items.filter((item) => item.consentStatus === "AUTHORIZED").length;
+  const linkedCount = items.filter((item) => Boolean(item.candidateId)).length;
+  const matchingCount = items.filter((item) => (item.matching?.internalJobMatches?.length || 0) > 0).length;
+
   return (
     <section className="mx-auto w-[min(1280px,calc(100%-40px))] py-12 md:py-20">
       <BackButton />
@@ -540,6 +545,13 @@ export default function RealCvRegistryPage() {
       <p className="mt-4 max-w-4xl text-sm leading-7 text-white/50">
         L'original est conservé intégralement, identifié par empreinte SHA-256 et jamais réécrit. L'analyse enrichie, le classement et le matching sont des données dérivées et révisables.
       </p>
+      <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="border border-white/10 bg-[#111] p-4"><p className="text-[9px] uppercase tracking-wider text-white/35">CV conservés dans le registre</p><p className="mt-2 font-serif text-3xl text-white">{items.length.toLocaleString("fr-FR")}</p></div>
+        <div className="border border-white/10 bg-[#111] p-4"><p className="text-[9px] uppercase tracking-wider text-white/35">Analyses terminées</p><p className="mt-2 font-serif text-3xl text-[#c7a15a]">{completedCount.toLocaleString("fr-FR")}</p></div>
+        <div className="border border-white/10 bg-[#111] p-4"><p className="text-[9px] uppercase tracking-wider text-white/35">Autorisations vérifiées</p><p className="mt-2 font-serif text-3xl text-emerald-200">{authorizedCount.toLocaleString("fr-FR")}</p></div>
+        <div className="border border-white/10 bg-[#111] p-4"><p className="text-[9px] uppercase tracking-wider text-white/35">Profils / matchings provisoires</p><p className="mt-2 font-serif text-3xl text-white">{linkedCount.toLocaleString("fr-FR")} / {matchingCount.toLocaleString("fr-FR")}</p></div>
+      </div>
+      <p className="mt-3 text-[10px] leading-5 text-white/35">Les CV finalisés sont affichés par défaut. Une analyse terminée ne vaut ni autorisation d’exploitation, ni création de compte, ni accord de contact.</p>
 
       <div className="mt-8 border border-white/10 bg-[#111] p-6">
         <h2 className="font-serif text-2xl text-white">Intégrer un CV réel</h2>
