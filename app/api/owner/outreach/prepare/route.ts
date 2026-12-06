@@ -72,7 +72,7 @@ export async function POST(request: Request) {
     where: { relationKey },
     select: { id: true, candidateProfileId: true, companyId: true, jobId: true, reviewStatus: true, score: true, evidence: true },
   });
-  if (!relation || relation.reviewStatus !== "CONFIRMED" || relation.candidateProfileId !== candidate.id || relation.companyId !== job.companyId || relation.jobId !== job.id) {
+  if (!relation || relation.reviewStatus !== "CONFIRMED" || relation.score < 25 || relation.candidateProfileId !== candidate.id || relation.companyId !== job.companyId || relation.jobId !== job.id) {
     return NextResponse.json({ error: "Le rapprochement doit être enregistré puis confirmé par l’OWNER avant toute prise de contact." }, { status: 409 });
   }
 
@@ -172,6 +172,7 @@ export async function POST(request: Request) {
     subject,
     recipientEmail: record.recipientEmail,
     previewText,
+    bodyText: previewText,
     message: "Brouillon enregistré dans les contacts sortants. Aucun e-mail n’a été envoyé.",
   }, { headers: { "Cache-Control": "no-store" } });
 }
