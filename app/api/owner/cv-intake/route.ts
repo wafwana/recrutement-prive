@@ -20,19 +20,23 @@ export async function GET(request: Request) {
   if (!(await hasPermission(userId, session?.user?.role || undefined, "CV_INTAKE"))) return NextResponse.json({ error: "Permission d’import CV non accordée par l’Owner." }, { status: 403 });
 
   const canManageConsent = await hasPermission(userId, session?.user?.role || undefined, "CV_INTAKE");
-  const q = new URL(request.url).searchParams.get("q")?.trim().toLowerCase();
+  const searchParams = new URL(request.url).searchParams;
+  const q = searchParams.get("q")?.trim().toLowerCase();
+  const cursor = searchParams.get("cursor")?.trim() || null;
+  const matchingWhere = q ? {
+    OR: [
+      { name: { contains: q, mode: "insensitive" as const } },
+      { originalName: { contains: q, mode: "insensitive" as const } },
+      { candidateName: { contains: q, mode: "insensitive" as const } },
+      { candidateEmail: { contains: q, mode: "insensitive" as const } },
+      { folderPath: { contains: q, mode: "insensitive" as const } },
+    ],
+  } : undefined;
   const items = await prisma.cvIntake.findMany({
-    where: q ? {
-      OR: [
-        { name: { contains: q, mode: "insensitive" } },
-        { originalName: { contains: q, mode: "insensitive" } },
-        { candidateName: { contains: q, mode: "insensitive" } },
-        { candidateEmail: { contains: q, mode: "insensitive" } },
-        { folderPath: { contains: q, mode: "insensitive" } },
-      ],
-    } : undefined,
-    orderBy: { createdAt: "desc" },
-    take: 1000,
+    where: matchingWhere,
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    take: 101,
+    ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
     select: {
       id: true, name: true, originalName: true, mimeType: true, size: true,
       originalSha256: true, senderUserId: true, senderRole: true, senderEmail: true,
@@ -42,13 +46,16 @@ export async function GET(request: Request) {
       candidate: { select: { id: true, preferences: true, user: { select: { name: true, email: true } } } },
     },
   });
+  const pageItems = items.slice(0, 100);
+  const nextCursor = items.length > 100 ? pageItems[pageItems.length - 1]?.id ?? null : null;
   return NextResponse.json({
-    documents: items.map((item) => {
+    documents: pageItems.map((item) => {
       const matching = item.matching && typeof item.matching === "object" && !Array.isArray(item.matching) ? item.matching as Record<string, unknown> : {};
       const consent = matching.consent && typeof matching.consent === "object" && !Array.isArray(matching.consent) ? matching.consent as Record<string, unknown> : {};
       return { ...item, consentStatus: typeof consent.status === "string" ? consent.status : "PENDING", consentEvidence: typeof consent.evidence === "string" ? consent.evidence : null, consentVerifiedAt: typeof consent.verifiedAt === "string" ? consent.verifiedAt : null, invitationStatus: typeof matching.invitationStatus === "string" ? matching.invitationStatus : null, invitationSentAt: typeof matching.invitationSentAt === "string" ? matching.invitationSentAt : null };
     }),
-    folders: [...new Set(items.map((item) => item.folderPath))].sort(),
+    folders: [...new Set(pageItems.map((item) => item.folderPath))].sort(),
+    nextCursor,
     canManageConsent,
     canInviteCandidates: session?.user?.role === "OWNER",
     canReprocess: session?.user?.role === "OWNER",
