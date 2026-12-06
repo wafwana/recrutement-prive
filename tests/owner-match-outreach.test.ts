@@ -20,7 +20,10 @@ test("company matching message remains anonymized and candidate messages require
   assert.match(route, /Profil #/);
   assert.match(route, /Aucune présentation nominative à l’entreprise/);
   assert.match(route, /candidate\.user\.email/);
-  assert.doesNotMatch(route, /candidate\.user\.name.*COMPANY/s);
+  const companyStart = route.indexOf("  } else {");
+  const companyEnd = route.indexOf("  const record", companyStart);
+  const companyTemplate = route.slice(companyStart, companyEnd);
+  assert.doesNotMatch(companyTemplate, /candidate\.user\.name/);
 });
 
 test("outreach dispatch requires a queued draft, revalidates the match, honors opt-outs and audits the result", () => {
