@@ -36,7 +36,7 @@ export async function POST(_request: Request, { params }: RouteParams) {
 
   const [suppression, relation] = await Promise.all([
     prisma.outreachContact.findFirst({ where: { recipientEmail: contact.recipientEmail, optedOutAt: { not: null } }, select: { id: true } }),
-    prisma.candidateIntelligenceRelation.findUnique({ where: { relationKey: contact.source || "" }, select: { id: true, candidateProfileId: true, companyId: true, jobId: true, reviewStatus: true } }),
+    prisma.candidateIntelligenceRelation.findUnique({ where: { relationKey: contact.source || "" }, select: { id: true, candidateProfileId: true, companyId: true, jobId: true, reviewStatus: true, score: true } }),
   ]);
   if (suppression) return NextResponse.json({ error: "Le destinataire a exercé son droit d’opposition depuis la préparation du brouillon." }, { status: 409 });
   if (!relation || relation.reviewStatus !== "CONFIRMED" || relation.score < 25 || !relation.jobId || !relation.companyId) {
