@@ -23,17 +23,16 @@ export async function GET(request: Request) {
   const searchParams = new URL(request.url).searchParams;
   const q = searchParams.get("q")?.trim().toLowerCase();
   const cursor = searchParams.get("cursor")?.trim() || null;
-  const matchingWhere = q ? {
-    OR: [
-      { name: { contains: q, mode: "insensitive" as const } },
-      { originalName: { contains: q, mode: "insensitive" as const } },
-      { candidateName: { contains: q, mode: "insensitive" as const } },
-      { candidateEmail: { contains: q, mode: "insensitive" as const } },
-      { folderPath: { contains: q, mode: "insensitive" as const } },
-    ],
-  } : undefined;
   const items = await prisma.cvIntake.findMany({
-    where: matchingWhere,
+    where: q ? {
+      OR: [
+        { name: { contains: q, mode: "insensitive" } },
+        { originalName: { contains: q, mode: "insensitive" } },
+        { candidateName: { contains: q, mode: "insensitive" } },
+        { candidateEmail: { contains: q, mode: "insensitive" } },
+        { folderPath: { contains: q, mode: "insensitive" } },
+      ],
+    } : undefined,
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     take: 101,
     ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
