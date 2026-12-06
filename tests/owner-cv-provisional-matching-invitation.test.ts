@@ -56,7 +56,8 @@ test("job-specific candidate invitation rechecks matching, evidence, consent and
   assert.match(route, /status: "SUSPENDED"/);
   assert.match(route, /invitationPending: true/);
   assert.match(route, /invitationJobId: jobId/);
-  assert.match(route, /candidate\.user/);
+  assert.match(route, /candidateName/);
+  assert.match(route, /currentIntake\.candidateEmail/);
   assert.match(route, /sourceCollectedAt/);
   assert.match(route, /politique-confidentialite/);
   assert.match(route, /sendEmail\(/);
