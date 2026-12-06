@@ -37,6 +37,21 @@ test("outreach dispatch requires a queued draft, revalidates the match, honors o
   assert.match(route, /MATCH_OUTREACH_SENT/);
 });
 
+test("OWNER can edit a queued matching email while preserving required privacy notices", () => {
+  const route = read("app/api/owner/outreach/[outreachId]/route.ts");
+  const component = read("app/espace/owner/candidats/[candidateId]/CandidateMatchOutreach.tsx");
+  assert.match(route, /session\?\.user\?\.role !== "OWNER"/);
+  assert.match(route, /contact\.status !== "QUEUED"/);
+  assert.match(route, /candidateName\.toLocaleLowerCase/);
+  assert.match(route, /candidate\.user\.email/);
+  assert.match(route, /Aucune présentation nominative/);
+  assert.match(route, /L’identité et les coordonnées du candidat restent confidentielles/);
+  assert.match(route, /MATCH_OUTREACH_UPDATED/);
+  assert.match(component, /method: "PUT"/);
+  assert.match(component, /Enregistrer le brouillon/);
+  assert.match(component, /Valider et envoyer/);
+});
+
 test("candidate dossier exposes both matching-driven outreach actions", () => {
   const page = read("app/espace/owner/candidats/[candidateId]/page.tsx");
   const component = read("app/espace/owner/candidats/[candidateId]/CandidateMatchOutreach.tsx");
