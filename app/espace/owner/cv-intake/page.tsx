@@ -41,7 +41,25 @@ type Cv = {
   invitationSentAt: string | null;
   folderPath: string;
   analysis: Analysis | null;
-  matching: { suggestedMatches?: Array<{ jobId: string; title: string; score: number }>; generatedAt?: string } | null;
+  matching: {
+    suggestedMatches?: Array<{ jobId: string; title: string; score: number }>;
+    generatedAt?: string;
+    internalJobMatches?: Array<{
+      jobId: string;
+      companyId: string;
+      title: string;
+      companyName: string;
+      location: string;
+      score: number;
+      matchedSkills: string[];
+      missingSkills: string[];
+      reasons: string[];
+      strengths: string[];
+      risksAndReserves: string[];
+      evaluatedAt: string;
+    }>;
+    internalMatchMeta?: { evaluatedCount: number; potentialCount: number; truncated: boolean; calculatedAt: string; method: string };
+  } | null;
   analyzedAt: string | null;
   status: string;
   createdAt: string;
@@ -96,6 +114,7 @@ export default function RealCvRegistryPage() {
   const [processingAll, setProcessingAll] = useState(false);
   const [identityById, setIdentityById] = useState<Record<string, { name: string; email: string }>>({});
   const [savingIdentityId, setSavingIdentityId] = useState<string | null>(null);
+  const [matchingBusyId, setMatchingBusyId] = useState<string | null>(null);
 
   async function load() {
     const documents: Cv[] = [];
@@ -331,7 +350,40 @@ export default function RealCvRegistryPage() {
     }
   }
 
-  async function inviteCandidate(cv: Cv) {
+  async function calculateInternalMatches(cv: Cv) {
+    if (!canReprocess || cv.consentStatus !== "AUTHORIZED" || cv.status !== "ANALYSE_OK" || cv.candidateId) {
+      setMessage("Le matching interne exige un CV analysé, non rattaché à un compte et une autorisation d’exploitation vérifiée.");
+      return;
+    }
+    setMatchingBusyId(cv.id);
+    setMessage("");
+    try {
+      const response = await fetch(`/api/owner/cv-intake/${encodeURIComponent(cv.id)}/matching`, { method: "POST" });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Calcul du matching impossible.");
+      setItems((current) => current.map((item) => item.id === cv.id ? {
+        ...item,
+        matching: {
+          ...(item.matching || {}),
+          internalJobMatches: data.matches || [],
+          internalMatchMeta: {
+            evaluatedCount: data.evaluatedCount || 0,
+            potentialCount: data.potentialCount || 0,
+            truncated: data.truncated === true,
+            calculatedAt: data.calculatedAt,
+            method: "DETERMINISTIC_INTERNAL_JOB_MATCHING",
+          },
+        },
+      } : item));
+      setMessage(data.message || `Matching terminé : ${data.potentialCount || 0} correspondance(s) potentielle(s).`);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Calcul du matching impossible.");
+    } finally {
+      setMatchingBusyId(null);
+    }
+  }
+
+  async function inviteCandidate(cv: Cv, jobId: string) {
     if (!canInviteCandidates) {
       setMessage("La création de compte et l’invitation sont réservées à l’OWNER.");
       return;
@@ -340,18 +392,22 @@ export default function RealCvRegistryPage() {
       setMessage("L’autorisation d’exploitation doit être validée avant toute invitation.");
       return;
     }
+    if (!cv.matching?.internalJobMatches?.some((match) => match.jobId === jobId)) {
+      setMessage("Le matching sélectionné n’est plus présent dans le dossier. Recalcule-le avant l’invitation.");
+      return;
+    }
     if (!cv.candidateEmail?.trim()) {
       setMessage("Aucune adresse e-mail n’est associée à ce CV. Renseigne ou corrige l’adresse avant d’inviter le candidat.");
       return;
     }
-    if (!window.confirm(`Envoyer une invitation à ${cv.candidateEmail} pour valider son profil et créer son accès ?`)) return;
+    if (!window.confirm(`Envoyer une invitation personnalisée à ${cv.candidateEmail} après le matching de cette recherche ?`)) return;
     setInvitingId(cv.id);
     setMessage("");
     try {
       const res = await fetch("/api/owner/cv-intake/invite", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ intakeId: cv.id }),
+        body: JSON.stringify({ intakeId: cv.id, jobId }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Invitation impossible.");
@@ -647,14 +703,8 @@ export default function RealCvRegistryPage() {
                 <p className="mt-1 text-[10px] text-white/25">SHA-256 : {cv.originalSha256}</p>
               </div>
               <div className="flex flex-wrap gap-2">
-                {canInviteCandidates && cv.candidateEmail && cv.consentStatus === "AUTHORIZED" && !["SENT", "ACCOUNT_ALREADY_ACTIVE"].includes(cv.invitationStatus || "") ? (
-                  <button
-                    disabled={invitingId === cv.id}
-                    onClick={() => inviteCandidate(cv)}
-                    className="border border-[#c7a15a] px-4 py-2 text-[10px] uppercase tracking-[0.15em] text-[#c7a15a] disabled:opacity-40"
-                  >
-                    {invitingId === cv.id ? "Envoi…" : cv.candidateId ? "Inviter candidat" : "Créer accès et inviter"}
-                  </button>
+                {canInviteCandidates && cv.candidateEmail && cv.consentStatus === "AUTHORIZED" && !["SENT", "ACCOUNT_ALREADY_ACTIVE"].includes(cv.invitationStatus || "") && !cv.matching?.internalJobMatches?.length ? (
+                  <span className="text-[10px] text-white/35">Calcule d’abord le matching interne avant d’inviter ce candidat.</span>
                 ) : null}
                 {cv.invitationStatus === "SENT" ? <span className="text-xs text-emerald-300">Invitation envoyée {cv.invitationSentAt ? "le " + new Date(cv.invitationSentAt).toLocaleString("fr-FR") : ""}</span> : null}
                 {cv.invitationStatus === "ACCOUNT_ALREADY_ACTIVE" ? <span className="text-xs text-white/45">Compte candidat déjà actif</span> : null}
@@ -719,6 +769,42 @@ export default function RealCvRegistryPage() {
                     {(cv.matching?.suggestedMatches || cv.analysis.suggestedMatches || []).slice(0, 5).map((m) => `${m.title} (${m.score}/100)`).join(" · ") ||
                       "Aucune offre ouverte correspondante actuellement."}
                   </p>
+                </div>
+                <div className="lg:col-span-2 border-t border-white/10 pt-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <p className="text-[10px] uppercase tracking-[0.2em] text-white/35">Matching des recherches internes</p>
+                      <p className="mt-1 text-[10px] text-white/40">Comparaison déterministe avec les offres ouvertes de Recrutement Privé. Aucun compte n’est créé à cette étape.</p>
+                    </div>
+                    {canReprocess && cv.consentStatus === "AUTHORIZED" && !cv.candidateId ? (
+                      <button type="button" disabled={matchingBusyId === cv.id} onClick={() => void calculateInternalMatches(cv)} className="border border-[#c7a15a] px-3 py-2 text-[9px] uppercase tracking-wider text-[#c7a15a] disabled:opacity-40">
+                        {matchingBusyId === cv.id ? "Calcul…" : "Calculer les correspondances"}
+                      </button>
+                    ) : null}
+                  </div>
+                  {cv.matching?.internalMatchMeta ? <p className="mt-2 text-[10px] text-white/35">{cv.matching.internalMatchMeta.potentialCount} correspondance(s) potentielle(s) · {cv.matching.internalMatchMeta.evaluatedCount} offre(s) évaluée(s) · {new Date(cv.matching.internalMatchMeta.calculatedAt).toLocaleString("fr-FR")}{cv.matching.internalMatchMeta.truncated ? " · évaluation limitée à 500 offres" : ""}</p> : null}
+                  {cv.matching?.internalJobMatches?.length ? (
+                    <div className="mt-3 space-y-3">
+                      {cv.matching.internalJobMatches.map((match) => (
+                        <article key={match.jobId} className="border border-white/10 bg-[#0b0f14] p-4">
+                          <div className="flex flex-wrap items-start justify-between gap-3">
+                            <div>
+                              <h3 className="text-sm font-medium text-white">{match.title}</h3>
+                              <p className="mt-1 text-xs text-white/55">{match.companyName} · {match.location}</p>
+                            </div>
+                            <p className="text-xl text-[#c7a15a]">{match.score}% <span className="text-[9px] text-white/35">indicatif</span></p>
+                          </div>
+                          <p className="mt-2 text-[10px] text-white/45">Compétences : {match.matchedSkills.join(" · ") || "Aucune confirmée"}{match.missingSkills.length ? ` · À vérifier : ${match.missingSkills.join(" · ")}` : ""}</p>
+                          <ul className="mt-2 space-y-1">{match.reasons.slice(0, 4).map((reason) => <li key={reason} className="text-[10px] text-white/40">• {reason}</li>)}</ul>
+                          {canInviteCandidates && cv.candidateEmail && cv.consentStatus === "AUTHORIZED" && !["SENT", "ACCOUNT_ALREADY_ACTIVE"].includes(cv.invitationStatus || "") ? (
+                            <button type="button" disabled={invitingId === cv.id} onClick={() => void inviteCandidate(cv, match.jobId)} className="mt-3 border border-emerald-500/40 px-3 py-2 text-[9px] uppercase tracking-wider text-emerald-200 disabled:opacity-40">
+                              {invitingId === cv.id ? "Préparation de l’invitation…" : "Créer l’accès et proposer cette recherche"}
+                            </button>
+                          ) : !cv.candidateEmail ? <p className="mt-3 text-[10px] text-amber-200/60">Adresse e-mail manquante : vérifie-la avant de contacter le candidat.</p> : null}
+                        </article>
+                      ))}
+                    </div>
+                  ) : <p className="mt-3 text-[10px] text-white/35">Aucune correspondance interne enregistrée. Vérifie l’autorisation puis calcule le matching.</p>}
                 </div>
               </div>
             ) : (
