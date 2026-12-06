@@ -87,7 +87,12 @@ export async function POST(request: Request, { params }: RouteParams) {
         delete nextPreferences.consentSuspendedAt;
         await tx.candidateProfile.update({
           where: { id: currentIntake.candidateId },
-          data: { status: typeof preferences.consentSuspendedAt === "string" ? "ACTIVE" : profile.status, preferences: nextPreferences as Prisma.InputJsonValue },
+          data: {
+            status: typeof preferences.consentSuspendedAt === "string" && preferences.invitationPending !== true
+              ? "ACTIVE"
+              : profile.status,
+            preferences: nextPreferences as Prisma.InputJsonValue,
+          },
         });
       }
       const candidateDocuments = await tx.candidateDocument.findMany({
