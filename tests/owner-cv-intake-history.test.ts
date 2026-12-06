@@ -27,5 +27,5 @@ test("only OWNER can correct the identity details of an unlinked imported CV", (
   assert.match(route, /CV_INTAKE_IDENTITY_CORRECTED/);
   assert.doesNotMatch(route, /sendEmail\(/);
   assert.match(page, /saveCandidateIdentity/);
-  assert.match(page, /identity\/route/);
+  assert.match(page, /\/identity/);
 });
