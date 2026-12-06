@@ -106,6 +106,11 @@ jobs:
         run: node --import tsx --test tests/public-contact-validation.test.ts
       - name: Validate CV consent authorization and revocation gate
         run: node --import tsx --test tests/cv-intake-consent-gate.test.ts
+      - name: Validate OWNER navigation, matching outreach and provisional CV activation
+        run: |
+          npm run test:workspace-assistant-navigation
+          npm run test:owner-match-outreach
+          npm run test:owner-cv-provisional-matching-invitation
       - name: Validate secure external offer to internal draft integration
         run: node --import tsx --test tests/external-offer-integration.test.ts
       - name: Validate Owner-only candidate matching presentation governance
