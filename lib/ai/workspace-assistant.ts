@@ -177,19 +177,25 @@ export function getWorkspaceAssistantFallback(
     };
     return { answer: answers[topic], questions: ["Quel est votre objectif principal ?"] };
   }
+  if (topic === "candidate_directory") {
+    const localizedDirectory: Record<string, WorkspaceAssistantAnswer> = {
+      en: { answer: "Open the candidates directory using the link below. Select an active candidate to open their intelligent dossier.", questions: [] },
+      es: { answer: "Abre el directorio de candidatos con el enlace siguiente. Selecciona un candidato activo para acceder a su expediente inteligente.", questions: [] },
+      de: { answer: "Öffnen Sie das Kandidatenverzeichnis über den folgenden Link. Wählen Sie einen aktiven Kandidaten aus, um dessen intelligente Akte zu öffnen.", questions: [] },
+      it: { answer: "Apri l’elenco dei candidati tramite il collegamento qui sotto. Seleziona un candidato attivo per aprire il suo dossier intelligente.", questions: [] },
+      ar: { answer: "افتح دليل المرشحين عبر الرابط أدناه. اختر مرشحًا نشطًا لفتح ملفه الذكي.", questions: [] },
+      nl: { answer: "Open het kandidatenoverzicht via de onderstaande link. Selecteer een actieve kandidaat om het intelligente dossier te openen.", questions: [] },
+    };
+    return localizedDirectory[locale] ?? localizedDirectory.en;
+  }
+
   const localized: Record<string, WorkspaceAssistantAnswer> = {
     en: { answer: "I can provide general guidance. I cannot access platform records or private data.", questions: ["What outcome are you aiming for?"] },
-    candidate_directory: { answer: "Open the candidates directory using the link below. Select an active candidate to open their intelligent dossier.", questions: [] },
     es: { answer: "Puedo ofrecer orientación general. No puedo acceder a expedientes ni a datos privados.", questions: ["¿Qué resultado buscas?"] },
-    candidate_directory: { answer: "Abre el directorio de candidatos con el enlace siguiente. Selecciona un candidato activo para acceder a su expediente inteligente.", questions: [] },
     de: { answer: "Ich kann allgemeine Hinweise geben. Ich habe keinen Zugriff auf Vorgänge oder private Daten.", questions: ["Was möchten Sie erreichen?"] },
-    candidate_directory: { answer: "Öffnen Sie das Kandidatenverzeichnis über den folgenden Link. Wählen Sie einen aktiven Kandidaten aus, um dessen intelligente Akte zu öffnen.", questions: [] },
     it: { answer: "Posso offrire indicazioni generali. Non posso accedere a pratiche o dati privati.", questions: ["Quale risultato desideri ottenere?"] },
-    candidate_directory: { answer: "Apri l’elenco dei candidati tramite il collegamento qui sotto. Seleziona un candidato attivo per aprire il suo dossier intelligente.", questions: [] },
     ar: { answer: "يمكنني تقديم إرشادات عامة. لا يمكنني الوصول إلى الملفات أو البيانات الخاصة.", questions: ["ما النتيجة التي ترغب في تحقيقها؟"] },
-    candidate_directory: { answer: "افتح دليل المرشحين عبر الرابط أدناه. اختر مرشحًا نشطًا لفتح ملفه الذكي.", questions: [] },
     nl: { answer: "Ik kan algemene begeleiding bieden. Ik heb geen toegang tot dossiers of privégegevens.", questions: ["Wat wil je bereiken?"] },
-    candidate_directory: { answer: "Open het kandidatenoverzicht via de onderstaande link. Selecteer een actieve kandidaat om het intelligente dossier te openen.", questions: [] },
   };
   return localized[locale] ?? localized.en;
 }
