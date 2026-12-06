@@ -46,6 +46,16 @@ export async function POST(_request: Request, { params }: RouteParams) {
   if (consent.status !== "AUTHORIZED" || typeof consent.evidence !== "string" || consent.evidence.trim().length < 10) {
     return NextResponse.json({ error: "Le matching est bloqué : une autorisation d’exploitation vérifiée et documentée est nécessaire." }, { status: 409 });
   }
+  const provenance = asRecord(matching.provenance);
+  if (
+    typeof provenance.sourceType !== "string" ||
+    typeof provenance.sourceReference !== "string" ||
+    provenance.sourceReference.trim().length < 10 ||
+    typeof provenance.sourceCollectedAt !== "string" ||
+    Number.isNaN(new Date(provenance.sourceCollectedAt).getTime())
+  ) {
+    return NextResponse.json({ error: "La provenance et la date de collecte du CV doivent être vérifiées et enregistrées avant le matching." }, { status: 409 });
+  }
   const analysis = asRecord(intake.analysis);
   const jobs = await prisma.job.findMany({
     where: { status: "OPEN", company: { status: "ACTIVE" } },
