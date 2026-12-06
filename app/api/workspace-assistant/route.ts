@@ -72,6 +72,16 @@ export async function POST(request: Request) {
   const topic = getWorkspaceAssistantTopic(role as WorkspaceAssistantRole, message, permissions);
   const fallback = getWorkspaceAssistantFallback(locale, topic);
   const actions = getWorkspaceAssistantActions(role as WorkspaceAssistantRole, topic, permissions);
+
+  // Navigation is deterministic: return the verified OWNER destination directly
+  // instead of asking Gemini to improvise or repeat generic welcome guidance.
+  if (topic === "candidate_directory") {
+    return NextResponse.json(
+      { ...fallback, actions, provider: "local" },
+      { headers: { "Cache-Control": "no-store" } },
+    );
+  }
+
   const aiRequest = buildWorkspaceAssistantRequest(topic, locale);
   const guardrail = evaluatePrivacyGuardrails(
     "gemini",
