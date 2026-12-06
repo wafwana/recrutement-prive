@@ -114,7 +114,7 @@ export async function POST(request: Request) {
         select: { id: true, name: true, passwordHash: true, role: true, status: true, candidat: { select: { id: true } } },
       });
       if (user && user.role !== "CANDIDAT") throw new Error("EMAIL_BELONGS_TO_NON_CANDIDATE");
-      if (currentIntake.candidateId && user?.candidat && currentIntake.candidateId !== user.candidat.id) throw new Error("CANDIDATE_LINK_CONFLICT");
+      if (currentIntake.candidateId && (!user?.candidat || currentIntake.candidateId !== user.candidat.id)) throw new Error("CANDIDATE_LINK_CONFLICT");
 
       const candidateUser = user || await tx.user.create({
         data: { name: currentIntake.candidateName || currentEmail.split("@")[0], email: currentEmail, role: "CANDIDAT", status: "SUSPENDED" },
