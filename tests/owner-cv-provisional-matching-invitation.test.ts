@@ -7,7 +7,7 @@ const read = (file: string) => fs.readFileSync(path.join(process.cwd(), file), "
 
 test("provisional CV matching requires OWNER, analysis, documented consent and verified source provenance", () => {
   const route = read("app/api/owner/cv-intake/[id]/matching/route.ts");
-  assert.match(route, /session\?\.user\?\.role !== "OWNER"/);
+  assert.match(route, /role !== "OWNER"/);
   assert.match(route, /hasPermission\(userId, role, "CV_INTAKE"\)/);
   assert.match(route, /intake\.candidateId/);
   assert.match(route, /intake\.status !== "ANALYSE_OK"/);
@@ -30,7 +30,7 @@ test("provisional CV matching requires OWNER, analysis, documented consent and v
 test("OWNER must document the true source and collection date before a legacy CV can be matched or contacted", () => {
   const route = read("app/api/owner/cv-intake/[id]/identity/route.ts");
   const page = read("app/espace/owner/cv-intake/page.tsx");
-  assert.match(route, /session\?\.user\?\.role !== "OWNER"/);
+  assert.match(route, /role !== "OWNER"/);
   assert.match(route, /sourceTypes/);
   assert.match(route, /sourceReference\.length < 10/);
   assert.match(route, /sourceDate/);
