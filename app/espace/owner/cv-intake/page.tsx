@@ -111,6 +111,9 @@ export default function RealCvRegistryPage() {
       if (!response.ok) throw new Error(data.error || "Accès refusé.");
       documents.push(...(Array.isArray(data.documents) ? data.documents as Cv[] : []));
       permissions = data;
+      setCanManageConsent(data.canManageConsent === true);
+      setCanInviteCandidates(data.canInviteCandidates === true);
+      setCanReprocess(data.canReprocess === true);
       cursor = typeof data.nextCursor === "string" && data.nextCursor ? data.nextCursor : null;
       pageCount += 1;
       if (pageCount > 100) throw new Error("Le registre contient un nombre anormal de pages. Recherche interrompue pour éviter une boucle.");
