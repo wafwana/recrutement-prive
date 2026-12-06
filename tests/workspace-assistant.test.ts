@@ -11,6 +11,20 @@ import { evaluatePrivacyGuardrails } from "../lib/ai/privacy";
 import { getTranslation } from "../lib/i18n/dictionaries";
 import { SUPPORTED_LOCALES } from "../lib/i18n/config";
 
+test("OWNER candidate-directory requests return the direct directory shortcut", () => {
+  const prompt = "Candidats / Répertoire candidats, trouve moi le dossier";
+
+  assert.equal(getWorkspaceAssistantTopic("OWNER", prompt), "candidate_directory");
+  assert.deepEqual(getWorkspaceAssistantActions("OWNER", "candidate_directory"), [
+    { labelKey: "ws_owner_candidates", href: "/espace/owner/candidats" },
+  ]);
+  assert.match(
+    getWorkspaceAssistantFallback("fr", "candidate_directory").answer,
+    /répertoire des candidats.*dossier intelligent/i,
+  );
+  assert.equal(getWorkspaceAssistantTopic("ADMIN", prompt, []), "workspace_navigation");
+});
+
 test("assistant topic classification respects the authenticated role and ADMIN permissions", () => {
   assert.equal(getWorkspaceAssistantTopic("CANDIDAT", "Pouvez-vous m'aider avec mon CV ?", []), "career_profile");
   assert.equal(getWorkspaceAssistantTopic("ENTREPRISE", "Je dois recruter pour un poste", []), "recruiting_support");
