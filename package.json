@@ -57,7 +57,10 @@
     "test:role-workspace-navigation": "node --import tsx --test tests/role-workspace-navigation.test.ts",
     "test:workspace-navigation-locales": "node --import tsx --test tests/workspace-navigation-locales.test.ts",
     "test:no-automatic-outreach": "node --import tsx --test tests/no-automatic-outreach.test.ts",
-    "test:owner-billing-authorization": "node --import tsx --test tests/owner-billing-authorization.test.ts"
+    "test:owner-billing-authorization": "node --import tsx --test tests/owner-billing-authorization.test.ts",
+    "test:workspace-assistant-navigation": "node --import tsx --test tests/workspace-assistant.test.ts",
+    "test:owner-match-outreach": "node --import tsx --test tests/owner-match-outreach.test.ts",
+    "test:owner-cv-provisional-matching-invitation": "node --import tsx --test tests/owner-cv-provisional-matching-invitation.test.ts tests/owner-cv-intake-history.test.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
