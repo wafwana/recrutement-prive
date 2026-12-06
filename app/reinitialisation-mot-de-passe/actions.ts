@@ -65,16 +65,28 @@ export async function resetPassword(formData: FormData) {
 
       let intake: { id: string; candidateId: string | null; matching: Prisma.JsonValue } | null = null;
       let matching: Record<string, unknown> = {};
-      if (isPendingCandidateInvitation) {
+      if (isPendingCandidateInvitation && currentUser.candidat) {
+        const intakeId = String(profilePreferences.sourceCvIntakeId);
+        const locked = await tx.cvIntake.updateMany({
+          where: {
+            id: intakeId,
+            candidateId: currentUser.candidat.id,
+            matching: { path: ["invitationTokenHash"], equals: tokenHash },
+          },
+          data: { updatedAt: now },
+        });
+        if (!locked.count) {
+          return { ok: false as const, error: "Cette invitation n’est plus valide. Elle a peut-être été révoquée ou remplacée. Contacte Recrutement Privé pour obtenir un nouveau lien." };
+        }
         intake = await tx.cvIntake.findUnique({
-          where: { id: String(profilePreferences.sourceCvIntakeId) },
+          where: { id: intakeId },
           select: { id: true, candidateId: true, matching: true },
         });
         matching = asRecord(intake?.matching);
         const consent = asRecord(matching.consent);
         if (
           !intake ||
-          intake.candidateId !== currentUser.candidat?.id ||
+          intake.candidateId !== currentUser.candidat.id ||
           matching.invitationTokenHash !== tokenHash ||
           matching.invitationStatus !== "SENT" ||
           consent.status !== "AUTHORIZED"
