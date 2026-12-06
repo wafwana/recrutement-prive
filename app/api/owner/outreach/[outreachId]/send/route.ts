@@ -5,7 +5,7 @@ import { sendEmail } from "@/lib/email/service";
 
 type RouteParams = { params: Promise<{ outreachId: string }> };
 
-export async function POST(request: Request, { params }: RouteParams) {
+export async function POST(_request: Request, { params }: RouteParams) {
   const session = getActiveSessionContext() || (await auth());
   const actorUserId = typeof session?.user?.id === "string" ? session.user.id : null;
   if (!actorUserId || session?.user?.role !== "OWNER") {
