@@ -4,7 +4,7 @@ import { randomBytes } from "node:crypto";
 import { auth, getActiveSessionContext } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { hashToken } from "@/lib/password-crypto";
-import { sendEmail } from "@/lib/email/service";
+import { sendEmail, PUBLIC_CONTACT_EMAIL } from "@/lib/email/service";
 import { getAppBaseUrl } from "@/lib/url";
 
 function asRecord(value: unknown): Record<string, unknown> {
