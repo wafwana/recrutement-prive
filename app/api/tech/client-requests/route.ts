@@ -10,7 +10,17 @@ export async function POST(request: Request) {
     if (!body || typeof body.companyId !== "string" || typeof body.serviceType !== "string" || typeof body.description !== "string") {
       return NextResponse.json({ error: "Entreprise, type de besoin et description requis." }, { status: 400 });
     }
-    const access = await requireCompanyAccess(body.companyId);
+
+    let access;
+    try {
+      access = await requireCompanyAccess(body.companyId);
+    } catch (error) {
+      return NextResponse.json(
+        { error: error instanceof Error ? error.message : "Accès entreprise refusé." },
+        { status: 403 },
+      );
+    }
+
     const serviceType = body.serviceType.trim();
     const description = body.description.trim();
     if (!serviceTypes.includes(serviceType) || description.length < 10 || description.length > 5000) {
@@ -57,6 +67,7 @@ export async function POST(request: Request) {
     });
     return NextResponse.json({ requestId: prospect.id, message: "Votre demande a bien été transmise." }, { status: 201 });
   } catch (error) {
-    return NextResponse.json({ error: error instanceof Error ? error.message : "Impossible d'enregistrer la demande." }, { status: 403 });
+    console.error("[tech client request] failed to persist company request", error);
+    return NextResponse.json({ error: "Impossible d'enregistrer votre demande pour le moment." }, { status: 500 });
   }
 }
