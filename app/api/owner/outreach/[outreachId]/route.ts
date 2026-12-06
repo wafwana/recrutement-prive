@@ -110,11 +110,13 @@ export async function PUT(request: Request, { params }: RouteParams) {
     }
     const candidateName = (candidate.user.name || "").trim().toLocaleLowerCase("fr-FR");
     const lowered = bodyText.toLocaleLowerCase("fr-FR");
-    if (candidateName.length >= 3 && lowered.includes(candidateName)) {
-      return NextResponse.json({ error: "Le message à l’entreprise contient le nom du candidat. Conserve une présentation anonymisée." }, { status: 400 });
+    const loweredSubject = subject.toLocaleLowerCase("fr-FR");
+    const identityTokens = candidateName.split(/[\\s,.;:()\\-]+/).filter((token) => token.length >= 3);
+    if (identityTokens.some((token) => lowered.includes(token) || loweredSubject.includes(token))) {
+      return NextResponse.json({ error: "L’objet ou le message à l’entreprise contient un élément du nom du candidat. Conserve une présentation strictement anonymisée." }, { status: 400 });
     }
-    if (lowered.includes(candidate.user.email.toLocaleLowerCase("fr-FR"))) {
-      return NextResponse.json({ error: "Le message à l’entreprise contient l’adresse du candidat. Conserve une présentation anonymisée." }, { status: 400 });
+    if (lowered.includes(candidate.user.email.toLocaleLowerCase("fr-FR")) || loweredSubject.includes(candidate.user.email.toLocaleLowerCase("fr-FR"))) {
+      return NextResponse.json({ error: "L’objet ou le message à l’entreprise contient l’adresse du candidat. Conserve une présentation anonymisée." }, { status: 400 });
     }
     const requiredNotice = "L’identité et les coordonnées du candidat restent confidentielles";
     const requiredOptOut = "vous opposer simplement et gratuitement";
