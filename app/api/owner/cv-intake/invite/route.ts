@@ -27,7 +27,7 @@ export async function POST(request: Request) {
     const body = asRecord(await request.json());
     const intakeId = typeof body.intakeId === "string" ? body.intakeId.trim() : "";
     const jobId = typeof body.jobId === "string" ? body.jobId.trim() : "";
-    if (!intakeId || !jobId) return NextResponse.json({ error: "CV et recherche ciblée non identifiés." }, { status: 400 });
+    if (!intakeId) return NextResponse.json({ error: "CV non identifié." }, { status: 400 });
     if (intakeId.length > 128 || jobId.length > 128) return NextResponse.json({ error: "Référence de CV ou de recherche invalide." }, { status: 400 });
 
     const intake = await prisma.cvIntake.findUnique({
@@ -35,10 +35,10 @@ export async function POST(request: Request) {
       select: { id: true, candidateId: true, candidateEmail: true, candidateName: true, matching: true, analysis: true, fileData: true, mimeType: true, name: true, folderPath: true, analyzedAt: true },
     });
     if (!intake) return NextResponse.json({ error: "CV introuvable." }, { status: 404 });
-    if (!intake.candidateName?.trim()) return NextResponse.json({ error: "Le nom du candidat doit être vérifié et renseigné avant de préparer une invitation personnalisée." }, { status: 409 });
     const intakeMatching = asRecord(intake.matching);
     const consent = asRecord(intakeMatching.consent);
     if (consent.status !== "AUTHORIZED" || typeof consent.evidence !== "string" || consent.evidence.trim().length < 10) return NextResponse.json({ error: "L’autorisation d’exploitation doit être validée et documentée par l’OWNER avant toute invitation." }, { status: 409 });
+    if (!intake.candidateName?.trim()) return NextResponse.json({ error: "Le nom du candidat doit être vérifié et renseigné avant de préparer une invitation personnalisée." }, { status: 409 });
     const provenance = asRecord(intakeMatching.provenance);
     if (
       typeof provenance.sourceType !== "string" ||
@@ -47,6 +47,7 @@ export async function POST(request: Request) {
       typeof provenance.sourceCollectedAt !== "string" ||
       Number.isNaN(new Date(provenance.sourceCollectedAt).getTime())
     ) return NextResponse.json({ error: "La provenance et la date réelle de collecte du CV doivent être renseignées avant le premier contact." }, { status: 409 });
+    if (!jobId) return NextResponse.json({ error: "Sélectionne la recherche correspondant au CV avant de préparer l’invitation." }, { status: 400 });
     const internalJobMatches = Array.isArray(intakeMatching.internalJobMatches)
       ? intakeMatching.internalJobMatches.filter((item): item is Record<string, unknown> => Boolean(item) && typeof item === "object" && !Array.isArray(item))
       : [];
