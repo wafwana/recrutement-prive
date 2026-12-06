@@ -98,7 +98,7 @@ export async function POST(request: Request) {
     where: { recipientEmail_campaignKey: { recipientEmail: email, campaignKey } },
   });
   if (existing?.optedOutAt || ["SENT", "DELIVERED", "BOUNCED", "COMPLAINED", "SENDING"].includes(existing?.status || "")) {
-    return NextResponse.json({ error: "Un contact existe déjà pour ce rapprochement. Son statut existant est conservé.", status: existing.status }, { status: 409 });
+    return NextResponse.json({ error: "Un contact existe déjà pour ce rapprochement. Son statut existant est conservé.", status: existing?.status ?? null }, { status: 409 });
   }
 
   const evidence = relation.evidence && typeof relation.evidence === "object" && !Array.isArray(relation.evidence)
