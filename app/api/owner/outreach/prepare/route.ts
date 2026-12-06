@@ -20,6 +20,16 @@ function validEmail(value: string) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 }
 
+function safeHttpUrl(value: string | null) {
+  if (!value) return null;
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" || url.protocol === "http:" ? url.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function POST(request: Request) {
   const session = getActiveSessionContext() || (await auth());
   const actorUserId = typeof session?.user?.id === "string" ? session.user.id : null;
@@ -72,8 +82,9 @@ export async function POST(request: Request) {
   if (!email || !validEmail(email)) {
     return NextResponse.json({ error: audience === "CANDIDATE" ? "Aucune adresse e-mail valide n’est associée au compte candidat." : "Aucune adresse e-mail professionnelle vérifiée n’est disponible pour cette entreprise." }, { status: 409 });
   }
-  if (audience === "COMPANY" && (!job.company.contactEmailSourceUrl || !job.company.contactEmailCollectedAt)) {
-    return NextResponse.json({ error: "La provenance et la date de collecte de l’adresse entreprise doivent être renseignées avant toute sollicitation." }, { status: 409 });
+  const companySourceUrl = safeHttpUrl(job.company.contactEmailSourceUrl);
+  if (audience === "COMPANY" && (!companySourceUrl || !job.company.contactEmailCollectedAt)) {
+    return NextResponse.json({ error: "La provenance HTTP(S) et la date de collecte de l’adresse entreprise doivent être renseignées avant toute sollicitation." }, { status: 409 });
   }
 
   const suppression = await prisma.outreachContact.findFirst({
@@ -98,7 +109,6 @@ export async function POST(request: Request) {
   const name = candidate.user.name || "Bonjour";
   const safeName = escapeHtml(name);
   const safeJobTitle = escapeHtml(job.title);
-  const safeCompanyName = escapeHtml(job.company.name);
   const safeContactEmail = escapeHtml(PUBLIC_CONTACT_EMAIL);
   const appUrl = getAppBaseUrl().replace(/\/$/, "");
   const alias = `Profil #${candidate.id.slice(-6).toUpperCase()}`;
@@ -130,7 +140,7 @@ export async function POST(request: Request) {
     ].join("\n\n");
     const safeHeadline = escapeHtml(candidate.headline || "Fonction à préciser");
     const safeSkills = escapeHtml(matchedSkills.length ? matchedSkills.join(", ") : "À confirmer lors de la qualification");
-    const safeSourceUrl = escapeHtml(job.company.contactEmailSourceUrl || "");
+    const safeSourceUrl = escapeHtml(companySourceUrl || "");
     html = `<div style="font-family:Arial,sans-serif;max-width:640px;margin:auto;padding:24px;color:#172033;line-height:1.6"><h2 style="color:#0b1b2b">Recrutement Privé</h2><p>Bonjour,</p><p>Dans le cadre de votre recherche <strong>${safeJobTitle}</strong>, nous avons identifié un profil anonymisé présentant une adéquation indicative de <strong>${score}/100</strong>.</p><div style="background:#f8fafc;padding:16px;border-left:3px solid #c7a15a"><p><strong>Référence :</strong> ${escapeHtml(alias)}</p><p><strong>Fonction :</strong> ${safeHeadline}</p><p><strong>Expérience :</strong> ${candidate.experienceYears ?? "Non renseignée"} an(s)</p><p><strong>Compétences correspondantes :</strong> ${safeSkills}</p></div><p>L’identité et les coordonnées du candidat restent confidentielles. Une présentation nominative ne pourra intervenir qu’après autorisation distincte du candidat.</p><p>Souhaitez-vous échanger sur ce rapprochement et sur les modalités d’accompagnement de Recrutement Privé ?</p><p><a href="${appUrl}" style="display:inline-block;background:#0b1b2b;color:#fff;padding:12px 18px;text-decoration:none">Découvrir Recrutement Privé</a></p><p style="font-size:11px;color:#64748b">Adresse professionnelle utilisée dans le cadre de votre activité. Source de collecte : <a href="${safeSourceUrl}">${safeSourceUrl}</a>. Vous pouvez vous opposer simplement et gratuitement à toute nouvelle sollicitation en répondant à cet e-mail.</p><p style="font-size:12px;color:#64748b">Recrutement Privé · <a href="mailto:${safeContactEmail}">${safeContactEmail}</a></p></div>`;
   }
 
