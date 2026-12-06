@@ -35,6 +35,7 @@ export async function POST(request: Request) {
       select: { id: true, candidateId: true, candidateEmail: true, candidateName: true, matching: true, analysis: true, fileData: true, mimeType: true, name: true, folderPath: true, analyzedAt: true },
     });
     if (!intake) return NextResponse.json({ error: "CV introuvable." }, { status: 404 });
+    if (!intake.candidateName?.trim()) return NextResponse.json({ error: "Le nom du candidat doit être vérifié et renseigné avant de préparer une invitation personnalisée." }, { status: 409 });
     const intakeMatching = asRecord(intake.matching);
     const consent = asRecord(intakeMatching.consent);
     if (consent.status !== "AUTHORIZED" || typeof consent.evidence !== "string" || consent.evidence.trim().length < 10) return NextResponse.json({ error: "L’autorisation d’exploitation doit être validée et documentée par l’OWNER avant toute invitation." }, { status: 409 });
@@ -86,6 +87,7 @@ export async function POST(request: Request) {
         select: { id: true, candidateId: true, candidateEmail: true, candidateName: true, matching: true, analysis: true, fileData: true, mimeType: true, name: true, folderPath: true, analyzedAt: true },
       });
       if (!currentIntake) throw new Error("INTAKE_NOT_FOUND");
+      if (!currentIntake.candidateName?.trim()) throw new Error("CANDIDATE_NAME_MISSING");
       const currentMatching = asRecord(currentIntake.matching);
       const currentConsent = asRecord(currentMatching.consent);
       if (currentConsent.status !== "AUTHORIZED") throw new Error("CONSENT_NOT_AUTHORIZED");
@@ -253,6 +255,7 @@ export async function POST(request: Request) {
     if (error instanceof Error && error.message === "CANDIDATE_PROFILE_NOT_FOUND") return NextResponse.json({ error: "Le profil lié au compte est introuvable. Vérification OWNER nécessaire." }, { status: 409 });
     if (error instanceof Error && error.message === "INVITATION_ALREADY_ACTIVATED") return NextResponse.json({ error: "Le candidat a déjà activé son espace." }, { status: 409 });
     if (error instanceof Error && error.message === "INVALID_CANDIDATE_EMAIL") return NextResponse.json({ error: "Aucune adresse e-mail valide n’est associée à ce CV." }, { status: 400 });
+    if (error instanceof Error && error.message === "CANDIDATE_NAME_MISSING") return NextResponse.json({ error: "Le nom du candidat n’est plus renseigné. Recharge le dossier et vérifie l’identité avant l’invitation." }, { status: 409 });
     console.error("[owner candidate invitation]", error instanceof Error ? error.name : "UnknownError");
     return NextResponse.json({ error: "Erreur lors de la préparation de l’invitation." }, { status: 500 });
   }
