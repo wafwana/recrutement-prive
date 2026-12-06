@@ -59,6 +59,7 @@ type Cv = {
       evaluatedAt: string;
     }>;
     internalMatchMeta?: { evaluatedCount: number; potentialCount: number; truncated: boolean; calculatedAt: string; method: string };
+    provenance?: { sourceType?: string; sourceReference?: string; sourceCollectedAt?: string; recordedAt?: string };
   } | null;
   analyzedAt: string | null;
   status: string;
@@ -112,7 +113,7 @@ export default function RealCvRegistryPage() {
   const [showCompleted, setShowCompleted] = useState(false);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [processingAll, setProcessingAll] = useState(false);
-  const [identityById, setIdentityById] = useState<Record<string, { name: string; email: string }>>({});
+  const [identityById, setIdentityById] = useState<Record<string, { name: string; email: string; sourceType: string; sourceReference: string; sourceCollectedAt: string }>>({});
   const [savingIdentityId, setSavingIdentityId] = useState<string | null>(null);
   const [matchingBusyId, setMatchingBusyId] = useState<string | null>(null);
 
@@ -329,19 +330,26 @@ export default function RealCvRegistryPage() {
       setMessage("La correction des coordonnées d’un CV est réservée à l’OWNER.");
       return;
     }
-    const values = identityById[cv.id] || { name: cv.candidateName || "", email: cv.candidateEmail || "" };
+    const values = identityById[cv.id] || {
+      name: cv.candidateName || "",
+      email: cv.candidateEmail || "",
+      sourceType: cv.matching?.provenance?.sourceType || "",
+      sourceReference: cv.matching?.provenance?.sourceReference || "",
+      sourceCollectedAt: cv.matching?.provenance?.sourceCollectedAt?.slice(0, 10) || "",
+    };
     setSavingIdentityId(cv.id);
     setMessage("");
     try {
       const response = await fetch(`/api/owner/cv-intake/${encodeURIComponent(cv.id)}/identity`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ candidateName: values.name, candidateEmail: values.email }),
+        body: JSON.stringify({ candidateName: values.name, candidateEmail: values.email, sourceType: values.sourceType, sourceReference: values.sourceReference, sourceCollectedAt: values.sourceCollectedAt }),
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Mise à jour des coordonnées impossible.");
       setItems((current) => current.map((item) => item.id === cv.id ? { ...item, candidateName: data.candidateName, candidateEmail: data.candidateEmail } : item));
-      setIdentityById((current) => ({ ...current, [cv.id]: { name: data.candidateName || "", email: data.candidateEmail || "" } }));
+      setIdentityById((current) => ({ ...current, [cv.id]: { name: data.candidateName || "", email: data.candidateEmail || "", sourceType: data.sourceType || "", sourceReference: data.sourceReference || "", sourceCollectedAt: data.sourceCollectedAt?.slice(0, 10) || "" } }));
+      setItems((current) => current.map((item) => item.id === cv.id ? { ...item, matching: { ...(item.matching || {}), provenance: { sourceType: data.sourceType, sourceReference: data.sourceReference, sourceCollectedAt: data.sourceCollectedAt } } } : item));
       setMessage(data.message || "Coordonnées enregistrées. Aucun e-mail n’a été envoyé.");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Mise à jour des coordonnées impossible.");
@@ -678,14 +686,34 @@ export default function RealCvRegistryPage() {
               <p className="mb-4 text-[10px] uppercase tracking-[0.12em] text-emerald-300">Traitement finalisé · conservé dans l’historique</p>
             )}
             {canInviteCandidates ? (
-              <div className="mt-4 grid gap-3 border border-white/10 bg-[#0b0f14] p-4 md:grid-cols-[1fr_1fr_auto] md:items-end">
-                <label className="text-[9px] uppercase tracking-[0.14em] text-white/40">Nom candidat
-                  <input value={identityById[cv.id]?.name ?? cv.candidateName ?? ""} onChange={(event) => setIdentityById((current) => ({ ...current, [cv.id]: { name: event.target.value, email: current[cv.id]?.email ?? cv.candidateEmail ?? "" } }))} maxLength={120} className="mt-2 w-full border border-white/10 bg-[#111] px-3 py-2 text-xs text-white" placeholder="Nom identifié dans le CV" />
-                </label>
-                <label className="text-[9px] uppercase tracking-[0.14em] text-white/40">Adresse e-mail candidat
-                  <input type="email" value={identityById[cv.id]?.email ?? cv.candidateEmail ?? ""} onChange={(event) => setIdentityById((current) => ({ ...current, [cv.id]: { name: current[cv.id]?.name ?? cv.candidateName ?? "", email: event.target.value } }))} maxLength={254} className="mt-2 w-full border border-white/10 bg-[#111] px-3 py-2 text-xs text-white" placeholder="Adresse vérifiée manuellement" />
-                </label>
-                <button type="button" disabled={savingIdentityId === cv.id} onClick={() => void saveCandidateIdentity(cv)} className="border border-[#c7a15a] px-4 py-2 text-[9px] uppercase tracking-wider text-[#c7a15a] disabled:opacity-40">{savingIdentityId === cv.id ? "Enregistrement…" : "Enregistrer les coordonnées"}</button>
+              <div className="mt-4 border border-white/10 bg-[#0b0f14] p-4">
+                <p className="text-[9px] uppercase tracking-[0.14em] text-white/40">Vérification OWNER · identité et provenance du CV</p>
+                <div className="mt-3 grid gap-3 md:grid-cols-2">
+                  <label className="text-[9px] uppercase tracking-[0.14em] text-white/40">Nom candidat
+                    <input value={identityById[cv.id]?.name ?? cv.candidateName ?? ""} onChange={(event) => setIdentityById((current) => ({ ...current, [cv.id]: { name: event.target.value, email: current[cv.id]?.email ?? cv.candidateEmail ?? "", sourceType: current[cv.id]?.sourceType ?? cv.matching?.provenance?.sourceType ?? "", sourceReference: current[cv.id]?.sourceReference ?? cv.matching?.provenance?.sourceReference ?? "", sourceCollectedAt: current[cv.id]?.sourceCollectedAt ?? cv.matching?.provenance?.sourceCollectedAt?.slice(0, 10) ?? "" } }))} maxLength={120} className="mt-2 w-full border border-white/10 bg-[#111] px-3 py-2 text-xs text-white" placeholder="Nom identifié et vérifié dans le CV" />
+                  </label>
+                  <label className="text-[9px] uppercase tracking-[0.14em] text-white/40">Adresse e-mail candidat
+                    <input type="email" value={identityById[cv.id]?.email ?? cv.candidateEmail ?? ""} onChange={(event) => setIdentityById((current) => ({ ...current, [cv.id]: { name: current[cv.id]?.name ?? cv.candidateName ?? "", email: event.target.value, sourceType: current[cv.id]?.sourceType ?? cv.matching?.provenance?.sourceType ?? "", sourceReference: current[cv.id]?.sourceReference ?? cv.matching?.provenance?.sourceReference ?? "", sourceCollectedAt: current[cv.id]?.sourceCollectedAt ?? cv.matching?.provenance?.sourceCollectedAt?.slice(0, 10) ?? "" } }))} maxLength={254} className="mt-2 w-full border border-white/10 bg-[#111] px-3 py-2 text-xs text-white" placeholder="Adresse e-mail vérifiée manuellement" />
+                  </label>
+                  <label className="text-[9px] uppercase tracking-[0.14em] text-white/40">Origine réelle du CV
+                    <select value={identityById[cv.id]?.sourceType ?? cv.matching?.provenance?.sourceType ?? ""} onChange={(event) => setIdentityById((current) => ({ ...current, [cv.id]: { name: current[cv.id]?.name ?? cv.candidateName ?? "", email: current[cv.id]?.email ?? cv.candidateEmail ?? "", sourceType: event.target.value, sourceReference: current[cv.id]?.sourceReference ?? cv.matching?.provenance?.sourceReference ?? "", sourceCollectedAt: current[cv.id]?.sourceCollectedAt ?? cv.matching?.provenance?.sourceCollectedAt?.slice(0, 10) ?? "" } }))} className="mt-2 w-full border border-white/10 bg-[#111] px-3 py-2 text-xs text-white">
+                      <option value="">Sélectionner la source</option>
+                      <option value="DIRECT_CANDIDATE">Transmis directement par le candidat</option>
+                      <option value="PUBLIC_PROFILE">Profil public / réseau professionnel</option>
+                      <option value="REFERRAL">Recommandation</option>
+                      <option value="PARTNER">Partenaire ou cabinet</option>
+                      <option value="OTHER">Autre source documentée</option>
+                    </select>
+                  </label>
+                  <label className="text-[9px] uppercase tracking-[0.14em] text-white/40">Date de collecte du CV
+                    <input type="date" value={identityById[cv.id]?.sourceCollectedAt ?? cv.matching?.provenance?.sourceCollectedAt?.slice(0, 10) ?? ""} onChange={(event) => setIdentityById((current) => ({ ...current, [cv.id]: { name: current[cv.id]?.name ?? cv.candidateName ?? "", email: current[cv.id]?.email ?? cv.candidateEmail ?? "", sourceType: current[cv.id]?.sourceType ?? cv.matching?.provenance?.sourceType ?? "", sourceReference: current[cv.id]?.sourceReference ?? cv.matching?.provenance?.sourceReference ?? "", sourceCollectedAt: event.target.value } }))} className="mt-2 w-full border border-white/10 bg-[#111] px-3 py-2 text-xs text-white" />
+                  </label>
+                  <label className="md:col-span-2 text-[9px] uppercase tracking-[0.14em] text-white/40">Référence précise / URL / preuve de provenance
+                    <textarea value={identityById[cv.id]?.sourceReference ?? cv.matching?.provenance?.sourceReference ?? ""} onChange={(event) => setIdentityById((current) => ({ ...current, [cv.id]: { name: current[cv.id]?.name ?? cv.candidateName ?? "", email: current[cv.id]?.email ?? cv.candidateEmail ?? "", sourceType: current[cv.id]?.sourceType ?? cv.matching?.provenance?.sourceType ?? "", sourceReference: event.target.value, sourceCollectedAt: current[cv.id]?.sourceCollectedAt ?? cv.matching?.provenance?.sourceCollectedAt?.slice(0, 10) ?? "" } }))} rows={2} maxLength={500} className="mt-2 w-full border border-white/10 bg-[#111] px-3 py-2 text-xs text-white" placeholder="URL publique exacte, preuve de transmission directe, référence du partenaire, etc." />
+                  </label>
+                </div>
+                <button type="button" disabled={savingIdentityId === cv.id} onClick={() => void saveCandidateIdentity(cv)} className="mt-3 border border-[#c7a15a] px-4 py-2 text-[9px] uppercase tracking-wider text-[#c7a15a] disabled:opacity-40">{savingIdentityId === cv.id ? "Enregistrement…" : "Enregistrer l’identité et la provenance"}</button>
+                <p className="mt-2 text-[10px] text-white/30">Cette saisie ne vaut pas consentement à la conservation dans le vivier et ne déclenche aucun contact.</p>
               </div>
             ) : null}
             <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
