@@ -94,17 +94,33 @@ export default function RealCvRegistryPage() {
   const [showCompleted, setShowCompleted] = useState(false);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [processingAll, setProcessingAll] = useState(false);
+  const [identityById, setIdentityById] = useState<Record<string, { name: string; email: string }>>({});
+  const [savingIdentityId, setSavingIdentityId] = useState<string | null>(null);
 
   async function load() {
-    const query = search.trim() ? `?q=${encodeURIComponent(search.trim())}` : "";
-    const res = await fetch(`/api/owner/cv-intake${query}`, { cache: "no-store" });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.error || "Accès refusé.");
-    setItems(data.documents || []);
-    setFolders(data.folders || []);
-    setCanManageConsent(data.canManageConsent === true);
-    setCanInviteCandidates(data.canInviteCandidates === true);
-    setCanReprocess(data.canReprocess === true);
+    const documents: Cv[] = [];
+    let cursor: string | null = null;
+    let pageCount = 0;
+    let permissions: { canManageConsent?: boolean; canInviteCandidates?: boolean; canReprocess?: boolean } = {};
+    do {
+      const params = new URLSearchParams();
+      if (search.trim()) params.set("q", search.trim());
+      if (cursor) params.set("cursor", cursor);
+      const response = await fetch(`/api/owner/cv-intake?${params.toString()}`, { cache: "no-store" });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Accès refusé.");
+      documents.push(...(Array.isArray(data.documents) ? data.documents as Cv[] : []));
+      permissions = data;
+      cursor = typeof data.nextCursor === "string" && data.nextCursor ? data.nextCursor : null;
+      pageCount += 1;
+      if (pageCount > 100) throw new Error("Le registre contient un nombre anormal de pages. Recherche interrompue pour éviter une boucle.");
+    } while (cursor);
+
+    setItems(documents);
+    setFolders([...new Set(documents.map((item) => item.folderPath))].sort());
+    setCanManageConsent(permissions.canManageConsent === true);
+    setCanInviteCandidates(permissions.canInviteCandidates === true);
+    setCanReprocess(permissions.canReprocess === true);
   }
 
   useEffect(() => {
@@ -284,6 +300,32 @@ export default function RealCvRegistryPage() {
   async function retryFailedFiles() {
     if (!failedFiles.length) return;
     await processBatch(failedFiles);
+  }
+
+  async function saveCandidateIdentity(cv: Cv) {
+    if (!canInviteCandidates) {
+      setMessage("La correction des coordonnées d’un CV est réservée à l’OWNER.");
+      return;
+    }
+    const values = identityById[cv.id] || { name: cv.candidateName || "", email: cv.candidateEmail || "" };
+    setSavingIdentityId(cv.id);
+    setMessage("");
+    try {
+      const response = await fetch(`/api/owner/cv-intake/${encodeURIComponent(cv.id)}/identity`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ candidateName: values.name, candidateEmail: values.email }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Mise à jour des coordonnées impossible.");
+      setItems((current) => current.map((item) => item.id === cv.id ? { ...item, candidateName: data.candidateName, candidateEmail: data.candidateEmail } : item));
+      setIdentityById((current) => ({ ...current, [cv.id]: { name: data.candidateName || "", email: data.candidateEmail || "" } }));
+      setMessage(data.message || "Coordonnées enregistrées. Aucun e-mail n’a été envoyé.");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Mise à jour des coordonnées impossible.");
+    } finally {
+      setSavingIdentityId(null);
+    }
   }
 
   async function inviteCandidate(cv: Cv) {
@@ -576,6 +618,17 @@ export default function RealCvRegistryPage() {
             ) : (
               <p className="mb-4 text-[10px] uppercase tracking-[0.12em] text-emerald-300">Traitement finalisé · conservé dans l’historique</p>
             )}
+            {canInviteCandidates ? (
+              <div className="mt-4 grid gap-3 border border-white/10 bg-[#0b0f14] p-4 md:grid-cols-[1fr_1fr_auto] md:items-end">
+                <label className="text-[9px] uppercase tracking-[0.14em] text-white/40">Nom candidat
+                  <input value={identityById[cv.id]?.name ?? cv.candidateName ?? ""} onChange={(event) => setIdentityById((current) => ({ ...current, [cv.id]: { name: event.target.value, email: current[cv.id]?.email ?? cv.candidateEmail ?? "" } }))} maxLength={120} className="mt-2 w-full border border-white/10 bg-[#111] px-3 py-2 text-xs text-white" placeholder="Nom identifié dans le CV" />
+                </label>
+                <label className="text-[9px] uppercase tracking-[0.14em] text-white/40">Adresse e-mail candidat
+                  <input type="email" value={identityById[cv.id]?.email ?? cv.candidateEmail ?? ""} onChange={(event) => setIdentityById((current) => ({ ...current, [cv.id]: { name: current[cv.id]?.name ?? cv.candidateName ?? "", email: event.target.value } }))} maxLength={254} className="mt-2 w-full border border-white/10 bg-[#111] px-3 py-2 text-xs text-white" placeholder="Adresse vérifiée manuellement" />
+                </label>
+                <button type="button" disabled={savingIdentityId === cv.id} onClick={() => void saveCandidateIdentity(cv)} className="border border-[#c7a15a] px-4 py-2 text-[9px] uppercase tracking-wider text-[#c7a15a] disabled:opacity-40">{savingIdentityId === cv.id ? "Enregistrement…" : "Enregistrer les coordonnées"}</button>
+              </div>
+            ) : null}
             <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
               <div>
                 <div className="flex flex-wrap items-center gap-2">
