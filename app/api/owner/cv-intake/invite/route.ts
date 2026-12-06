@@ -118,17 +118,22 @@ export async function POST(request: Request) {
 
       const candidateUser = user || await tx.user.create({
         data: { name: currentIntake.candidateName || currentEmail.split("@")[0], email: currentEmail, role: "CANDIDAT", status: "SUSPENDED" },
-        select: { id: true, name: true, passwordHash: true, role: true, candidat: { select: { id: true } } },
+        select: { id: true, name: true, passwordHash: true, role: true, status: true, candidat: { select: { id: true } } },
       });
       if (candidateUser.candidat) {
         const currentProfile = await tx.candidateProfile.findUnique({ where: { id: candidateUser.candidat.id }, select: { preferences: true, status: true } });
         const preferences = asRecord(currentProfile?.preferences);
-        if (preferences.sourceCvIntakeId === currentIntake.id && currentProfile?.status === "SUSPENDED") {
-          await tx.candidateProfile.update({
-            where: { id: candidateUser.candidat.id },
-            data: { status: "ACTIVE", preferences: { ...preferences, consentStatus: "AUTHORIZED", consentVerifiedAt: typeof currentConsent.verifiedAt === "string" ? currentConsent.verifiedAt : null } },
-          });
-        }
+        const samePendingIntake =
+          preferences.sourceCvIntakeId === currentIntake.id &&
+          preferences.invitationPending === true &&
+          currentProfile?.status === "SUSPENDED" &&
+          candidateUser.status === "SUSPENDED" &&
+          !candidateUser.passwordHash;
+        if (!currentProfile) throw new Error("CANDIDATE_PROFILE_NOT_FOUND");
+        if (
+          (currentProfile.status === "SUSPENDED" || candidateUser.status === "SUSPENDED") &&
+          !samePendingIntake
+        ) throw new Error("CANDIDATE_ACCOUNT_SUSPENDED");
       }
       const candidate = candidateUser.candidat || await tx.candidateProfile.create({
         data: {
@@ -181,7 +186,8 @@ export async function POST(request: Request) {
       });
       const candidateName = candidateUser.name || currentIntake.candidateName || currentEmail.split("@")[0];
       if (candidateUser.passwordHash) {
-        if (candidateUser.status !== "ACTIVE") throw new Error("CANDIDATE_ACCOUNT_SUSPENDED");
+        const accountProfile = await tx.candidateProfile.findUnique({ where: { id: candidate.id }, select: { status: true } });
+        if (candidateUser.status !== "ACTIVE" || accountProfile?.status !== "ACTIVE") throw new Error("CANDIDATE_ACCOUNT_SUSPENDED");
         return { userId: candidateUser.id, candidateId: candidate.id, candidateName, passwordHash: candidateUser.passwordHash, email: currentEmail, delivery: null };
       }
       const currentProfileForActivation = await tx.candidateProfile.findUnique({ where: { id: candidate.id }, select: { status: true, preferences: true } });
@@ -244,6 +250,7 @@ export async function POST(request: Request) {
     if (error instanceof Error && error.message === "MATCH_NOT_VALID") return NextResponse.json({ error: "Le matching sélectionné n’est plus confirmé dans le dossier. Recalcule-le avant l’invitation." }, { status: 409 });
     if (error instanceof Error && error.message === "SOURCE_PROVENANCE_MISSING") return NextResponse.json({ error: "La provenance du CV doit être enregistrée avant le premier contact." }, { status: 409 });
     if (error instanceof Error && error.message === "CANDIDATE_ACCOUNT_SUSPENDED") return NextResponse.json({ error: "Ce compte candidat est suspendu. Une vérification OWNER est nécessaire avant une nouvelle invitation." }, { status: 409 });
+    if (error instanceof Error && error.message === "CANDIDATE_PROFILE_NOT_FOUND") return NextResponse.json({ error: "Le profil lié au compte est introuvable. Vérification OWNER nécessaire." }, { status: 409 });
     if (error instanceof Error && error.message === "INVITATION_ALREADY_ACTIVATED") return NextResponse.json({ error: "Le candidat a déjà activé son espace." }, { status: 409 });
     if (error instanceof Error && error.message === "INVALID_CANDIDATE_EMAIL") return NextResponse.json({ error: "Aucune adresse e-mail valide n’est associée à ce CV." }, { status: 400 });
     console.error("[owner candidate invitation]", error instanceof Error ? error.name : "UnknownError");
