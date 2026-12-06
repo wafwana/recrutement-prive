@@ -63,6 +63,9 @@ jobs:
           npm run test:cv-intelligence
           npm run test:cv-matching-dashboard
           npm run test:owner-candidates-directory
+          npm run test:workspace-assistant-navigation
+          npm run test:owner-match-outreach
+          npm run test:owner-cv-provisional-matching-invitation
           npm run test:owner-workspace-navigation
           npm run test:role-workspace-navigation
           npm run test:workspace-navigation-locales
