@@ -5,6 +5,16 @@ import { sendEmail } from "@/lib/email/service";
 
 type RouteParams = { params: Promise<{ outreachId: string }> };
 
+function safeHttpUrl(value: string | null) {
+  if (!value) return null;
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" || url.protocol === "http:" ? url.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function POST(_request: Request, { params }: RouteParams) {
   const session = getActiveSessionContext() || (await auth());
   const actorUserId = typeof session?.user?.id === "string" ? session.user.id : null;
@@ -29,7 +39,7 @@ export async function POST(_request: Request, { params }: RouteParams) {
     prisma.candidateIntelligenceRelation.findUnique({ where: { relationKey: contact.source || "" }, select: { id: true, candidateProfileId: true, companyId: true, jobId: true, reviewStatus: true } }),
   ]);
   if (suppression) return NextResponse.json({ error: "Le destinataire a exercé son droit d’opposition depuis la préparation du brouillon." }, { status: 409 });
-  if (!relation || relation.reviewStatus !== "CONFIRMED" || !relation.jobId || !relation.companyId) {
+  if (!relation || relation.reviewStatus !== "CONFIRMED" || relation.score < 25 || !relation.jobId || !relation.companyId) {
     return NextResponse.json({ error: "Le rapprochement n’est plus confirmé ou l’offre n’est plus associée à une entreprise." }, { status: 409 });
   }
 
@@ -45,7 +55,7 @@ export async function POST(_request: Request, { params }: RouteParams) {
   if (contact.recipientType === "CANDIDATE" && (contact.candidateUserId !== candidate.userId || candidate.user.email.toLowerCase() !== contact.recipientEmail.toLowerCase())) {
     return NextResponse.json({ error: "L’adresse e-mail du candidat a changé depuis la préparation du message." }, { status: 409 });
   }
-  if (contact.recipientType === "COMPANY" && (!contact.companyId || contact.companyId !== company.id || (company.contactEmail || "").trim().toLowerCase() !== contact.recipientEmail.toLowerCase() || !company.contactEmailSourceUrl || !company.contactEmailCollectedAt)) {
+  if (contact.recipientType === "COMPANY" && (!contact.companyId || contact.companyId !== company.id || (company.contactEmail || "").trim().toLowerCase() !== contact.recipientEmail.toLowerCase() || !safeHttpUrl(company.contactEmailSourceUrl) || !company.contactEmailCollectedAt)) {
     return NextResponse.json({ error: "L’adresse professionnelle de l’entreprise ou sa provenance a changé. Prépare à nouveau le message après vérification." }, { status: 409 });
   }
 
