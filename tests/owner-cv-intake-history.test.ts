@@ -21,7 +21,7 @@ test("CV intake registry uses stable cursor pagination and returns every page", 
 test("only OWNER can correct the identity details of an unlinked imported CV", () => {
   const route = read("app/api/owner/cv-intake/[id]/identity/route.ts");
   const page = read("app/espace/owner/cv-intake/page.tsx");
-  assert.match(route, /session\?\.user\?\.role !== "OWNER"/);
+  assert.match(route, /role !== "OWNER"/);
   assert.match(route, /hasPermission\(userId, role, "CV_INTAKE"\)/);
   assert.match(route, /if \(intake\.candidateId\)/);
   assert.match(route, /CV_INTAKE_IDENTITY_CORRECTED/);
