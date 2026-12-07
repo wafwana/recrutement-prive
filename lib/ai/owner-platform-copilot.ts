@@ -1,6 +1,13 @@
 import type { WorkspaceAssistantAnswer, WorkspaceAssistantRole } from "@/lib/ai/workspace-assistant";
 
-export type OwnerCopilotIntent = "platform_diagnosis" | "error_correction" | "feature_evolution" | "release_readiness" | "platform_management" | "business_performance";
+export type OwnerCopilotIntent =
+  | "full_platform_maintenance"
+  | "platform_diagnosis"
+  | "error_correction"
+  | "feature_evolution"
+  | "release_readiness"
+  | "platform_management"
+  | "business_performance";
 
 export type OwnerCopilotResult = WorkspaceAssistantAnswer & {
   ownerCopilot: true;
@@ -9,15 +16,63 @@ export type OwnerCopilotResult = WorkspaceAssistantAnswer & {
 };
 
 const INTENTS: Array<{ intent: OwnerCopilotIntent; patterns: RegExp[] }> = [
-  { intent: "platform_diagnosis", patterns: [/\b(etat|sante|surveiller|superviser|diagnostic|diagnostiquer)\b.*\b(plateforme|site|application|module|rp)\b/, /\b(plateforme|site|application)\b.*\b(etat|sante|diagnostic|anomalie)\b/] },
-  { intent: "error_correction", patterns: [/\b(corriger|reparer|resoudre|rectifier|bug|erreur|incident|panne|dysfonctionnement)\b/] },
-  { intent: "feature_evolution", patterns: [/\b(ajouter|creer|developper|integrer|ameliorer|faire evoluer)\b.*\b(fonctionnalite|module|option|outil|capacite)\b/, /\b(fonctionnalite|module|outil)\b.*\b(manquant|nouveau|ajouter|ameliorer)\b/] },
-  { intent: "platform_management", patterns: [/\b(gerer|gestion|administrer|pilotage|comptes|utilisateurs|permissions)\b.*\b(plateforme|utilisateurs|comptes|modules|activite)\b/, /\b(plateforme|modules|utilisateurs|comptes)\b.*\b(gerer|gestion|administrer|pilotage)\b/] },
-  { intent: "business_performance", patterns: [/\b(rentabilite|rentable|chiffre affaires|revenus|marge|performance commerciale|suivi financier)\b/] },
-  { intent: "release_readiness", patterns: [/\b(mise en production|deployer|deploiement|fusionner|merge|livraison|preparer la production)\b/] },
+  {
+    intent: "full_platform_maintenance",
+    patterns: [
+      /\b(verifie|verifier|analyse|audite|controle)\b.*\b(corrige|corriger|repare|reparer)\b.*\b(developpe|developper|ajoute|ajouter|manque|manquante|manquants)\b/,
+      /\b(ce qui ne fonctionne pas|ce qui manque)\b/,
+      /\b(prends|prendre)\b.*\b(en charge|tout|ensemble)\b.*\b(technique|plateforme|developpement)\b/,
+    ],
+  },
+  {
+    intent: "platform_diagnosis",
+    patterns: [
+      /\b(etat|sante|surveiller|superviser|diagnostic|diagnostiquer)\b.*\b(plateforme|site|application|module|rp)\b/,
+      /\b(plateforme|site|application)\b.*\b(etat|sante|diagnostic|anomalie)\b/,
+    ],
+  },
+  {
+    intent: "error_correction",
+    patterns: [/\b(corriger|reparer|resoudre|rectifier|bug|erreur|incident|panne|dysfonctionnement)\b/],
+  },
+  {
+    intent: "feature_evolution",
+    patterns: [
+      /\b(ajouter|creer|developper|integrer|ameliorer|faire evoluer)\b.*\b(fonctionnalite|module|option|outil|capacite)\b/,
+      /\b(fonctionnalite|module|outil)\b.*\b(manquant|nouveau|ajouter|ameliorer)\b/,
+    ],
+  },
+  {
+    intent: "platform_management",
+    patterns: [
+      /\b(gerer|gestion|administrer|pilotage|comptes|utilisateurs|permissions)\b.*\b(plateforme|utilisateurs|comptes|modules|activite)\b/,
+      /\b(plateforme|modules|utilisateurs|comptes)\b.*\b(gerer|gestion|administrer|pilotage)\b/,
+    ],
+  },
+  {
+    intent: "business_performance",
+    patterns: [/\b(rentabilite|rentable|chiffre affaires|revenus|marge|performance commerciale|suivi financier)\b/],
+  },
+  {
+    intent: "release_readiness",
+    patterns: [/\b(mise en production|deployer|deploiement|fusionner|merge|livraison|preparer la production)\b/],
+  },
 ];
 
 const GUIDANCE: Record<OwnerCopilotIntent, Omit<OwnerCopilotResult, "ownerCopilot" | "intent">> = {
+  full_platform_maintenance: {
+    answer: "Je prends en charge le chantier technique de bout en bout, dans le périmètre autorisé : examiner l’état réel du dépôt et des travaux en cours, repérer les défauts et fonctionnalités manquantes, vérifier les dépendances, corriger les causes racines et développer les évolutions directement dans les modules concernés. Je conserve l’existant, travaille sur une branche isolée et fournis les preuves de tests et de non-régression. Je ne contourne aucun contrôle et je ne fusionne ni ne déploie en production sans validation OWNER explicite.",
+    questions: [],
+    nextSteps: [
+      "Relever l’état actuel des branches, PR, fichiers et changements non intégrés",
+      "Cartographier les modules et fonctionnalités réellement présents",
+      "Identifier les anomalies, lacunes, dépendances et doublons",
+      "Prioriser les corrections et développements sans régression",
+      "Implémenter les changements sur la branche de travail autorisée",
+      "Exécuter les tests ciblés, le typecheck, le build et les contrôles de sécurité",
+      "Présenter les commits, résultats, limites et points nécessitant une décision OWNER",
+    ],
+  },
   platform_diagnosis: {
     answer: "Je peux t’aider à piloter la plateforme de bout en bout. Le diagnostic doit croiser l’état GitHub (branches, PR, CI et protections), les déploiements Vercel, les erreurs applicatives instrumentées, les migrations et la cohérence des modules. Je distinguerai toujours un incident confirmé d’un simple indice. Je ne lirai ni n’afficherai de secrets, de CV ou de données personnelles pour établir ce diagnostic.",
     questions: ["Quel module ou parcours veux-tu examiner en priorité ?", "Le problème est-il visible en production, en prévisualisation ou dans les deux ?"],
@@ -33,7 +88,7 @@ const GUIDANCE: Record<OwnerCopilotIntent, Omit<OwnerCopilotResult, "ownerCopilo
     questions: ["Quelle tâche l’utilisateur doit-il pouvoir accomplir concrètement ?", "Dans quel espace ou module cette capacité doit-elle apparaître ?", "Qui doit pouvoir l’utiliser : OWNER uniquement, ADMIN autorisé, consultant, entreprise ou candidat ?"],
     nextSteps: ["Cartographier l’existant et les dépendances", "Définir le périmètre et les règles d’accès", "Implémenter le parcours complet", "Ajouter les tests et vérifier la non-régression", "Présenter une Preview et une PR pour validation"],
   },
-  platform_management: {\n    answer: "Je peux t’accompagner dans le pilotage global de Recrutement Privé : état des modules, comptes et droits, parcours utilisateurs, activité commerciale et points de blocage. Les informations seront regroupées par périmètre et selon les autorisations réelles. Les opérations sur les comptes, les rôles et les accès resteront soumises aux règles OWNER ; je ne modifierai jamais le compte OWNER.",\n    questions: ["Quel périmètre veux-tu piloter en premier : modules, utilisateurs, permissions ou activité ?"],\n    nextSteps: ["Établir l’inventaire des modules et de leur état", "Vérifier les droits effectifs sans exposer de données privées", "Identifier les anomalies et les actions en attente", "Présenter les changements proposés avant toute opération sensible"],\n  },\n  business_performance: {\n    answer: "Je peux préparer un tableau de pilotage de la rentabilité à partir des données autorisées : prestations, devis, factures émises, paiements enregistrés, dépenses et opportunités commerciales. Je distinguerai les montants confirmés des prévisions et des documents brouillons. Aucune donnée financière ne sera modifiée par ce diagnostic.",\n    questions: ["Souhaites-tu examiner la facturation, les dépenses, les prestations ou la rentabilité globale ?"],\n    nextSteps: ["Vérifier les sources et le statut des données financières", "Séparer factures émises, brouillons, paiements et prévisions", "Calculer les indicateurs disponibles et signaler les données manquantes", "Proposer des actions de pilotage sans modifier les écritures"],\n  },\n  platform_management: {
+  platform_management: {
     answer: "Je peux t’accompagner dans le pilotage global de Recrutement Privé : état des modules, comptes et droits, parcours utilisateurs, activité commerciale et points de blocage. Les informations seront regroupées par périmètre et selon les autorisations réelles. Les opérations sur les comptes, les rôles et les accès resteront soumises aux règles OWNER ; je ne modifierai jamais le compte OWNER.",
     questions: ["Quel périmètre veux-tu piloter en premier : modules, utilisateurs, permissions ou activité ?"],
     nextSteps: ["Établir l’inventaire des modules et de leur état", "Vérifier les droits effectifs sans exposer de données privées", "Identifier les anomalies et les actions en attente", "Présenter les changements proposés avant toute opération sensible"],
