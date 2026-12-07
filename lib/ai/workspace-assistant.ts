@@ -244,7 +244,7 @@ export function getWorkspaceAssistantTopic(
   if (hasAny(text, [/\b(entreprise|entreprises|societe|societes|clients professionnels)\b/])) return direct("owner_companies");
 
   if (hasAny(text, [/\b(nouvelle offre|creer une offre|ajouter une offre|publier une offre|creer une mission|nouvelle mission)\b/])) return direct("owner_add_offer");
-  if (hasAny(text, [/\b(vivier offres|offres vivier|pool offres|offres externes en attente)\b/])) return direct("owner_offer_pool");
+  if (hasAny(text, [/\b(vivier offres|vivier des offres|offres vivier|pool offres|offres externes en attente)\b/])) return direct("owner_offer_pool");
   if (hasAny(text, [/\b(offre|offres|emploi|emplois|mission|missions|poste|postes)\b/])) return direct("owner_offers");
 
   if (hasAny(text, [/\b(recherche partenaires|sourcing partenaires|prospection partenaires)\b/])) return direct("owner_partner_sourcing");
