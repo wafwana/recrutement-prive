@@ -32,7 +32,6 @@ const OWNER_ACTIONS: Partial<Record<WorkspaceAssistantTopic, WorkspaceAssistantA
   owner_dashboard: { labelKey: "ws_owner_overview", href: "/espace/owner" },
   recruiting_support: { labelKey: "ws_owner_matching", href: "/espace/owner/cv-matching" },
   financial_process: { labelKey: "ws_owner_pre_accounting", href: "/espace/owner/pre-comptabilite" },
-  admin_configuration: { labelKey: "ws_admin_configuration", href: "/espace/admin/configuration" },
   candidate_directory: { labelKey: "ws_owner_candidates", href: "/espace/owner/candidats" },
   candidate_applications: { labelKey: "ws_candidate_applications", href: "/espace/owner/candidatures" },
   owner_candidatures: { labelKey: "ws_owner_candidates", href: "/espace/owner/candidatures" },
