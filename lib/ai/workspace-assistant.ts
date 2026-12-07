@@ -226,7 +226,7 @@ export function getWorkspaceAssistantTopic(
   }
   if (hasAny(text, [/\b(cv intake|import cv|importer cv|importer un cv|importer des cv|importer les cv|importation de cv|cv importes|cv recus|cv en attente|dossiers provisoires|profils provisoires|integration des cv|depot cv|deposer un cv)\b/])) return direct("owner_cv_intake");
   if (hasAny(text, [/\b(cv anonymise|cv anonymises|cv anonyme|cv anonymes|anonymisation cv)\b/])) return direct("owner_anonymized_cvs");
-  if (hasAny(text, [/\b(cvtheque|bibliotheque cv|base cv|base de cv|bibliotheque de cv|cv library)\b/])) return direct("owner_cv_library");
+  if (hasAny(text, [/\b(cvtheque|bibliotheque cv|base cv|base de cv|bibliotheque de cv|cv library|consulter les cv|consulter cv|voir les cv|voir cv|liste des cv)\b/])) return direct("owner_cv_library");
   if (hasAny(text, [/\b(archivage|archives|archive centralisee|dossier archive)\b/])) return direct("owner_archiving");
   if (hasAny(text, [/\b(documents|document|pieces justificatives|fichiers)\b/])) return direct("owner_documents");
 
