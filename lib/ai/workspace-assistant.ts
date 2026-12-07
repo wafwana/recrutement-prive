@@ -220,7 +220,6 @@ export function getWorkspaceAssistantTopic(
   if (hasAny(text, [/\b(archivage|archives|archive centralisee|dossier archive)\b/])) return direct("owner_archiving");
   if (hasAny(text, [/\b(documents|document|pieces justificatives|fichiers)\b/])) return direct("owner_documents");
 
-  if (hasAny(text, [/\b(repertoire candidats|annuaire candidats|base candidats|base de candidats|vivier candidats|liste candidats|liste des candidats|dossier candidat|dossiers candidats|candidat|candidats|candidate directory)\b/])) return direct("candidate_directory");
   if (hasAny(text, [/\b(candidature|candidatures|pipeline candidats|suivi des candidatures)\b/])) return direct("owner_candidatures");
   if (hasAny(text, [/\b(chasse de tete|chasse de tetes|executive search|contacts securises|recherche de dirigeants)\b/])) return direct("owner_executive_search");
 
@@ -232,6 +231,7 @@ export function getWorkspaceAssistantTopic(
   if (hasAny(text, [/\b(matching sourcing|matchings sourcing|correspondances sourcing)\b/])) return direct("owner_sourcing_matching");
   if (hasAny(text, [/\b(recherche proactive|recherche de candidats|rechercher des candidats|sourcing proactif)\b/])) return direct("owner_proactive_research");
   if (hasAny(text, [/\b(sourcing|vivier de talents|recherche de talents|recherche de profils)\b/])) return direct("owner_sourcing");
+  if (hasAny(text, [/\b(repertoire candidats|annuaire candidats|base candidats|base de candidats|vivier candidats|liste candidats|liste des candidats|dossier candidat|dossiers candidats|candidat|candidats|candidate directory)\b/])) return direct("candidate_directory");
 
   if (hasAny(text, [/\b(metiers|taxonomy|taxonomie|referentiel metier|referentiel des metiers|familles de metiers|categories professionnelles)\b/])) return direct("owner_jobs_taxonomy");
   if (hasAny(text, [/\b(matching cv|matching des cv|matching candidats offres|rapprochement cv|moteur de matching|cv matching)\b/])) return direct("owner_cv_matching");
@@ -295,7 +295,8 @@ export function getWorkspaceAssistantActions(
     return [];
   }
   if (role === "CANDIDAT") {
-    if (topic === "candidate_profile" || topic === "candidate_applications" || topic === "shared_messages") return [OWNER_ACTIONS[topic]!];
+    if (topic === "candidate_applications") return [{ labelKey: "ws_candidate_applications", href: "/espace/candidat/candidatures" }];
+    if (topic === "candidate_profile" || topic === "shared_messages") return [OWNER_ACTIONS[topic]!];
     if (topic === "career_profile" || topic === "interview_practice") return [OWNER_ACTIONS.candidate_profile!];
   }
   return [];
