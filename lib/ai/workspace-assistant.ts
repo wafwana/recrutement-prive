@@ -208,6 +208,7 @@ export function getWorkspaceAssistantTopic(
   if (consultant) {
     if (hasAny(text, [/\b(pipeline|candidature|candidatures|dossiers candidats|suivi candidats)\b/])) return direct("consultant_pipeline");
     if (hasAny(text, [/\b(cv intake|integration cv|validation cv|depot cv|import cv|cv recus|cv a traiter|cv entrants|valider les cv)\b/])) return direct("consultant_cv_intake");
+    if (hasAny(text, [/\b(sourcing manuel|sourcer manuellement|recherche manuelle|recherche manuelle de candidats|dossiers de sourcing manuel|gestion manuelle du sourcing)\b/])) return direct("owner_manual_sourcing");
     if (hasAny(text, [/\b(sourcing|recherche candidats|recherche de profils|vivier|prospection candidats)\b/])) return direct("consultant_sourcing");
     return direct("consultant_dashboard");
   }
@@ -215,6 +216,8 @@ export function getWorkspaceAssistantTopic(
   if (admin) {
     if (hasAny(text, [/\b(autorisation|autorisations|permission|permissions|mes droits|mes acces)\b/])) return direct("admin_authorizations");
     if (hasAny(text, [/\b(configuration|parametre|parametres|reglage|reglages)\b/])) return direct("admin_configuration");
+    if (hasAny(text, [/\b(ajouter un partenaire|creer un partenaire|nouveau partenaire|nouvelle partenaire|ajouter partenaire|creer partenaire)\b/])) return direct("owner_new_partner");
+    if (hasAny(text, [/\b(recherche partenaires|sourcing partenaires|prospection partenaires)\b/])) return direct("owner_partner_sourcing");
     if (hasAny(text, [/\b(partenaire|partenaires|source partenaire|reseau partenaire)\b/])) return direct("owner_partners");
   }
 
@@ -294,9 +297,10 @@ export function getWorkspaceAssistantActions(
     return resolveAdminAction(topic, permissions);
   }
   if (role === "CONSULTANT") {
-    if (topic === "workspace_navigation" || topic === "consultant_dashboard" || topic === "consultant_pipeline" || topic === "consultant_sourcing" || topic === "shared_help" || topic === "shared_mailings" || topic === "shared_messages") {
+    if (topic === "workspace_navigation" || topic === "consultant_dashboard" || topic === "consultant_pipeline" || topic === "shared_help" || topic === "shared_mailings" || topic === "shared_messages") {
       return [OWNER_ACTIONS[topic === "workspace_navigation" ? "consultant_dashboard" : topic]!];
     }
+    if (topic === "consultant_sourcing" && permissions.includes("SOURCING")) return [OWNER_ACTIONS.consultant_sourcing!];
     if (topic === "owner_manual_sourcing" && permissions.includes("SOURCING") && permissions.includes("METIERS_DOSSIERS")) return [OWNER_ACTIONS.owner_manual_sourcing!];
     if (topic === "consultant_cv_intake" && permissions.includes("CV_INTAKE")) return [OWNER_ACTIONS.consultant_cv_intake!];
     if (topic === "consultant_tech" && permissions.includes("TECH_SOLUTIONS_MANAGE")) return [OWNER_ACTIONS.consultant_tech!];
