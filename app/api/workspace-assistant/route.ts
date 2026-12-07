@@ -67,7 +67,7 @@ export async function POST(request: Request) {
     ? input.locale
     : "fr";
 
-  const permissions: Permission[] = role === "ADMIN"
+  const permissions: Permission[] = role === "ADMIN" || role === "CONSULTANT"
     ? (await getUserPermissions(actorId)) ?? []
     : [];
   const topic = getWorkspaceAssistantTopic(role as WorkspaceAssistantRole, message, permissions);
