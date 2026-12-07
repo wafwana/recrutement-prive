@@ -85,6 +85,14 @@ test("each role is directed only to its own workspace features", () => {
   assert.equal(getWorkspaceAssistantTopic("CONSULTANT", "Valider les CV entrants", ["CV_INTAKE"]), "consultant_cv_intake");
 });
 
+test("generic navigation still offers the correct home workspace for every role", () => {
+  assert.equal(getWorkspaceAssistantActions("OWNER", "workspace_navigation")[0]?.href, "/espace/owner");
+  assert.equal(getWorkspaceAssistantActions("ADMIN", "workspace_navigation")[0]?.href, "/espace/admin");
+  assert.equal(getWorkspaceAssistantActions("CONSULTANT", "workspace_navigation")[0]?.href, "/espace/consultant");
+  assert.equal(getWorkspaceAssistantActions("ENTREPRISE", "workspace_navigation")[0]?.href, "/espace/entreprise");
+  assert.equal(getWorkspaceAssistantActions("CANDIDAT", "workspace_navigation")[0]?.href, "/espace/candidat");
+});
+
 test("all workspace actions stay internal and the special OWNER permissions route is OWNER-only", () => {
   assert.equal(getWorkspaceAssistantActions("OWNER", "owner_permissions")[0]?.href, "/owner/permissions");
   assert.deepEqual(getWorkspaceAssistantActions("ADMIN", "owner_permissions", ["PLATFORM_SETTINGS"]), []);
