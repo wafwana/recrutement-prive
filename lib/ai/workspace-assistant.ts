@@ -137,7 +137,7 @@ const ADMIN_ACTIONS: Partial<Record<WorkspaceAssistantTopic, { action: Workspace
 };
 
 function normalizeIntent(message: string): string {
-  return message.toLocaleLowerCase("fr-FR").normalize("NFD").replace(/\p{Diacritic}/gu, "").replace(/[’']/g, " ").replace(/\s+/g, " ").trim();
+  return message.toLocaleLowerCase("fr-FR").normalize("NFD").replace(/\p{Diacritic}/gu, "").replace(/[’']/g, " ").replace(/[-_/]+/g, " ").replace(/\s+/g, " ").trim();
 }
 
 function hasAny(text: string, patterns: readonly RegExp[]): boolean {
@@ -173,7 +173,7 @@ export function getWorkspaceAssistantTopic(
   const direct = (topic: WorkspaceAssistantTopic): WorkspaceAssistantTopic =>
     getWorkspaceAssistantActions(role, topic, permissions).length > 0 ? topic : "feature_unavailable";
 
-  if (hasAny(text, [/\b(centre aide|aide|guide|mode emploi|documentation|tutoriel|faq)\b/])) return direct("shared_help");
+  if (hasAny(text, [/\b(centre aide|centre d aide|aide|guide|mode emploi|documentation|tutoriel|faq)\b/])) return direct("shared_help");
   if (hasAny(text, [/\b(mailing|mailings|modele email|modeles email|bibliotheque email|bibliotheque de mailings|campagne email|courrier type|modele de courriel)\b/])) return direct("shared_mailings");
   if (hasAny(text, [/\b(message|messagerie|messages|conversation|boite de reception|inbox|echange interne)\b/])) return direct("shared_messages");
 
