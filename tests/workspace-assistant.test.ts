@@ -21,6 +21,7 @@ test("OWNER requests are routed to the real module for the main workspace featur
     ["Ouvrir les documents", "owner_documents", "/espace/documents"],
     ["Ouvrir le matching CV", "owner_cv_matching", "/espace/owner/cv-matching"],
     ["Ouvrir le sourcing", "owner_sourcing", "/espace/owner/sourcing"],
+    ["Ouvrir le sourcing manuel", "owner_manual_sourcing", "/espace/owner/sourcing-manuel"],
     ["Recherche proactive de candidats", "owner_proactive_research", "/espace/owner/recherche-proactive"],
     ["Ouvrir le CRM", "owner_crm", "/espace/owner/crm"],
     ["Afficher la carte des entreprises", "owner_world_map", "/espace/owner/crm/carte"],
@@ -28,6 +29,7 @@ test("OWNER requests are routed to the real module for the main workspace featur
     ["Créer une offre", "owner_add_offer", "/espace/owner/offres/nouvelle"],
     ["Ouvrir le vivier des offres", "owner_offer_pool", "/espace/owner/offres-vivier"],
     ["Ouvrir les partenaires et sources", "owner_partners", "/espace/owner/partenaires"],
+    ["Créer un partenaire", "owner_new_partner", "/espace/owner/partenaires/nouveau"],
     ["Ouvrir la facturation", "owner_billing", "/espace/owner/facturation"],
     ["Ouvrir la pré-comptabilité", "owner_pre_accounting", "/espace/owner/pre-comptabilite"],
     ["Gérer les ADMIN", "owner_admin_management", "/espace/owner/admins"],
@@ -59,6 +61,11 @@ test("ADMIN navigation is permission-gated and never falls back to an OWNER-only
   assert.equal(getWorkspaceAssistantTopic("ADMIN", "Ajouter une entreprise", ["COMPANIES_MANAGE"]), "feature_unavailable");
   assert.equal(getWorkspaceAssistantTopic("ADMIN", "Créer une offre", ["JOBS_MANAGE"]), "feature_unavailable");
   assert.equal(getWorkspaceAssistantTopic("ADMIN", "Sourcing des partenaires", ["PARTNERS_MANAGE"]), "feature_unavailable");
+  assert.equal(getWorkspaceAssistantTopic("ADMIN", "Créer un partenaire", ["PARTNERS_MANAGE"]), "owner_new_partner");
+  assert.equal(getWorkspaceAssistantActions("ADMIN", "owner_new_partner", ["PARTNERS_MANAGE"])[0]?.href, "/espace/admin/partenaires/nouveau");
+  assert.equal(getWorkspaceAssistantTopic("ADMIN", "Ouvrir le sourcing manuel", ["SOURCING"]), "feature_unavailable");
+  assert.equal(getWorkspaceAssistantTopic("ADMIN", "Ouvrir le sourcing manuel", ["SOURCING", "METIERS_DOSSIERS"]), "owner_manual_sourcing");
+  assert.equal(getWorkspaceAssistantActions("ADMIN", "owner_manual_sourcing", ["SOURCING", "METIERS_DOSSIERS"])[0]?.href, "/espace/owner/sourcing-manuel");
   assert.equal(getWorkspaceAssistantTopic("ADMIN", "Suivre les candidatures", ["REPORTING"]), "owner_candidatures");
   assert.equal(getWorkspaceAssistantActions("ADMIN", "owner_candidatures", ["REPORTING"])[0]?.href, "/espace/admin#candidatures");
   assert.equal(getWorkspaceAssistantTopic("ENTREPRISE", "Ouvrir le Pôle 2", []), "feature_unavailable");
@@ -86,6 +93,9 @@ test("each role is directed only to its own workspace features", () => {
   assert.equal(getWorkspaceAssistantTopic("CONSULTANT", "Ouvrir le sourcing", []), "consultant_sourcing");
   assert.equal(getWorkspaceAssistantTopic("CONSULTANT", "Valider les CV entrants", []), "feature_unavailable");
   assert.equal(getWorkspaceAssistantTopic("CONSULTANT", "Valider les CV entrants", ["CV_INTAKE"]), "consultant_cv_intake");
+  assert.equal(getWorkspaceAssistantTopic("CONSULTANT", "Ouvrir le sourcing manuel", ["SOURCING"]), "feature_unavailable");
+  assert.equal(getWorkspaceAssistantTopic("CONSULTANT", "Ouvrir le sourcing manuel", ["SOURCING", "METIERS_DOSSIERS"]), "owner_manual_sourcing");
+  assert.equal(getWorkspaceAssistantActions("CONSULTANT", "owner_manual_sourcing", ["SOURCING", "METIERS_DOSSIERS"])[0]?.href, "/espace/owner/sourcing-manuel");
 });
 
 test("generic navigation still offers the correct home workspace for every role", () => {
