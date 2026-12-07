@@ -214,7 +214,7 @@ export function getWorkspaceAssistantTopic(
   if (hasAny(text, [/\b(tableau de bord|cockpit|accueil|vue generale|mon espace owner|espace owner)\b/])) {
     return direct(owner ? "owner_dashboard" : "admin_dashboard");
   }
-  if (hasAny(text, [/\b(cv intake|import cv|importer des cv|importation de cv|cv importes|cv recus|cv en attente|dossiers provisoires|profils provisoires|integration des cv)\b/])) return direct("owner_cv_intake");
+  if (hasAny(text, [/\b(cv intake|import cv|importer des cv|importer les cv|import cv|importation de cv|cv importes|cv recus|cv en attente|dossiers provisoires|profils provisoires|integration des cv)\b/])) return direct("owner_cv_intake");
   if (hasAny(text, [/\b(cv anonymise|cv anonymises|cv anonyme|cv anonymes|anonymisation cv)\b/])) return direct("owner_anonymized_cvs");
   if (hasAny(text, [/\b(cvtheque|bibliotheque cv|base cv|base de cv|bibliotheque de cv|cv library)\b/])) return direct("owner_cv_library");
   if (hasAny(text, [/\b(archivage|archives|archive centralisee|dossier archive)\b/])) return direct("owner_archiving");
@@ -238,7 +238,7 @@ export function getWorkspaceAssistantTopic(
   if (hasAny(text, [/\b(matching operationnel|operations de matching|suivi matching|matching interne)\b/])) return direct("owner_matching_operations");
   if (hasAny(text, [/\b(matching|correspondances|rapprochement candidats)\b/])) return direct("owner_cv_matching");
 
-  if (hasAny(text, [/\b(carte crm|cartographie|carte du monde|carte entreprises|carte prospects|map crm)\b/])) return direct("owner_world_map");
+  if (hasAny(text, [/\b(carte crm|cartographie|carte du monde|carte entreprises|carte des entreprises|carte prospects|map crm)\b/])) return direct("owner_world_map");
   if (hasAny(text, [/\b(crm|prospection commerciale|suivi prospects|relations entreprises|relation client|relations clients)\b/])) return direct("owner_crm");
   if (hasAny(text, [/\b(ajouter une entreprise|creer une entreprise|nouvelle entreprise|enregistrer une entreprise)\b/])) return direct("owner_add_company");
   if (hasAny(text, [/\b(entreprise|entreprises|societe|societes|clients professionnels)\b/])) return direct("owner_companies");
