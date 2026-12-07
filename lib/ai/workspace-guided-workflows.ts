@@ -11,13 +11,13 @@ const WORKFLOWS: readonly GuidedWorkflow[] = [
   {
     roles: ["OWNER", "ADMIN", "CONSULTANT"],
     match: [/\b(creer|creer une|publier|ajouter) (une )?(offre|mission|poste)\b/, /\bnouvelle offre\b/],
-    answer: "Pour préparer une offre, avancez dans cet ordre : 1) précisez l’intitulé et le métier ; 2) définissez les missions et compétences indispensables ; 3) indiquez le lieu, le type de contrat et les contraintes ; 4) vérifiez les informations et les critères de diffusion avant validation. Le raccourci ouvre le module correspondant. Je ne publie rien à votre place.",
-    questions: ["Quel poste souhaitez-vous ouvrir ?", "Dans quelle ville ou zone ?", "Quelles sont les 3 compétences indispensables ?"],
+    answer: "Pour préparer une offre : 1) précisez l’intitulé et le métier ; 2) définissez les missions et compétences indispensables ; 3) indiquez le lieu, le type de contrat et les contraintes ; 4) vérifiez les informations avant validation. Le raccourci ouvre le module correspondant. Je ne publie rien à votre place.",
+    questions: ["Quel poste souhaitez-vous ouvrir ?", "Dans quelle ville ou zone ?", "Quelles sont les trois compétences indispensables ?"],
   },
   {
     roles: ["OWNER", "ADMIN", "CONSULTANT"],
     match: [/\b(sourcer|sourcing|rechercher)\b/],
-    answer: "Pour lancer une recherche de candidats : 1) définissez le besoin et les critères éliminatoires ; 2) choisissez les métiers et zones géographiques ; 3) identifiez les sources autorisées ; 4) qualifiez les profils et leur provenance ; 5) vérifiez le consentement et les règles de contact avant toute prise de contact. Un profil détecté ou qualifié n’est pas automatiquement un candidat ayant consenti.",
+    answer: "Pour lancer une recherche : 1) définissez le besoin et les critères éliminatoires ; 2) choisissez les métiers et zones géographiques ; 3) identifiez les sources autorisées ; 4) qualifiez les profils et leur provenance ; 5) vérifiez le consentement et les règles de contact avant toute prise de contact. Un profil détecté ou qualifié n’est pas automatiquement un candidat ayant consenti.",
     questions: ["Quel métier recherchez-vous ?", "Quelle zone géographique ciblez-vous ?", "Quels critères sont impératifs ?"],
   },
   {
@@ -35,13 +35,13 @@ const WORKFLOWS: readonly GuidedWorkflow[] = [
   {
     roles: ["OWNER", "ADMIN"],
     match: [/\b(facture|facturation|devis|honoraires)\b/],
-    answer: "Avant d’émettre un devis ou une facture : 1) vérifiez le client et les coordonnées de facturation ; 2) confirmez la prestation réellement convenue ; 3) contrôlez le régime de TVA applicable et les mentions obligatoires ; 4) vérifiez les montants, échéances et références bancaires ; 5) relisez le document avant émission. Ne communiquez jamais un IBAN ou une donnée bancaire dans la conversation.",
-    questions: ["Préparez-vous un devis ou une facture ?", "Quelle prestation a été convenue ?", "Le régime de TVA de l’entreprise est-il confirmé ?"],
+    answer: "Avant d’émettre un devis ou une facture : 1) vérifiez le client et les coordonnées de facturation ; 2) confirmez la prestation convenue ; 3) contrôlez le régime de TVA applicable et les mentions obligatoires ; 4) vérifiez les montants et échéances ; 5) relisez le document avant émission. Ne communiquez jamais un IBAN ou une donnée bancaire dans la conversation.",
+    questions: ["Préparez-vous un devis ou une facture ?", "Quelle prestation a été convenue ?", "Le régime de TVA est-il confirmé ?"],
   },
   {
     roles: ["CANDIDAT"],
     match: [/\b(cv|profil|candidature|postuler)\b/],
-    answer: "Pour améliorer votre dossier : 1) vérifiez que votre profil et vos coordonnées sont à jour ; 2) décrivez vos expériences avec des résultats concrets ; 3) adaptez les compétences mises en avant au poste visé ; 4) relisez les documents avant envoi ; 5) suivez ensuite l’état de vos candidatures dans votre espace. Ne partagez ici ni numéro d’identité ni information sensible.",
+    answer: "Pour améliorer votre dossier : 1) vérifiez que votre profil et vos coordonnées sont à jour ; 2) décrivez vos expériences avec des résultats concrets ; 3) adaptez les compétences mises en avant au poste visé ; 4) relisez les documents avant envoi ; 5) suivez l’état de vos candidatures dans votre espace. Ne partagez ici ni numéro d’identité ni information sensible.",
     questions: ["Souhaitez-vous travailler votre CV, votre profil ou une candidature précise ?", "Quel métier ciblez-vous ?"],
   },
   {
@@ -60,7 +60,7 @@ const WORKFLOWS: readonly GuidedWorkflow[] = [
 
 export function getGuidedWorkspaceAnswer(
   role: WorkspaceAssistantRole,
-  topic: WorkspaceAssistantTopic,
+  _topic: WorkspaceAssistantTopic,
   message: string,
   fallback: WorkspaceAssistantAnswer,
 ): WorkspaceAssistantAnswer {
