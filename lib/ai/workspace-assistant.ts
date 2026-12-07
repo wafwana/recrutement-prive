@@ -216,7 +216,9 @@ export function getWorkspaceAssistantTopic(
   if (admin) {
     if (hasAny(text, [/\b(autorisation|autorisations|permission|permissions|mes droits|mes acces)\b/])) return direct("admin_authorizations");
     if (hasAny(text, [/\b(configuration|parametre|parametres|reglage|reglages)\b/])) return direct("admin_configuration");
-        if (hasAny(text, [/\b(partenaire|partenaires|source partenaire|reseau partenaire)\b/])) return direct("owner_partners");
+    if (hasAny(text, [/\b(ajouter un partenaire|creer un partenaire|nouveau partenaire|nouvelle partenaire|ajouter partenaire|creer partenaire)\b/])) return direct("owner_new_partner");
+    if (hasAny(text, [/\b(recherche partenaires|recherche de partenaires|sourcing partenaires|sourcing de partenaires|sourcing des partenaires|prospection partenaires|prospection de partenaires)\b/])) return direct("owner_partner_sourcing");
+    if (hasAny(text, [/\b(partenaire|partenaires|source partenaire|sources partenaires|reseau partenaire|reseaux partenaires)\b/])) return direct("owner_partners");
   }
 
   if (hasAny(text, [/\b(tableau de bord|cockpit|accueil|vue generale|mon espace owner|espace owner)\b/])) {
