@@ -45,3 +45,15 @@ test("unmatched intents preserve the existing localized fallback", () => {
   const fallback = getWorkspaceAssistantFallback("fr", topic);
   assert.deepEqual(getGuidedWorkspaceAnswer("OWNER", topic, "Bonjour", fallback), fallback);
 });
+
+test("OWNER receives a complete candidate dossier, matching and human-approved outreach walkthrough", () => {
+  const message = "Comment utiliser la fiche candidat proactive pour le matching et envoyer les mails au candidat et à l’entreprise ?";
+  const topic = getWorkspaceAssistantTopic("OWNER", message);
+  const answer = getGuidedWorkspaceAnswer("OWNER", topic, message, getWorkspaceAssistantFallback("fr", topic));
+  assert.match(answer.answer, /Enregistrer cette recherche/i);
+  assert.match(answer.answer, /Confirme ou refuse chaque correspondance/i);
+  assert.match(answer.answer, /e-mail au candidat et proposition anonymisée à l’entreprise/i);
+  assert.match(answer.answer, /Valider et envoyer/i);
+  assert.match(answer.answer, /autorisation distincte du candidat/i);
+  assert.match(answer.answer, /signaux d’offres externes ne disposent pas actuellement/i);
+});
