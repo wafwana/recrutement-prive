@@ -90,7 +90,9 @@ test("each role is directed only to its own workspace features", () => {
 
   assert.equal(getWorkspaceAssistantTopic("CONSULTANT", "Ouvrir mon pipeline candidats", []), "consultant_pipeline");
   assert.equal(getWorkspaceAssistantActions("CONSULTANT", "consultant_pipeline")[0]?.href, "/espace/consultant/candidatures");
-  assert.equal(getWorkspaceAssistantTopic("CONSULTANT", "Ouvrir le sourcing", []), "consultant_sourcing");
+  assert.equal(getWorkspaceAssistantTopic("CONSULTANT", "Ouvrir le sourcing", []), "feature_unavailable");
+  assert.equal(getWorkspaceAssistantTopic("CONSULTANT", "Ouvrir le sourcing", ["SOURCING"]), "consultant_sourcing");
+  assert.equal(getWorkspaceAssistantActions("CONSULTANT", "consultant_sourcing", ["SOURCING"])[0]?.href, "/espace/consultant/sourcing");
   assert.equal(getWorkspaceAssistantTopic("CONSULTANT", "Valider les CV entrants", []), "feature_unavailable");
   assert.equal(getWorkspaceAssistantTopic("CONSULTANT", "Valider les CV entrants", ["CV_INTAKE"]), "consultant_cv_intake");
   assert.equal(getWorkspaceAssistantTopic("CONSULTANT", "Ouvrir le sourcing manuel", ["SOURCING"]), "feature_unavailable");
