@@ -24,6 +24,10 @@ export default async function OwnerCandidatesPage() {
         hasPermission(userId, role, "DOCUMENTS_DEPOSIT"),
       ]);
 
+  const provisionalCvCount = isOwner
+    ? await prisma.cvIntake.count({ where: { candidateId: null } })
+    : 0;
+
   const candidates = await prisma.user.findMany({
     where: { role: "CANDIDAT", status: "ACTIVE" },
     orderBy: { createdAt: "desc" },
@@ -68,6 +72,21 @@ export default async function OwnerCandidatesPage() {
           ← Retour au cockpit
         </Link>
       </div>
+
+      {isOwner ? (
+        <Link href="/espace/owner/cv-intake" className="mt-8 flex flex-col gap-3 border border-[#c7a15a]/40 bg-[#111] p-5 transition hover:border-[#c7a15a] sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p className="text-[10px] uppercase tracking-[0.18em] text-[#c7a15a]">Vivier à qualifier</p>
+            <h2 className="mt-2 font-serif text-2xl text-white">Dossiers CV importés et profils provisoires</h2>
+            <p className="mt-2 text-xs text-white/45">Vérifier l’identité et la provenance, contrôler l’autorisation, calculer les correspondances puis préparer une invitation ciblée.</p>
+          </div>
+          <div className="shrink-0 text-right">
+            <p className="font-serif text-3xl text-[#c7a15a]">{provisionalCvCount.toLocaleString("fr-FR")}</p>
+            <p className="text-[9px] uppercase tracking-wider text-white/35">CV non rattachés</p>
+            <span className="mt-2 inline-block text-[10px] uppercase tracking-wider text-[#c7a15a]">Ouvrir le registre →</span>
+          </div>
+        </Link>
+      ) : null}
 
       <div className="mt-10 grid gap-5">
         {candidates.map((candidate) => {

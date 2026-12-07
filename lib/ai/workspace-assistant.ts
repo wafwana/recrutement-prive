@@ -3,6 +3,7 @@ import type { Permission } from "@/lib/auth/permissions";
 export type WorkspaceAssistantRole = "OWNER" | "ADMIN" | "CONSULTANT" | "ENTREPRISE" | "CANDIDAT";
 export type WorkspaceAssistantTopic =
   | "workspace_navigation"
+  | "candidate_directory"
   | "recruiting_support"
   | "sourcing_strategy"
   | "career_profile"
@@ -36,10 +37,17 @@ export function getWorkspaceAssistantTopic(
 ): WorkspaceAssistantTopic {
   const text = message.toLowerCase();
   const has = (permission: Permission) => role === "OWNER" || permissions.includes(permission);
+  const wantsCandidateDirectory =
+    /\b(candidat(?:s)?|répertoire|repertoire|annuaire|fiche candidat|dossier candidat|base de candidats|base candidats|candidate directory|candidate database|candidate folder)\b/i.test(text) ||
+    /\b(trouve|trouver|ouvre|ouvrir|affiche|afficher|cherche|chercher|amène|emmène|navigate)\b.{0,40}\b(dossier|répertoire|repertoire|annuaire)\b/i.test(text);
   const wantsFinance = /\b(factur|devis|paiement|finance|fiscal|tva|comptab|invoice|quote|payment|accounting|tax|vat)\w*/i.test(text);
   const wantsSourcing = /\b(sourc|vivier|approch|matching|talent pool)\w*/i.test(text);
   const wantsProfile = /\b(cv|profil|profile|resume|résumé|compétence|skill|experience|expérience|candidatur|application)\w*/i.test(text);
   const wantsInterview = /\b(entretien|interview|recruteur)\w*/i.test(text);
+
+  // OWNER navigation requests are resolved locally and deterministically.
+  // This category never sends a candidate name, CV, or other free text to Gemini.
+  if (role === "OWNER" && wantsCandidateDirectory) return "candidate_directory";
 
   if ((role === "OWNER" || role === "ADMIN") && wantsFinance && has("FACTURATION")) {
     return "financial_process";
@@ -109,6 +117,9 @@ export function getWorkspaceAssistantActions(
   permissions: readonly Permission[] = [],
 ): WorkspaceAssistantAction[] {
   if (role === "OWNER") {
+    if (topic === "candidate_directory") {
+      return [{ labelKey: "ws_owner_candidates", href: "/espace/owner/candidats" }];
+    }
     if (topic === "financial_process") {
       return [
         { labelKey: "assistant_action_billing", href: "/espace/owner/facturation" },
@@ -157,6 +168,7 @@ export function getWorkspaceAssistantFallback(
   if (locale.toLowerCase().startsWith("fr")) {
     const answers: Record<WorkspaceAssistantTopic, string> = {
       workspace_navigation: "Je peux vous orienter dans votre espace et vous aider à préciser votre prochaine étape. Je n’ai pas accès aux dossiers ni aux données de la plateforme.",
+      candidate_directory: "Le répertoire des candidats s’ouvre avec le bouton ci-dessous. Sélectionnez un candidat actif pour accéder à son dossier intelligent.",
       recruiting_support: "Je peux vous aider à structurer une démarche de recrutement ou à clarifier un besoin, sans consulter de dossier ni inventer de prestation.",
       sourcing_strategy: "Je peux proposer des pistes générales pour organiser une recherche et qualifier les critères, sans accéder aux profils ni aux données de mission.",
       career_profile: "Je peux donner des conseils généraux pour présenter un parcours. N’ajoutez pas ici de données personnelles ou de contenu de CV.",
@@ -165,6 +177,18 @@ export function getWorkspaceAssistantFallback(
     };
     return { answer: answers[topic], questions: ["Quel est votre objectif principal ?"] };
   }
+  if (topic === "candidate_directory") {
+    const localizedDirectory: Record<string, WorkspaceAssistantAnswer> = {
+      en: { answer: "Open the candidates directory using the link below. Select an active candidate to open their intelligent dossier.", questions: [] },
+      es: { answer: "Abre el directorio de candidatos con el enlace siguiente. Selecciona un candidato activo para acceder a su expediente inteligente.", questions: [] },
+      de: { answer: "Öffnen Sie das Kandidatenverzeichnis über den folgenden Link. Wählen Sie einen aktiven Kandidaten aus, um dessen intelligente Akte zu öffnen.", questions: [] },
+      it: { answer: "Apri l’elenco dei candidati tramite il collegamento qui sotto. Seleziona un candidato attivo per aprire il suo dossier intelligente.", questions: [] },
+      ar: { answer: "افتح دليل المرشحين عبر الرابط أدناه. اختر مرشحًا نشطًا لفتح ملفه الذكي.", questions: [] },
+      nl: { answer: "Open het kandidatenoverzicht via de onderstaande link. Selecteer een actieve kandidaat om het intelligente dossier te openen.", questions: [] },
+    };
+    return localizedDirectory[locale] ?? localizedDirectory.en;
+  }
+
   const localized: Record<string, WorkspaceAssistantAnswer> = {
     en: { answer: "I can provide general guidance. I cannot access platform records or private data.", questions: ["What outcome are you aiming for?"] },
     es: { answer: "Puedo ofrecer orientación general. No puedo acceder a expedientes ni a datos privados.", questions: ["¿Qué resultado buscas?"] },

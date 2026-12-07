@@ -58,6 +58,8 @@ async function main() {
   let adminId: string | null = null;
   let consultantId: string | null = null;
   let candidateUserId: string | null = null;
+  let testCompanyId: string | null = null;
+  let testJobId: string | null = null;
   let child: ReturnType<typeof spawn> | null = null;
   let serverOutput = "";
   const jar = new Map<string, string>();
@@ -349,14 +351,55 @@ async function main() {
     const authorizedAnalysis = retried?.analysis as Record<string, unknown>;
     assert.equal(authorizedAnalysis.sourceFactsOnly, true);
 
+    // Record the verified direct-upload provenance before provisional matching.
+    const provenanceResponse = await fetch(`${BASE_URL}/api/owner/cv-intake/${persisted.id}/identity`, {
+      method: "PUT",
+      headers: { Cookie: cookieHeader(jar), "Content-Type": "application/json" },
+      body: JSON.stringify({
+        candidateName: "Synthetic CV Consent",
+        candidateEmail: consentEmail,
+        sourceType: "DIRECT_CANDIDATE",
+        sourceReference: "Synthetic candidate directly submitted this CV in the isolated E2E environment",
+        sourceCollectedAt: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(),
+      }),
+    });
+    assert.equal(provenanceResponse.status, 200, `OWNER provenance registration failed: ${(await provenanceResponse.clone().text()).slice(0, 500)}`);
+
+    const testCompany = await prisma.company.create({
+      data: { name: `E2E CV Invitation Company ${suffix}`, country: "France", status: "ACTIVE" },
+      select: { id: true },
+    });
+    testCompanyId = testCompany.id;
+    const testJob = await prisma.job.create({
+      data: {
+        companyId: testCompany.id,
+        title: "Synthetic CV Invitation Match",
+        description: "Synthetic internal offer created only for CV intake E2E matching.",
+        location: "France",
+        requiredSkills: Array.isArray(authorizedAnalysis.skills) ? authorizedAnalysis.skills as string[] : [],
+        requiredExperienceYears: 0,
+        status: "OPEN",
+      },
+      select: { id: true },
+    });
+    testJobId = testJob.id;
+
+    const internalMatchingResponse = await fetch(`${BASE_URL}/api/owner/cv-intake/${persisted.id}/matching`, {
+      method: "POST",
+      headers: { Cookie: cookieHeader(jar), "Content-Type": "application/json" },
+    });
+    assert.equal(internalMatchingResponse.status, 200, `OWNER internal matching failed: ${(await internalMatchingResponse.clone().text()).slice(0, 500)}`);
+    const internalMatchingBody = await internalMatchingResponse.json() as { matches: Array<{ jobId: string; score: number }> };
+    assert.ok(internalMatchingBody.matches.some((match) => match.jobId === testJob.id && match.score >= 25), "Selected E2E job must be returned as an internal potential match");
+
     const provisionalAfterConsent = await prisma.sourcedCandidate.findUnique({ where: { source_externalId: { source: "PLATFORM_CV_INTAKE", externalId: "cv-intake:" + persisted.id } } });
     assert.ok(provisionalAfterConsent, "Authorized and analyzed CV must create one provisional sourced candidate");
     assert.equal(provisionalAfterConsent.consentStatus, "AUTHORIZED");
     assert.equal(provisionalAfterConsent.status, "DETECTED");
 
-    const delegatedInvite = await fetch(`${BASE_URL}/api/owner/cv-intake/invite`, { method: "POST", headers: { Cookie: cookieHeader(adminJar), "Content-Type": "application/json" }, body: JSON.stringify({ intakeId: persisted.id }) });
+    const delegatedInvite = await fetch(`${BASE_URL}/api/owner/cv-intake/invite`, { method: "POST", headers: { Cookie: cookieHeader(adminJar), "Content-Type": "application/json" }, body: JSON.stringify({ intakeId: persisted.id, jobId: testJob.id }) });
     assert.equal(delegatedInvite.status, 403, "CV_INTAKE permission must not grant the OWNER-only invitation action");
-    const inviteAfterConsent = await fetch(`${BASE_URL}/api/owner/cv-intake/invite`, { method: "POST", headers: { Cookie: cookieHeader(jar), "Content-Type": "application/json" }, body: JSON.stringify({ intakeId: persisted.id }) });
+    const inviteAfterConsent = await fetch(`${BASE_URL}/api/owner/cv-intake/invite`, { method: "POST", headers: { Cookie: cookieHeader(jar), "Content-Type": "application/json" }, body: JSON.stringify({ intakeId: persisted.id, jobId: testJob.id }) });
     assert.equal(inviteAfterConsent.status, 502, "Explicit invitation action should reach mail delivery after consent; CI has no mail provider configured");
     const invitedUser = await prisma.user.findUnique({
       where: { email: consentEmail },
@@ -525,6 +568,8 @@ async function main() {
         await prisma.auditLog.deleteMany({ where: { targetType: "CV_INTAKE", targetId: { in: ids } } });
         await prisma.cvIntake.deleteMany({ where: { id: { in: ids } } });
       }
+      if (testJobId) await prisma.job.deleteMany({ where: { id: testJobId } }).catch(() => undefined);
+      if (testCompanyId) await prisma.company.deleteMany({ where: { id: testCompanyId } }).catch(() => undefined);
       const candidateIds = records.map((record) => record.candidateId).filter((id): id is string => Boolean(id));
       if (candidateIds.length) {
         await prisma.candidateDocument.deleteMany({ where: { candidateId: { in: candidateIds } } });

@@ -41,7 +41,26 @@ type Cv = {
   invitationSentAt: string | null;
   folderPath: string;
   analysis: Analysis | null;
-  matching: { suggestedMatches?: Array<{ jobId: string; title: string; score: number }>; generatedAt?: string } | null;
+  matching: {
+    suggestedMatches?: Array<{ jobId: string; title: string; score: number }>;
+    generatedAt?: string;
+    internalJobMatches?: Array<{
+      jobId: string;
+      companyId: string;
+      title: string;
+      companyName: string;
+      location: string;
+      score: number;
+      matchedSkills: string[];
+      missingSkills: string[];
+      reasons: string[];
+      strengths: string[];
+      risksAndReserves: string[];
+      evaluatedAt: string;
+    }>;
+    internalMatchMeta?: { evaluatedCount: number; potentialCount: number; truncated: boolean; calculatedAt: string; method: string };
+    provenance?: { sourceType?: string; sourceReference?: string; sourceCollectedAt?: string; recordedAt?: string };
+  } | null;
   analyzedAt: string | null;
   status: string;
   createdAt: string;
@@ -91,20 +110,40 @@ export default function RealCvRegistryPage() {
   const [retryingId, setRetryingId] = useState<string | null>(null);
   const [invitingId, setInvitingId] = useState<string | null>(null);
   const [message, setMessage] = useState("");
-  const [showCompleted, setShowCompleted] = useState(false);
+  const [showCompleted, setShowCompleted] = useState(true);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [processingAll, setProcessingAll] = useState(false);
+  const [identityById, setIdentityById] = useState<Record<string, { name: string; email: string; sourceType: string; sourceReference: string; sourceCollectedAt: string }>>({});
+  const [savingIdentityId, setSavingIdentityId] = useState<string | null>(null);
+  const [matchingBusyId, setMatchingBusyId] = useState<string | null>(null);
 
   async function load() {
-    const query = search.trim() ? `?q=${encodeURIComponent(search.trim())}` : "";
-    const res = await fetch(`/api/owner/cv-intake${query}`, { cache: "no-store" });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.error || "Accès refusé.");
-    setItems(data.documents || []);
-    setFolders(data.folders || []);
-    setCanManageConsent(data.canManageConsent === true);
-    setCanInviteCandidates(data.canInviteCandidates === true);
-    setCanReprocess(data.canReprocess === true);
+    const documents: Cv[] = [];
+    let cursor: string | null = null;
+    let pageCount = 0;
+    let permissions: { canManageConsent?: boolean; canInviteCandidates?: boolean; canReprocess?: boolean } = {};
+    do {
+      const params = new URLSearchParams();
+      if (search.trim()) params.set("q", search.trim());
+      if (cursor) params.set("cursor", cursor);
+      const response = await fetch(`/api/owner/cv-intake?${params.toString()}`, { cache: "no-store" });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Accès refusé.");
+      documents.push(...(Array.isArray(data.documents) ? data.documents as Cv[] : []));
+      permissions = data;
+      setCanManageConsent(data.canManageConsent === true);
+      setCanInviteCandidates(data.canInviteCandidates === true);
+      setCanReprocess(data.canReprocess === true);
+      cursor = typeof data.nextCursor === "string" && data.nextCursor ? data.nextCursor : null;
+      pageCount += 1;
+      if (pageCount > 100) throw new Error("Le registre contient un nombre anormal de pages. Recherche interrompue pour éviter une boucle.");
+    } while (cursor);
+
+    setItems(documents);
+    setFolders([...new Set(documents.map((item) => item.folderPath))].sort());
+    setCanManageConsent(permissions.canManageConsent === true);
+    setCanInviteCandidates(permissions.canInviteCandidates === true);
+    setCanReprocess(permissions.canReprocess === true);
   }
 
   useEffect(() => {
@@ -286,7 +325,73 @@ export default function RealCvRegistryPage() {
     await processBatch(failedFiles);
   }
 
-  async function inviteCandidate(cv: Cv) {
+  async function saveCandidateIdentity(cv: Cv) {
+    if (!canInviteCandidates) {
+      setMessage("La correction des coordonnées d’un CV est réservée à l’OWNER.");
+      return;
+    }
+    const values = identityById[cv.id] || {
+      name: cv.candidateName || "",
+      email: cv.candidateEmail || "",
+      sourceType: cv.matching?.provenance?.sourceType || "",
+      sourceReference: cv.matching?.provenance?.sourceReference || "",
+      sourceCollectedAt: cv.matching?.provenance?.sourceCollectedAt?.slice(0, 10) || "",
+    };
+    setSavingIdentityId(cv.id);
+    setMessage("");
+    try {
+      const response = await fetch(`/api/owner/cv-intake/${encodeURIComponent(cv.id)}/identity`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ candidateName: values.name, candidateEmail: values.email, sourceType: values.sourceType, sourceReference: values.sourceReference, sourceCollectedAt: values.sourceCollectedAt }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Mise à jour des coordonnées impossible.");
+      setItems((current) => current.map((item) => item.id === cv.id ? { ...item, candidateName: data.candidateName, candidateEmail: data.candidateEmail } : item));
+      setIdentityById((current) => ({ ...current, [cv.id]: { name: data.candidateName || "", email: data.candidateEmail || "", sourceType: data.sourceType || "", sourceReference: data.sourceReference || "", sourceCollectedAt: data.sourceCollectedAt?.slice(0, 10) || "" } }));
+      setItems((current) => current.map((item) => item.id === cv.id ? { ...item, matching: { ...(item.matching || {}), provenance: { sourceType: data.sourceType, sourceReference: data.sourceReference, sourceCollectedAt: data.sourceCollectedAt } } } : item));
+      setMessage(data.message || "Coordonnées enregistrées. Aucun e-mail n’a été envoyé.");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Mise à jour des coordonnées impossible.");
+    } finally {
+      setSavingIdentityId(null);
+    }
+  }
+
+  async function calculateInternalMatches(cv: Cv) {
+    if (!canReprocess || cv.consentStatus !== "AUTHORIZED" || cv.status !== "ANALYSE_OK" || cv.candidateId) {
+      setMessage("Le matching interne exige un CV analysé, non rattaché à un compte et une autorisation d’exploitation vérifiée.");
+      return;
+    }
+    setMatchingBusyId(cv.id);
+    setMessage("");
+    try {
+      const response = await fetch(`/api/owner/cv-intake/${encodeURIComponent(cv.id)}/matching`, { method: "POST" });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Calcul du matching impossible.");
+      setItems((current) => current.map((item) => item.id === cv.id ? {
+        ...item,
+        matching: {
+          ...(item.matching || {}),
+          internalJobMatches: data.matches || [],
+          internalMatchMeta: {
+            evaluatedCount: data.evaluatedCount || 0,
+            potentialCount: data.potentialCount || 0,
+            truncated: data.truncated === true,
+            calculatedAt: data.calculatedAt,
+            method: "DETERMINISTIC_INTERNAL_JOB_MATCHING",
+          },
+        },
+      } : item));
+      setMessage(data.message || `Matching terminé : ${data.potentialCount || 0} correspondance(s) potentielle(s).`);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Calcul du matching impossible.");
+    } finally {
+      setMatchingBusyId(null);
+    }
+  }
+
+  async function inviteCandidate(cv: Cv, jobId: string) {
     if (!canInviteCandidates) {
       setMessage("La création de compte et l’invitation sont réservées à l’OWNER.");
       return;
@@ -295,18 +400,22 @@ export default function RealCvRegistryPage() {
       setMessage("L’autorisation d’exploitation doit être validée avant toute invitation.");
       return;
     }
+    if (!cv.matching?.internalJobMatches?.some((match) => match.jobId === jobId)) {
+      setMessage("Le matching sélectionné n’est plus présent dans le dossier. Recalcule-le avant l’invitation.");
+      return;
+    }
     if (!cv.candidateEmail?.trim()) {
       setMessage("Aucune adresse e-mail n’est associée à ce CV. Renseigne ou corrige l’adresse avant d’inviter le candidat.");
       return;
     }
-    if (!window.confirm(`Envoyer une invitation à ${cv.candidateEmail} pour valider son profil et créer son accès ?`)) return;
+    if (!window.confirm(`Envoyer une invitation personnalisée à ${cv.candidateEmail} après le matching de cette recherche ?`)) return;
     setInvitingId(cv.id);
     setMessage("");
     try {
       const res = await fetch("/api/owner/cv-intake/invite", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ intakeId: cv.id }),
+        body: JSON.stringify({ intakeId: cv.id, jobId }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Invitation impossible.");
@@ -423,6 +532,11 @@ export default function RealCvRegistryPage() {
     }
   }
 
+  const completedCount = items.filter(isCompleted).length;
+  const authorizedCount = items.filter((item) => item.consentStatus === "AUTHORIZED").length;
+  const linkedCount = items.filter((item) => Boolean(item.candidateId)).length;
+  const matchingCount = items.filter((item) => (item.matching?.internalJobMatches?.length || 0) > 0).length;
+
   return (
     <section className="mx-auto w-[min(1280px,calc(100%-40px))] py-12 md:py-20">
       <BackButton />
@@ -431,6 +545,13 @@ export default function RealCvRegistryPage() {
       <p className="mt-4 max-w-4xl text-sm leading-7 text-white/50">
         L'original est conservé intégralement, identifié par empreinte SHA-256 et jamais réécrit. L'analyse enrichie, le classement et le matching sont des données dérivées et révisables.
       </p>
+      <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="border border-white/10 bg-[#111] p-4"><p className="text-[9px] uppercase tracking-wider text-white/35">CV conservés dans le registre</p><p className="mt-2 font-serif text-3xl text-white">{items.length.toLocaleString("fr-FR")}</p></div>
+        <div className="border border-white/10 bg-[#111] p-4"><p className="text-[9px] uppercase tracking-wider text-white/35">Analyses terminées</p><p className="mt-2 font-serif text-3xl text-[#c7a15a]">{completedCount.toLocaleString("fr-FR")}</p></div>
+        <div className="border border-white/10 bg-[#111] p-4"><p className="text-[9px] uppercase tracking-wider text-white/35">Autorisations vérifiées</p><p className="mt-2 font-serif text-3xl text-emerald-200">{authorizedCount.toLocaleString("fr-FR")}</p></div>
+        <div className="border border-white/10 bg-[#111] p-4"><p className="text-[9px] uppercase tracking-wider text-white/35">Profils / matchings provisoires</p><p className="mt-2 font-serif text-3xl text-white">{linkedCount.toLocaleString("fr-FR")} / {matchingCount.toLocaleString("fr-FR")}</p></div>
+      </div>
+      <p className="mt-3 text-[10px] leading-5 text-white/35">Les CV finalisés sont affichés par défaut. Une analyse terminée ne vaut ni autorisation d’exploitation, ni création de compte, ni accord de contact.</p>
 
       <div className="mt-8 border border-white/10 bg-[#111] p-6">
         <h2 className="font-serif text-2xl text-white">Intégrer un CV réel</h2>
@@ -576,6 +697,37 @@ export default function RealCvRegistryPage() {
             ) : (
               <p className="mb-4 text-[10px] uppercase tracking-[0.12em] text-emerald-300">Traitement finalisé · conservé dans l’historique</p>
             )}
+            {canInviteCandidates ? (
+              <div className="mt-4 border border-white/10 bg-[#0b0f14] p-4">
+                <p className="text-[9px] uppercase tracking-[0.14em] text-white/40">Vérification OWNER · identité et provenance du CV</p>
+                <div className="mt-3 grid gap-3 md:grid-cols-2">
+                  <label className="text-[9px] uppercase tracking-[0.14em] text-white/40">Nom candidat
+                    <input value={identityById[cv.id]?.name ?? cv.candidateName ?? ""} onChange={(event) => setIdentityById((current) => ({ ...current, [cv.id]: { name: event.target.value, email: current[cv.id]?.email ?? cv.candidateEmail ?? "", sourceType: current[cv.id]?.sourceType ?? cv.matching?.provenance?.sourceType ?? "", sourceReference: current[cv.id]?.sourceReference ?? cv.matching?.provenance?.sourceReference ?? "", sourceCollectedAt: current[cv.id]?.sourceCollectedAt ?? cv.matching?.provenance?.sourceCollectedAt?.slice(0, 10) ?? "" } }))} maxLength={120} className="mt-2 w-full border border-white/10 bg-[#111] px-3 py-2 text-xs text-white" placeholder="Nom identifié et vérifié dans le CV" />
+                  </label>
+                  <label className="text-[9px] uppercase tracking-[0.14em] text-white/40">Adresse e-mail candidat
+                    <input type="email" value={identityById[cv.id]?.email ?? cv.candidateEmail ?? ""} onChange={(event) => setIdentityById((current) => ({ ...current, [cv.id]: { name: current[cv.id]?.name ?? cv.candidateName ?? "", email: event.target.value, sourceType: current[cv.id]?.sourceType ?? cv.matching?.provenance?.sourceType ?? "", sourceReference: current[cv.id]?.sourceReference ?? cv.matching?.provenance?.sourceReference ?? "", sourceCollectedAt: current[cv.id]?.sourceCollectedAt ?? cv.matching?.provenance?.sourceCollectedAt?.slice(0, 10) ?? "" } }))} maxLength={254} className="mt-2 w-full border border-white/10 bg-[#111] px-3 py-2 text-xs text-white" placeholder="Adresse e-mail vérifiée manuellement" />
+                  </label>
+                  <label className="text-[9px] uppercase tracking-[0.14em] text-white/40">Origine réelle du CV
+                    <select value={identityById[cv.id]?.sourceType ?? cv.matching?.provenance?.sourceType ?? ""} onChange={(event) => setIdentityById((current) => ({ ...current, [cv.id]: { name: current[cv.id]?.name ?? cv.candidateName ?? "", email: current[cv.id]?.email ?? cv.candidateEmail ?? "", sourceType: event.target.value, sourceReference: current[cv.id]?.sourceReference ?? cv.matching?.provenance?.sourceReference ?? "", sourceCollectedAt: current[cv.id]?.sourceCollectedAt ?? cv.matching?.provenance?.sourceCollectedAt?.slice(0, 10) ?? "" } }))} className="mt-2 w-full border border-white/10 bg-[#111] px-3 py-2 text-xs text-white">
+                      <option value="">Sélectionner la source</option>
+                      <option value="DIRECT_CANDIDATE">Transmis directement par le candidat</option>
+                      <option value="PUBLIC_PROFILE">Profil public / réseau professionnel</option>
+                      <option value="REFERRAL">Recommandation</option>
+                      <option value="PARTNER">Partenaire ou cabinet</option>
+                      <option value="OTHER">Autre source documentée</option>
+                    </select>
+                  </label>
+                  <label className="text-[9px] uppercase tracking-[0.14em] text-white/40">Date de collecte du CV
+                    <input type="date" value={identityById[cv.id]?.sourceCollectedAt ?? cv.matching?.provenance?.sourceCollectedAt?.slice(0, 10) ?? ""} onChange={(event) => setIdentityById((current) => ({ ...current, [cv.id]: { name: current[cv.id]?.name ?? cv.candidateName ?? "", email: current[cv.id]?.email ?? cv.candidateEmail ?? "", sourceType: current[cv.id]?.sourceType ?? cv.matching?.provenance?.sourceType ?? "", sourceReference: current[cv.id]?.sourceReference ?? cv.matching?.provenance?.sourceReference ?? "", sourceCollectedAt: event.target.value } }))} className="mt-2 w-full border border-white/10 bg-[#111] px-3 py-2 text-xs text-white" />
+                  </label>
+                  <label className="md:col-span-2 text-[9px] uppercase tracking-[0.14em] text-white/40">Référence précise / URL / preuve de provenance
+                    <textarea value={identityById[cv.id]?.sourceReference ?? cv.matching?.provenance?.sourceReference ?? ""} onChange={(event) => setIdentityById((current) => ({ ...current, [cv.id]: { name: current[cv.id]?.name ?? cv.candidateName ?? "", email: current[cv.id]?.email ?? cv.candidateEmail ?? "", sourceType: current[cv.id]?.sourceType ?? cv.matching?.provenance?.sourceType ?? "", sourceReference: event.target.value, sourceCollectedAt: current[cv.id]?.sourceCollectedAt ?? cv.matching?.provenance?.sourceCollectedAt?.slice(0, 10) ?? "" } }))} rows={2} maxLength={500} className="mt-2 w-full border border-white/10 bg-[#111] px-3 py-2 text-xs text-white" placeholder="URL publique exacte, preuve de transmission directe, référence du partenaire, etc." />
+                  </label>
+                </div>
+                <button type="button" disabled={savingIdentityId === cv.id} onClick={() => void saveCandidateIdentity(cv)} className="mt-3 border border-[#c7a15a] px-4 py-2 text-[9px] uppercase tracking-wider text-[#c7a15a] disabled:opacity-40">{savingIdentityId === cv.id ? "Enregistrement…" : "Enregistrer l’identité et la provenance"}</button>
+                <p className="mt-2 text-[10px] text-white/30">Cette saisie ne vaut pas consentement à la conservation dans le vivier et ne déclenche aucun contact.</p>
+              </div>
+            ) : null}
             <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
               <div>
                 <div className="flex flex-wrap items-center gap-2">
@@ -591,14 +743,8 @@ export default function RealCvRegistryPage() {
                 <p className="mt-1 text-[10px] text-white/25">SHA-256 : {cv.originalSha256}</p>
               </div>
               <div className="flex flex-wrap gap-2">
-                {canInviteCandidates && cv.candidateEmail && cv.consentStatus === "AUTHORIZED" && !["SENT", "ACCOUNT_ALREADY_ACTIVE"].includes(cv.invitationStatus || "") ? (
-                  <button
-                    disabled={invitingId === cv.id}
-                    onClick={() => inviteCandidate(cv)}
-                    className="border border-[#c7a15a] px-4 py-2 text-[10px] uppercase tracking-[0.15em] text-[#c7a15a] disabled:opacity-40"
-                  >
-                    {invitingId === cv.id ? "Envoi…" : cv.candidateId ? "Inviter candidat" : "Créer accès et inviter"}
-                  </button>
+                {canInviteCandidates && cv.candidateEmail && cv.consentStatus === "AUTHORIZED" && !["SENT", "ACCOUNT_ALREADY_ACTIVE"].includes(cv.invitationStatus || "") && !cv.matching?.internalJobMatches?.length ? (
+                  <span className="text-[10px] text-white/35">Calcule d’abord le matching interne avant d’inviter ce candidat.</span>
                 ) : null}
                 {cv.invitationStatus === "SENT" ? <span className="text-xs text-emerald-300">Invitation envoyée {cv.invitationSentAt ? "le " + new Date(cv.invitationSentAt).toLocaleString("fr-FR") : ""}</span> : null}
                 {cv.invitationStatus === "ACCOUNT_ALREADY_ACTIVE" ? <span className="text-xs text-white/45">Compte candidat déjà actif</span> : null}
@@ -663,6 +809,42 @@ export default function RealCvRegistryPage() {
                     {(cv.matching?.suggestedMatches || cv.analysis.suggestedMatches || []).slice(0, 5).map((m) => `${m.title} (${m.score}/100)`).join(" · ") ||
                       "Aucune offre ouverte correspondante actuellement."}
                   </p>
+                </div>
+                <div className="lg:col-span-2 border-t border-white/10 pt-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <p className="text-[10px] uppercase tracking-[0.2em] text-white/35">Matching des recherches internes</p>
+                      <p className="mt-1 text-[10px] text-white/40">Comparaison déterministe avec les offres ouvertes de Recrutement Privé. Aucun compte n’est créé à cette étape.</p>
+                    </div>
+                    {canReprocess && cv.consentStatus === "AUTHORIZED" && !cv.candidateId ? (
+                      <button type="button" disabled={matchingBusyId === cv.id} onClick={() => void calculateInternalMatches(cv)} className="border border-[#c7a15a] px-3 py-2 text-[9px] uppercase tracking-wider text-[#c7a15a] disabled:opacity-40">
+                        {matchingBusyId === cv.id ? "Calcul…" : "Calculer les correspondances"}
+                      </button>
+                    ) : null}
+                  </div>
+                  {cv.matching?.internalMatchMeta ? <p className="mt-2 text-[10px] text-white/35">{cv.matching.internalMatchMeta.potentialCount} correspondance(s) potentielle(s) · {cv.matching.internalMatchMeta.evaluatedCount} offre(s) évaluée(s) · {new Date(cv.matching.internalMatchMeta.calculatedAt).toLocaleString("fr-FR")}{cv.matching.internalMatchMeta.truncated ? " · évaluation limitée à 500 offres" : ""}</p> : null}
+                  {cv.matching?.internalJobMatches?.length ? (
+                    <div className="mt-3 space-y-3">
+                      {cv.matching.internalJobMatches.map((match) => (
+                        <article key={match.jobId} className="border border-white/10 bg-[#0b0f14] p-4">
+                          <div className="flex flex-wrap items-start justify-between gap-3">
+                            <div>
+                              <h3 className="text-sm font-medium text-white">{match.title}</h3>
+                              <p className="mt-1 text-xs text-white/55">{match.companyName} · {match.location}</p>
+                            </div>
+                            <p className="text-xl text-[#c7a15a]">{match.score}% <span className="text-[9px] text-white/35">indicatif</span></p>
+                          </div>
+                          <p className="mt-2 text-[10px] text-white/45">Compétences : {match.matchedSkills.join(" · ") || "Aucune confirmée"}{match.missingSkills.length ? ` · À vérifier : ${match.missingSkills.join(" · ")}` : ""}</p>
+                          <ul className="mt-2 space-y-1">{match.reasons.slice(0, 4).map((reason) => <li key={reason} className="text-[10px] text-white/40">• {reason}</li>)}</ul>
+                          {canInviteCandidates && cv.candidateEmail && cv.consentStatus === "AUTHORIZED" && !["SENT", "ACCOUNT_ALREADY_ACTIVE"].includes(cv.invitationStatus || "") ? (
+                            <button type="button" disabled={invitingId === cv.id} onClick={() => void inviteCandidate(cv, match.jobId)} className="mt-3 border border-emerald-500/40 px-3 py-2 text-[9px] uppercase tracking-wider text-emerald-200 disabled:opacity-40">
+                              {invitingId === cv.id ? "Préparation de l’invitation…" : "Créer l’accès et proposer cette recherche"}
+                            </button>
+                          ) : !cv.candidateEmail ? <p className="mt-3 text-[10px] text-amber-200/60">Adresse e-mail manquante : vérifie-la avant de contacter le candidat.</p> : null}
+                        </article>
+                      ))}
+                    </div>
+                  ) : <p className="mt-3 text-[10px] text-white/35">Aucune correspondance interne enregistrée. Vérifie l’autorisation puis calcule le matching.</p>}
                 </div>
               </div>
             ) : (

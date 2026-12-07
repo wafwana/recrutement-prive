@@ -5,6 +5,7 @@ import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { isCandidateIntelligenceEnabled } from "@/lib/intelligence/feature-flags";
 import { collectCandidateOpportunityMatches } from "@/lib/intelligence/candidate-exploration";
+import CandidateMatchOutreach from "./CandidateMatchOutreach";
 
 type JsonRecord = Record<string, unknown>;
 
@@ -281,6 +282,16 @@ export default async function OwnerCandidateDossierPage({
                       </form>
                     ))}
                   </div>
+                ) : null}
+                {relation.reviewStatus === "CONFIRMED" && match.sourceClass === "PUBLISHED_PLATFORM_JOB" && match.jobId && match.companyId ? (
+                  <CandidateMatchOutreach
+                    candidateId={candidate.id}
+                    jobId={match.jobId}
+                    jobTitle={match.title}
+                    companyName={match.companyName || "Entreprise"}
+                  />
+                ) : relation.reviewStatus !== "CONFIRMED" ? (
+                  <p className="mt-3 text-[10px] text-white/35">Confirme d’abord cette correspondance pour préparer un message au candidat ou une proposition anonymisée à l’entreprise.</p>
                 ) : null}
               </div>
             ) : <p className="mt-3 text-[10px] text-white/35">Enregistre la recherche pour historiser puis valider ou refuser cette correspondance.</p>;
