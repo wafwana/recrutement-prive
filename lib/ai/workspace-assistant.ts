@@ -283,20 +283,26 @@ export function getWorkspaceAssistantActions(
     return action ? [action] : [{ labelKey: "assistant_action_workspace", href: "/espace/owner" }];
   }
   if (role === "ADMIN") {
-    if (topic === "admin_dashboard" || topic === "admin_authorizations") return [OWNER_ACTIONS[topic]!];
+    if (topic === "workspace_navigation" || topic === "admin_dashboard" || topic === "admin_authorizations") {
+      return [OWNER_ACTIONS[topic === "workspace_navigation" ? "admin_dashboard" : topic]!];
+    }
     if (topic === "shared_help" || topic === "shared_mailings") return [OWNER_ACTIONS[topic]!];
     if (topic === "shared_messages") return resolveAdminAction("owner_messages", permissions);
     return resolveAdminAction(topic, permissions);
   }
   if (role === "CONSULTANT") {
-    if (topic === "consultant_dashboard" || topic === "consultant_pipeline" || topic === "consultant_sourcing" || topic === "shared_help" || topic === "shared_mailings" || topic === "shared_messages") return [OWNER_ACTIONS[topic]!];
+    if (topic === "workspace_navigation" || topic === "consultant_dashboard" || topic === "consultant_pipeline" || topic === "consultant_sourcing" || topic === "shared_help" || topic === "shared_mailings" || topic === "shared_messages") {
+      return [OWNER_ACTIONS[topic === "workspace_navigation" ? "consultant_dashboard" : topic]!];
+    }
     if (topic === "consultant_cv_intake" && permissions.includes("CV_INTAKE")) return [OWNER_ACTIONS.consultant_cv_intake!];
     if (topic === "consultant_tech" && permissions.includes("TECH_SOLUTIONS_MANAGE")) return [OWNER_ACTIONS.consultant_tech!];
     if (topic === "recruiting_support") return [OWNER_ACTIONS.consultant_dashboard!];
     return [];
   }
   if (role === "ENTREPRISE") {
-    if (topic === "company_dashboard" || topic === "company_offers" || topic === "company_applications" || topic === "company_presentations" || topic === "shared_messages") return [OWNER_ACTIONS[topic]!];
+    if (topic === "workspace_navigation" || topic === "company_dashboard" || topic === "company_offers" || topic === "company_applications" || topic === "company_presentations" || topic === "shared_messages") {
+      return [OWNER_ACTIONS[topic === "workspace_navigation" ? "company_dashboard" : topic]!];
+    }
     if (topic === "recruiting_support") return [OWNER_ACTIONS.company_dashboard!];
     return [];
   }
