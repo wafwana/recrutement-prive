@@ -355,6 +355,8 @@ export function getWorkspaceAssistantFallback(locale: string, topic: WorkspaceAs
       owner_profile_qualification: "Ouvrez la qualification des profils avec le raccourci ci-dessous.",
       owner_candidate_sources: "Ouvrez le registre des sources candidats avec le raccourci ci-dessous.",
       owner_sourcing_configuration: "Ouvrez la configuration du sourcing avec le raccourci ci-dessous.",
+      owner_manual_sourcing: "Ouvrez le sourcing manuel pour gérer les recherches et les dossiers candidats avec le raccourci ci-dessous.",
+      owner_new_partner: "Ouvrez le formulaire de création d’un partenaire avec le raccourci ci-dessous.",
       owner_enterprise_offer_sourcing: "Ouvrez le sourcing des offres entreprises avec le raccourci ci-dessous.",
       owner_cv_matching: "Ouvrez le moteur de matching CV avec le raccourci ci-dessous.",
       owner_executive_search: "Ouvrez l’espace Executive Search et contacts sécurisés avec le raccourci ci-dessous.",
