@@ -59,3 +59,24 @@ test("platform management and financial analysis remain OWNER-only", () => {
     assert.equal(getOwnerCopilotResult(role, "Analyse la rentabilité"), null);
   }
 });
+
+test("OWNER can request end-to-end technical maintenance in plain language", () => {
+  const result = getOwnerCopilotResult(
+    "OWNER",
+    "Vérifie ce qui ne fonctionne pas, corrige-le et développe ce qui manque",
+  );
+  assert.equal(result?.intent, "full_platform_maintenance");
+  assert.equal(result?.questions.length, 0);
+  assert.match(result?.answer ?? "", /causes racines/i);
+  assert.match(result?.answer ?? "", /sans validation OWNER explicite/i);
+  assert.ok((result?.nextSteps.length ?? 0) >= 6);
+});
+
+test("end-to-end technical maintenance remains OWNER-only", () => {
+  for (const role of ["ADMIN", "CONSULTANT", "ENTREPRISE", "CANDIDAT"] as const) {
+    assert.equal(
+      getOwnerCopilotResult(role, "Vérifie ce qui ne fonctionne pas, corrige-le et développe ce qui manque"),
+      null,
+    );
+  }
+});
