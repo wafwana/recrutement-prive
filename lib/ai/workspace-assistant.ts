@@ -7,10 +7,10 @@ export type WorkspaceAssistantTopic =
   | "owner_dashboard" | "owner_cv_intake" | "owner_cv_library" | "owner_anonymized_cvs" | "owner_archiving"
   | "owner_documents" | "owner_jobs_taxonomy" | "owner_sourcing" | "owner_proactive_research"
   | "owner_matching_operations" | "owner_sourcing_matching" | "owner_sourcing_countries" | "owner_profile_qualification"
-  | "owner_candidate_sources" | "owner_sourcing_configuration" | "owner_enterprise_offer_sourcing" | "owner_cv_matching"
+  | "owner_candidate_sources" | "owner_sourcing_configuration" | "owner_manual_sourcing" | "owner_enterprise_offer_sourcing" | "owner_cv_matching"
   | "owner_executive_search" | "owner_candidatures" | "owner_companies" | "owner_add_company" | "owner_crm"
   | "owner_world_map" | "owner_offers" | "owner_add_offer" | "owner_offer_pool" | "owner_partners"
-  | "owner_partner_sourcing" | "owner_billing" | "owner_pre_accounting" | "owner_expenses" | "owner_services_pricing"
+  | "owner_partner_sourcing" | "owner_new_partner" | "owner_billing" | "owner_pre_accounting" | "owner_expenses" | "owner_services_pricing"
   | "owner_admin_management" | "owner_consultants" | "owner_permissions" | "owner_messages" | "owner_mailings"
   | "owner_presentations" | "owner_secure_contacts" | "owner_help" | "owner_incidents" | "owner_tech_overview"
   | "owner_tech_crm" | "owner_tech_sourcing" | "owner_tech_projects" | "admin_dashboard" | "admin_authorizations"
@@ -49,6 +49,7 @@ const OWNER_ACTIONS: Partial<Record<WorkspaceAssistantTopic, WorkspaceAssistantA
   owner_profile_qualification: { labelKey: "ws_owner_profile_qualification", href: "/espace/owner/sourcing/qualification" },
   owner_candidate_sources: { labelKey: "ws_owner_candidate_sources", href: "/espace/owner/sourcing/sources" },
   owner_sourcing_configuration: { labelKey: "ws_owner_sourcing_configuration", href: "/espace/owner/sourcing/sourcing" },
+  owner_manual_sourcing: { labelKey: "ws_owner_sourcing", href: "/espace/owner/sourcing-manuel" },
   owner_enterprise_offer_sourcing: { labelKey: "ws_admin_enterprise_offer_sourcing", href: "/espace/owner/sourcing/offres" },
   owner_cv_matching: { labelKey: "ws_owner_matching", href: "/espace/owner/cv-matching" },
   owner_executive_search: { labelKey: "ws_owner_executive_search", href: "/espace/owner/contacts-securises" },
@@ -60,6 +61,7 @@ const OWNER_ACTIONS: Partial<Record<WorkspaceAssistantTopic, WorkspaceAssistantA
   owner_add_offer: { labelKey: "ws_owner_add_offer", href: "/espace/owner/offres/nouvelle" },
   owner_offer_pool: { labelKey: "ws_owner_offer_pool", href: "/espace/owner/offres-vivier" },
   owner_partners: { labelKey: "ws_owner_partners_sources", href: "/espace/owner/partenaires" },
+  owner_new_partner: { labelKey: "ws_owner_partners_sources", href: "/espace/owner/partenaires/nouveau" },
   owner_partner_sourcing: { labelKey: "ws_owner_partner_sourcing", href: "/espace/owner/partenaires/sourcing" },
   owner_billing: { labelKey: "ws_owner_billing", href: "/espace/owner/facturation" },
   owner_pre_accounting: { labelKey: "ws_owner_pre_accounting", href: "/espace/owner/pre-comptabilite" },
@@ -118,6 +120,7 @@ const ADMIN_ACTIONS: Partial<Record<WorkspaceAssistantTopic, AdminActionDefiniti
   owner_profile_qualification: { action: { labelKey: "ws_owner_profile_qualification", href: "/espace/owner/sourcing/qualification" }, permission: "SOURCING" },
   owner_candidate_sources: { action: { labelKey: "ws_owner_candidate_sources", href: "/espace/owner/sourcing/sources" }, permission: "SOURCING" },
   owner_sourcing_configuration: { action: { labelKey: "ws_owner_sourcing_configuration", href: "/espace/owner/sourcing/sourcing" }, permission: "SOURCING" },
+  owner_manual_sourcing: { action: { labelKey: "ws_owner_sourcing", href: "/espace/owner/sourcing-manuel" }, permission: ["SOURCING", "METIERS_DOSSIERS"], requireAll: true },
   owner_enterprise_offer_sourcing: { action: { labelKey: "ws_admin_enterprise_offer_sourcing", href: "/espace/owner/sourcing/offres" }, permission: ["ENTERPRISE_OFFER_SOURCING", "SOURCING"] },
   owner_cv_matching: { action: { labelKey: "ws_owner_matching", href: "/espace/owner/cv-matching" }, permission: "CV_MATCHING" },
   owner_companies: { action: { labelKey: "ws_owner_companies", href: "/espace/admin#entreprises" }, permission: "COMPANIES_MANAGE" },
@@ -126,6 +129,7 @@ const ADMIN_ACTIONS: Partial<Record<WorkspaceAssistantTopic, AdminActionDefiniti
   owner_offers: { action: { labelKey: "ws_owner_offers", href: "/espace/admin#offres" }, permission: "JOBS_MANAGE" },
   owner_offer_pool: { action: { labelKey: "ws_owner_offer_pool", href: "/espace/owner/offres-vivier" }, permission: "OFFRES_VIVIER" },
   owner_partners: { action: { labelKey: "ws_admin_partners_sources", href: "/espace/admin/partenaires" }, permission: "PARTNERS_MANAGE" },
+  owner_new_partner: { action: { labelKey: "ws_admin_partners_sources", href: "/espace/admin/partenaires/nouveau" }, permission: "PARTNERS_MANAGE" },
   owner_messages: { action: { labelKey: "ws_messages", href: "/espace/messages" }, permission: "MESSAGING_CLIENTS_ENTERPRISE" },
   owner_presentations: { action: { labelKey: "ws_admin_presentations", href: "/espace/presentations" }, permission: "PRESENTATIONS_MANAGE" },
   owner_secure_contacts: { action: { labelKey: "ws_admin_secure_contacts", href: "/espace/admin/contacts-securises" }, permission: ["SECURE_CONTACTS_AUTHORIZE", "FACTURATION"] },
@@ -230,6 +234,7 @@ export function getWorkspaceAssistantTopic(
   if (hasAny(text, [/\b(qualification profil|qualification des profils|qualifier les profils|qualification candidats)\b/])) return direct("owner_profile_qualification");
   if (hasAny(text, [/\b(sources candidats|sources de candidats|sources de sourcing|provenance des candidats)\b/])) return direct("owner_candidate_sources");
   if (hasAny(text, [/\b(configuration sourcing|reglages sourcing|parametrage sourcing)\b/])) return direct("owner_sourcing_configuration");
+  if (hasAny(text, [/\b(sourcing manuel|sourcer manuellement|recherche manuelle|recherche manuelle de candidats|dossiers de sourcing manuel|gestion manuelle du sourcing)\b/])) return direct("owner_manual_sourcing");
   if (hasAny(text, [/\b(sourcing offres|sourcing des offres|offres externes|offres entreprises a sourcer|collecte offres)\b/])) return direct("owner_enterprise_offer_sourcing");
   if (hasAny(text, [/\b(matching sourcing|matchings sourcing|correspondances sourcing)\b/])) return direct("owner_sourcing_matching");
   if (hasAny(text, [/\b(recherche proactive|recherche de candidats|rechercher des candidats|sourcing proactif)\b/])) return direct("owner_proactive_research");
@@ -250,6 +255,7 @@ export function getWorkspaceAssistantTopic(
   if (hasAny(text, [/\b(vivier offres|vivier des offres|offres vivier|pool offres|offres externes en attente)\b/])) return direct("owner_offer_pool");
   if (hasAny(text, [/\b(offre|offres|emploi|emplois|mission|missions|poste|postes)\b/])) return direct("owner_offers");
 
+  if (hasAny(text, [/\b(ajouter un partenaire|creer un partenaire|nouveau partenaire|nouvelle partenaire|ajouter partenaire|creer partenaire)\b/])) return direct("owner_new_partner");
   if (hasAny(text, [/\b(recherche partenaires|sourcing partenaires|prospection partenaires)\b/])) return direct("owner_partner_sourcing");
   if (hasAny(text, [/\b(partenaire|partenaires|financeurs|sponsors|reseaux professionnels|sources partenaires)\b/])) return direct("owner_partners");
 
@@ -291,6 +297,7 @@ export function getWorkspaceAssistantActions(
     if (topic === "workspace_navigation" || topic === "consultant_dashboard" || topic === "consultant_pipeline" || topic === "consultant_sourcing" || topic === "shared_help" || topic === "shared_mailings" || topic === "shared_messages") {
       return [OWNER_ACTIONS[topic === "workspace_navigation" ? "consultant_dashboard" : topic]!];
     }
+    if (topic === "owner_manual_sourcing" && permissions.includes("SOURCING") && permissions.includes("METIERS_DOSSIERS")) return [OWNER_ACTIONS.owner_manual_sourcing!];
     if (topic === "consultant_cv_intake" && permissions.includes("CV_INTAKE")) return [OWNER_ACTIONS.consultant_cv_intake!];
     if (topic === "consultant_tech" && permissions.includes("TECH_SOLUTIONS_MANAGE")) return [OWNER_ACTIONS.consultant_tech!];
     if (topic === "recruiting_support") return [OWNER_ACTIONS.consultant_dashboard!];
