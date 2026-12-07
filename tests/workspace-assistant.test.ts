@@ -52,6 +52,13 @@ test("ADMIN navigation is permission-gated and never falls back to an OWNER-only
   assert.equal(getWorkspaceAssistantTopic("ADMIN", "Ouvre le sourcing", []), "feature_unavailable");
   assert.equal(getWorkspaceAssistantTopic("ADMIN", "Ouvre le sourcing", ["SOURCING"]), "owner_sourcing");
   assert.equal(getWorkspaceAssistantActions("ADMIN", "owner_sourcing", ["SOURCING"])[0]?.href, "/espace/owner/sourcing");
+  assert.equal(getWorkspaceAssistantTopic("ADMIN", "Recherche proactive de candidats", ["SOURCING"]), "feature_unavailable");
+  assert.equal(getWorkspaceAssistantTopic("ADMIN", "Recherche proactive de candidats", ["SOURCING", "METIERS_DOSSIERS"]), "owner_proactive_research");
+  assert.equal(getWorkspaceAssistantActions("ADMIN", "owner_proactive_research", ["SOURCING", "METIERS_DOSSIERS"])[0]?.href, "/espace/owner/recherche-proactive");
+  assert.equal(getWorkspaceAssistantTopic("ADMIN", "Consulter les pays de sourcing", ["SOURCING"]), "feature_unavailable");
+  assert.equal(getWorkspaceAssistantTopic("ADMIN", "Suivre les candidatures", ["REPORTING"]), "owner_candidatures");
+  assert.equal(getWorkspaceAssistantActions("ADMIN", "owner_candidatures", ["REPORTING"])[0]?.href, "/espace/admin#candidatures");
+  assert.equal(getWorkspaceAssistantTopic("ENTREPRISE", "Ouvrir le Pôle 2", []), "feature_unavailable");
   assert.equal(getWorkspaceAssistantActions("ADMIN", "owner_permissions", ["PLATFORM_SETTINGS"]).length, 0);
   assert.equal(getWorkspaceAssistantTopic("ADMIN", "Ouvre la configuration", ["PLATFORM_SETTINGS"]), "admin_configuration");
   assert.equal(getWorkspaceAssistantActions("ADMIN", "shared_help", [])[0]?.href, "/espace/help");
