@@ -29,6 +29,7 @@ test("OWNER requests are routed to the real module for the main workspace featur
     ["Créer une offre", "owner_add_offer", "/espace/owner/offres/nouvelle"],
     ["Ouvrir le vivier des offres", "owner_offer_pool", "/espace/owner/offres-vivier"],
     ["Ouvrir les partenaires et sources", "owner_partners", "/espace/owner/partenaires"],
+    ["Sourcing des partenaires", "owner_partner_sourcing", "/espace/owner/partenaires/sourcing"],
     ["Créer un partenaire", "owner_new_partner", "/espace/owner/partenaires/nouveau"],
     ["Ouvrir la facturation", "owner_billing", "/espace/owner/facturation"],
     ["Ouvrir la pré-comptabilité", "owner_pre_accounting", "/espace/owner/pre-comptabilite"],
