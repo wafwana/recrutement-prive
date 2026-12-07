@@ -307,6 +307,7 @@ export function getWorkspaceAssistantActions(
     return [];
   }
   if (role === "CANDIDAT") {
+    if (topic === "workspace_navigation") return [OWNER_ACTIONS.candidate_profile!];
     if (topic === "candidate_applications") return [{ labelKey: "ws_candidate_applications", href: "/espace/candidat/candidatures" }];
     if (topic === "candidate_profile" || topic === "shared_messages") return [OWNER_ACTIONS[topic]!];
     if (topic === "career_profile" || topic === "interview_practice") return [OWNER_ACTIONS.candidate_profile!];
