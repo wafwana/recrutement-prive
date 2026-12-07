@@ -6,7 +6,7 @@ import { useI18n } from "@/lib/i18n/context";
 
 type WorkspaceAssistantRole = "OWNER" | "ADMIN" | "CONSULTANT" | "ENTREPRISE" | "CANDIDAT";
 type MessageAction = { labelKey: string; href: string };
-type Message = { role: "assistant" | "user"; text: string; actions?: MessageAction[] };
+type Message = { role: "assistant" | "user"; text: string; actions?: MessageAction[]; nextSteps?: string[] };
 
 export default function WorkspaceAssistant({ role }: { role: WorkspaceAssistantRole }) {
   const { t, locale } = useI18n();
@@ -30,7 +30,7 @@ export default function WorkspaceAssistant({ role }: { role: WorkspaceAssistantR
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ message, locale }),
       });
-      const result = await response.json() as { answer?: unknown; error?: unknown; questions?: unknown; actions?: unknown };
+      const result = await response.json() as { answer?: unknown; error?: unknown; questions?: unknown; actions?: unknown; nextSteps?: unknown };
       if (!response.ok || typeof result.answer !== "string") {
         throw new Error(typeof result.error === "string" ? result.error : t("assistant_error"));
       }
@@ -47,8 +47,11 @@ export default function WorkspaceAssistant({ role }: { role: WorkspaceAssistantR
               (role === "OWNER" && (action as MessageAction).href === "/owner/permissions")),
           )
         : [];
+      const nextSteps = Array.isArray(result.nextSteps)
+        ? result.nextSteps.filter((step): step is string => typeof step === "string").slice(0, 8)
+        : [];
       const text = [result.answer, ...questions].join("\n");
-      setMessages((items) => [...items, { role: "assistant", text, actions }]);
+      setMessages((items) => [...items, { role: "assistant", text, actions, nextSteps }]);
     } catch (submitError) {
       setMessages((items) => items.slice(0, -1));
       setError(submitError instanceof Error ? submitError.message : t("assistant_error"));
@@ -74,6 +77,14 @@ export default function WorkspaceAssistant({ role }: { role: WorkspaceAssistantR
             {messages.map((item, index) => (
               <div key={`${item.role}-${index}`} className={`rounded-lg px-3 py-2 text-sm ${item.role === "user" ? "ms-6 bg-white/10" : "me-6 bg-[#c7a15a]/10 text-white/90"}`}>
                 <p className="whitespace-pre-line">{item.text}</p>
+                {item.nextSteps?.length ? (
+                  <div className="mt-3 border-t border-white/10 pt-2">
+                    <p className="mb-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#f1ce8b]">Étapes de prise en charge</p>
+                    <ol className="list-inside list-decimal space-y-1 text-xs text-white/65">
+                      {item.nextSteps.map((step) => <li key={step}>{step}</li>)}
+                    </ol>
+                  </div>
+                ) : null}
                 {item.actions?.length ? (
                   <nav aria-label={t("assistant_actions")} className="mt-2 flex flex-wrap gap-2">
                     {item.actions.map((action) => (
