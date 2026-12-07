@@ -80,3 +80,20 @@ test("end-to-end technical maintenance remains OWNER-only", () => {
     );
   }
 });
+
+test("OWNER can get practical step-by-step help using the whole platform", () => {
+  const result = getOwnerCopilotResult("OWNER", "Aide-moi à utiliser toute la plateforme et organiser mes tâches");
+  assert.equal(result?.intent, "operational_assistance");
+  assert.match(result?.answer ?? "", /utilisation quotidienne/i);
+  assert.match(result?.answer ?? "", /fonctionnalités.*accès réellement disponibles/i);
+  assert.ok((result?.nextSteps.length ?? 0) >= 4);
+});
+
+test("operational platform assistance remains OWNER-only in the OWNER copilot", () => {
+  for (const role of ["ADMIN", "CONSULTANT", "ENTREPRISE", "CANDIDAT"] as const) {
+    assert.equal(
+      getOwnerCopilotResult(role, "Aide-moi à utiliser toute la plateforme et organiser mes tâches"),
+      null,
+    );
+  }
+});
