@@ -9,6 +9,17 @@ type GuidedWorkflow = {
 
 const WORKFLOWS: readonly GuidedWorkflow[] = [
   {
+    roles: ["OWNER"],
+    match: [
+      /\b(matching|correspondance|rapprochement)\b.*\b(fiche|dossier|candidat|mail|email|envoyer|entreprise)\b/,
+      /\b(fiche|dossier) candidat\b.*\b(proactif|matching|mail|email|offre|entreprise)\b/,
+      /\b(envoyer|preparer)\b.*\b(mail|email)\b.*\b(candidat|entreprise)\b/,
+    ],
+    answer: "Voici le parcours opérationnel actuel. 1) Ouvre le répertoire candidats dans l’espace OWNER et sélectionne un candidat actif pour ouvrir sa fiche. 2) Vérifie le profil, les préférences et l’analyse du CV ; les éléments extraits doivent être contrôlés. 3) Dans la zone Intelligence de recrutement, lance « Enregistrer cette recherche » si la fonctionnalité est activée dans cet environnement. 4) Examine chaque rapprochement : score indicatif, compétences communes/manquantes, offre, entreprise et provenance. 5) Confirme ou refuse chaque correspondance avec une justification. 6) Pour une offre publiée sur Recrutement Privé dont le rapprochement est confirmé, deux actions peuvent être préparées séparément : e-mail au candidat et proposition anonymisée à l’entreprise. Modifie et enregistre le brouillon, relis-le, puis utilise « Valider et envoyer » seulement après vérification. L’entreprise ne reçoit pas l’identité du candidat ; une présentation nominative exige une autorisation distincte du candidat. Les signaux d’offres externes ne disposent pas actuellement de ces boutons de prise de contact dans cette fiche. Si la zone Intelligence est désactivée, ne tente pas de contourner le verrou : le feature flag et le stockage de l’environnement doivent être préparés avant utilisation.",
+    questions: ["As-tu déjà ouvert la fiche d’un candidat, ou veux-tu que je te guide depuis le répertoire ?"],
+  },
+
+  {
     roles: ["OWNER", "ADMIN", "CONSULTANT"],
     match: [/\b(creer|creer une|publier|ajouter) (une )?(offre|mission|poste)\b/, /\bnouvelle offre\b/],
     answer: "Pour préparer une offre : 1) précisez l’intitulé et le métier ; 2) définissez les missions et compétences indispensables ; 3) indiquez le lieu, le type de contrat et les contraintes ; 4) vérifiez les informations avant validation. Le raccourci ouvre le module correspondant. Je ne publie rien à votre place.",
