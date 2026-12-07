@@ -14,6 +14,7 @@ import {
   type WorkspaceAssistantRole,
 } from "@/lib/ai/workspace-assistant";
 import { getGuidedWorkspaceAnswer } from "@/lib/ai/workspace-guided-workflows";
+import { getOwnerCopilotResult } from "@/lib/ai/owner-platform-copilot";
 import { rateLimit } from "@/lib/security/rate-limit";
 
 const ALLOWED_ROLES: readonly WorkspaceAssistantRole[] = [
@@ -79,6 +80,13 @@ export async function POST(request: Request) {
     getWorkspaceAssistantFallback(locale, topic),
   );
   const actions = getWorkspaceAssistantActions(role as WorkspaceAssistantRole, topic, permissions);
+  const ownerCopilot = getOwnerCopilotResult(role as WorkspaceAssistantRole, message);
+  if (ownerCopilot) {
+    return NextResponse.json(
+      { answer: ownerCopilot.answer, questions: ownerCopilot.questions, actions, ownerCopilot: true, intent: ownerCopilot.intent, nextSteps: ownerCopilot.nextSteps, provider: "local" },
+      { headers: { "Cache-Control": "no-store" } },
+    );
+  }
 
   // Navigation is deterministic: return the verified OWNER destination directly
   // instead of asking Gemini to improvise or repeat generic welcome guidance.
