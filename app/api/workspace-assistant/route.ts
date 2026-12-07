@@ -13,6 +13,7 @@ import {
   shouldResolveWorkspaceAssistantLocally,
   type WorkspaceAssistantRole,
 } from "@/lib/ai/workspace-assistant";
+import { getGuidedWorkspaceAnswer } from "@/lib/ai/workspace-guided-workflows";
 import { rateLimit } from "@/lib/security/rate-limit";
 
 const ALLOWED_ROLES: readonly WorkspaceAssistantRole[] = [
@@ -71,7 +72,12 @@ export async function POST(request: Request) {
     ? (await getUserPermissions(actorId)) ?? []
     : [];
   const topic = getWorkspaceAssistantTopic(role as WorkspaceAssistantRole, message, permissions);
-  const fallback = getWorkspaceAssistantFallback(locale, topic);
+  const fallback = getGuidedWorkspaceAnswer(
+    role as WorkspaceAssistantRole,
+    topic,
+    message,
+    getWorkspaceAssistantFallback(locale, topic),
+  );
   const actions = getWorkspaceAssistantActions(role as WorkspaceAssistantRole, topic, permissions);
 
   // Navigation is deterministic: return the verified OWNER destination directly
