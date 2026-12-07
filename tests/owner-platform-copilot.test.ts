@@ -38,3 +38,24 @@ test("non-OWNER roles cannot access the platform operations copilot", () => {
 test("unrelated OWNER messages stay on the existing assistant path", () => {
   assert.equal(getOwnerCopilotResult("OWNER", "Bonjour"), null);
 });
+
+test("OWNER can request platform-wide administration support without changing OWNER identity", () => {
+  const result = getOwnerCopilotResult("OWNER", "Aide-moi à gérer les utilisateurs et les modules de la plateforme");
+  assert.equal(result?.intent, "platform_management");
+  assert.match(result?.answer ?? "", /ne modifierai jamais le compte OWNER/i);
+  assert.ok((result?.nextSteps.length ?? 0) >= 3);
+});
+
+test("OWNER can request profitability analysis while keeping financial records read-only", () => {
+  const result = getOwnerCopilotResult("OWNER", "Analyse la rentabilité et le chiffre d'affaires");
+  assert.equal(result?.intent, "business_performance");
+  assert.match(result?.answer ?? "", /Aucune donnée financière ne sera modifiée/i);
+  assert.match(result?.answer ?? "", /brouillons/i);
+});
+
+test("platform management and financial analysis remain OWNER-only", () => {
+  for (const role of ["ADMIN", "CONSULTANT", "ENTREPRISE", "CANDIDAT"] as const) {
+    assert.equal(getOwnerCopilotResult(role, "Aide-moi à gérer la plateforme"), null);
+    assert.equal(getOwnerCopilotResult(role, "Analyse la rentabilité"), null);
+  }
+});
