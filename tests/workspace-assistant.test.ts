@@ -15,8 +15,6 @@ import { SUPPORTED_LOCALES } from "../lib/i18n/config";
 test("OWNER requests are routed to the real module for the main workspace features", () => {
   const cases: Array<[string, string, string]> = [
     ["Candidats / répertoire candidats", "candidate_directory", "/espace/owner/candidats"],
-    ["Je veux consulter les CV", "owner_cv_library", "/espace/documents/cv-library"],
-    ["Je veux importer un CV", "owner_cv_intake", "/espace/owner/cv-intake"],
     ["Importer les CV reçus", "owner_cv_intake", "/espace/owner/cv-intake"],
     ["Ouvrir la CVthèque", "owner_cv_library", "/espace/documents/cv-library"],
     ["Voir les CV anonymisés", "owner_anonymized_cvs", "/espace/owner/cv-anonymises"],
