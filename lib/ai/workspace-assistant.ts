@@ -297,10 +297,11 @@ export function getWorkspaceAssistantActions(
     return resolveAdminAction(topic, permissions);
   }
   if (role === "CONSULTANT") {
-    if (topic === "workspace_navigation" || topic === "consultant_dashboard" || topic === "consultant_pipeline" || topic === "shared_help" || topic === "shared_mailings" || topic === "shared_messages") {
+    if (topic === "workspace_navigation" || topic === "consultant_dashboard" || topic === "consultant_pipeline" || topic === "shared_help" || topic === "shared_mailings") {
       return [OWNER_ACTIONS[topic === "workspace_navigation" ? "consultant_dashboard" : topic]!];
     }
     if (topic === "consultant_sourcing" && permissions.includes("SOURCING")) return [OWNER_ACTIONS.consultant_sourcing!];
+    if (topic === "shared_messages" && permissions.includes("MESSAGING_CLIENTS_ENTERPRISE")) return [OWNER_ACTIONS.shared_messages!];
     if (topic === "owner_manual_sourcing" && permissions.includes("SOURCING") && permissions.includes("METIERS_DOSSIERS")) return [OWNER_ACTIONS.owner_manual_sourcing!];
     if (topic === "consultant_cv_intake" && permissions.includes("CV_INTAKE")) return [OWNER_ACTIONS.consultant_cv_intake!];
     if (topic === "consultant_tech" && permissions.includes("TECH_SOLUTIONS_MANAGE")) return [OWNER_ACTIONS.consultant_tech!];
