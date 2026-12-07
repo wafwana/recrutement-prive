@@ -159,3 +159,11 @@ test("assistant labels resolve in every supported locale", () => {
     }
   }
 });
+
+test("OWNER CV intake recognizes singular import requests without breaking library routing", () => {
+  for (const prompt of ["Je veux importer un CV", "Importer un CV", "Importer des CV", "Déposer un CV"]) {
+    assert.equal(getWorkspaceAssistantTopic("OWNER", prompt), "owner_cv_intake", prompt);
+    assert.equal(getWorkspaceAssistantActions("OWNER", "owner_cv_intake")[0]?.href, "/espace/owner/cv-intake");
+  }
+  assert.equal(getWorkspaceAssistantTopic("OWNER", "Je veux consulter les CV"), "owner_cv_library");
+});
