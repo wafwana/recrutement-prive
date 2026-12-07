@@ -96,9 +96,15 @@ const OWNER_ACTIONS: Partial<Record<WorkspaceAssistantTopic, WorkspaceAssistantA
   shared_mailings: { labelKey: "ws_admin_group_communication", href: "/espace/mailings" },
 };
 
-const ADMIN_ACTIONS: Partial<Record<WorkspaceAssistantTopic, { action: WorkspaceAssistantAction; permission: Permission | readonly Permission[] }>> = {
+type AdminActionDefinition = {
+  action: WorkspaceAssistantAction;
+  permission: Permission | readonly Permission[];
+  requireAll?: boolean;
+};
+
+const ADMIN_ACTIONS: Partial<Record<WorkspaceAssistantTopic, AdminActionDefinition>> = {
   candidate_directory: { action: { labelKey: "ws_owner_candidates", href: "/espace/owner/candidats" }, permission: ["CANDIDATES_VIEW", "CANDIDATES_MANAGE"] },
-  owner_candidatures: { action: { labelKey: "ws_owner_candidates", href: "/espace/owner/candidatures" }, permission: ["CANDIDATES_VIEW", "CANDIDATES_MANAGE"] },
+  owner_candidatures: { action: { labelKey: "ws_enterprise_applications", href: "/espace/admin#candidatures" }, permission: "REPORTING" },
   owner_cv_intake: { action: { labelKey: "ws_cv_intake_validation", href: "/espace/cv-intake" }, permission: "CV_INTAKE" },
   owner_cv_library: { action: { labelKey: "ws_owner_cv_library", href: "/espace/documents/cv-library" }, permission: "CV_LIBRARY" },
   owner_anonymized_cvs: { action: { labelKey: "ws_owner_anonymized_cvs", href: "/espace/owner/cv-anonymises" }, permission: "CV_LIBRARY" },
@@ -106,14 +112,13 @@ const ADMIN_ACTIONS: Partial<Record<WorkspaceAssistantTopic, { action: Workspace
   owner_documents: { action: { labelKey: "ws_owner_documents", href: "/espace/documents" }, permission: "DOCUMENTS_VIEW" },
   owner_jobs_taxonomy: { action: { labelKey: "ws_owner_jobs_taxonomy", href: "/espace/owner/metiers" }, permission: "METIERS_DOSSIERS" },
   owner_sourcing: { action: { labelKey: "ws_owner_sourcing", href: "/espace/owner/sourcing" }, permission: "SOURCING" },
-  owner_proactive_research: { action: { labelKey: "ws_owner_research_candidates", href: "/espace/owner/recherche-proactive" }, permission: "SOURCING" },
-  owner_matching_operations: { action: { labelKey: "ws_owner_matching_operations", href: "/espace/owner/matching" }, permission: "CV_MATCHING" },
+  owner_proactive_research: { action: { labelKey: "ws_owner_research_candidates", href: "/espace/owner/recherche-proactive" }, permission: ["SOURCING", "METIERS_DOSSIERS"], requireAll: true },
+  owner_matching_operations: { action: { labelKey: "ws_owner_matching_operations", href: "/espace/owner/matching" }, permission: "OFFRES_VIVIER" },
   owner_sourcing_matching: { action: { labelKey: "ws_owner_matching_sourcing", href: "/espace/owner/sourcing/matching" }, permission: "SOURCING" },
-  owner_sourcing_countries: { action: { labelKey: "ws_owner_sourcing_countries", href: "/espace/owner/sourcing/pays" }, permission: "SOURCING" },
   owner_profile_qualification: { action: { labelKey: "ws_owner_profile_qualification", href: "/espace/owner/sourcing/qualification" }, permission: "SOURCING" },
   owner_candidate_sources: { action: { labelKey: "ws_owner_candidate_sources", href: "/espace/owner/sourcing/sources" }, permission: "SOURCING" },
   owner_sourcing_configuration: { action: { labelKey: "ws_owner_sourcing_configuration", href: "/espace/owner/sourcing/sourcing" }, permission: "SOURCING" },
-  owner_enterprise_offer_sourcing: { action: { labelKey: "ws_admin_enterprise_offer_sourcing", href: "/espace/owner/sourcing/offres" }, permission: "ENTERPRISE_OFFER_SOURCING" },
+  owner_enterprise_offer_sourcing: { action: { labelKey: "ws_admin_enterprise_offer_sourcing", href: "/espace/owner/sourcing/offres" }, permission: ["ENTERPRISE_OFFER_SOURCING", "SOURCING"] },
   owner_cv_matching: { action: { labelKey: "ws_owner_matching", href: "/espace/owner/cv-matching" }, permission: "CV_MATCHING" },
   owner_companies: { action: { labelKey: "ws_owner_companies", href: "/espace/admin#entreprises" }, permission: "COMPANIES_MANAGE" },
   owner_add_company: { action: { labelKey: "ws_owner_add_company", href: "/espace/owner/entreprises/nouvelle" }, permission: "COMPANIES_MANAGE" },
@@ -144,13 +149,15 @@ function hasAny(text: string, patterns: readonly RegExp[]): boolean {
 }
 
 function hasPermissionForAction(
-  entry: { action: WorkspaceAssistantAction; permission: Permission | readonly Permission[] },
+  entry: AdminActionDefinition,
   permissions: readonly Permission[],
 ): boolean {
   const required: Permission[] = Array.isArray(entry.permission)
     ? entry.permission as Permission[]
     : [entry.permission as Permission];
-  return required.some((permission) => permissions.includes(permission));
+  return entry.requireAll
+    ? required.every((permission) => permissions.includes(permission))
+    : required.some((permission) => permissions.includes(permission));
 }
 
 function resolveAdminAction(topic: WorkspaceAssistantTopic, permissions: readonly Permission[]): WorkspaceAssistantAction[] {
@@ -178,7 +185,7 @@ export function getWorkspaceAssistantTopic(
 
   if (hasAny(text, [/\b(configuration plateforme|parametres plateforme|reglages plateforme)\b/])) return direct("admin_configuration");
   if (hasAny(text, [/\b(pole 2|solutions technologiques|plateforme sur mesure|solution numerique|projet logiciel|prestations numeriques)\b/])) {
-    if (company) return direct("company_dashboard");
+    if (company) return "feature_unavailable";
     if (consultant) return direct("consultant_tech");
     return direct("owner_tech_overview");
   }
