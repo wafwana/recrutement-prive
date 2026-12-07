@@ -30,6 +30,9 @@ const ASSISTANT_SCHEMA = {
 
 const OWNER_ACTIONS: Partial<Record<WorkspaceAssistantTopic, WorkspaceAssistantAction>> = {
   owner_dashboard: { labelKey: "ws_owner_overview", href: "/espace/owner" },
+  recruiting_support: { labelKey: "ws_owner_matching", href: "/espace/owner/cv-matching" },
+  financial_process: { labelKey: "ws_owner_pre_accounting", href: "/espace/owner/pre-comptabilite" },
+  admin_configuration: { labelKey: "ws_admin_configuration", href: "/espace/admin/configuration" },
   candidate_directory: { labelKey: "ws_owner_candidates", href: "/espace/owner/candidats" },
   candidate_applications: { labelKey: "ws_candidate_applications", href: "/espace/owner/candidatures" },
   owner_candidatures: { labelKey: "ws_owner_candidates", href: "/espace/owner/candidatures" },
@@ -145,7 +148,9 @@ function hasPermissionForAction(
   entry: { action: WorkspaceAssistantAction; permission: Permission | readonly Permission[] },
   permissions: readonly Permission[],
 ): boolean {
-  const required = Array.isArray(entry.permission) ? entry.permission : [entry.permission];
+  const required: Permission[] = Array.isArray(entry.permission)
+    ? entry.permission as Permission[]
+    : [entry.permission as Permission];
   return required.some((permission) => permissions.includes(permission));
 }
 
@@ -172,6 +177,7 @@ export function getWorkspaceAssistantTopic(
   if (hasAny(text, [/\b(mailing|mailings|modele email|modeles email|bibliotheque email|bibliotheque de mailings|campagne email|courrier type|modele de courriel)\b/])) return direct("shared_mailings");
   if (hasAny(text, [/\b(message|messagerie|messages|conversation|boite de reception|inbox|echange interne)\b/])) return direct("shared_messages");
 
+  if (hasAny(text, [/\b(configuration plateforme|parametres plateforme|reglages plateforme)\b/])) return direct("admin_configuration");
   if (hasAny(text, [/\b(pole 2|solutions technologiques|plateforme sur mesure|solution numerique|projet logiciel|prestations numeriques)\b/])) {
     if (company) return direct("company_dashboard");
     if (consultant) return direct("consultant_tech");
@@ -194,7 +200,7 @@ export function getWorkspaceAssistantTopic(
 
   if (consultant) {
     if (hasAny(text, [/\b(pipeline|candidature|candidatures|dossiers candidats|suivi candidats)\b/])) return direct("consultant_pipeline");
-    if (hasAny(text, [/\b(cv intake|integration cv|validation cv|depot cv|import cv|cv recus|cv a traiter)\b/])) return direct("consultant_cv_intake");
+    if (hasAny(text, [/\b(cv intake|integration cv|validation cv|depot cv|import cv|cv recus|cv a traiter|cv entrants|valider les cv)\b/])) return direct("consultant_cv_intake");
     if (hasAny(text, [/\b(sourcing|recherche candidats|recherche de profils|vivier|prospection candidats)\b/])) return direct("consultant_sourcing");
     return direct("consultant_dashboard");
   }
@@ -252,7 +258,7 @@ export function getWorkspaceAssistantTopic(
 
   if (hasAny(text, [/\b(gerer les admin|gestion admin|comptes admin|creer admin|ajouter admin|administrateurs)\b/])) return direct("owner_admin_management");
   if (hasAny(text, [/\b(consultant|consultants|gerer les consultants|comptes consultants)\b/])) return direct("owner_consultants");
-  if (hasAny(text, [/\b(droits utilisateurs|attribuer les droits|gerer les permissions|permissions admin|permissions consultant|autorisations admin)\b/])) return direct("owner_permissions");
+  if (hasAny(text, [/\b(permission|permissions|autorisation|autorisations|droits utilisateurs|attribuer les droits|gerer les droits|gerer les permissions)\b/])) return direct("owner_permissions");
   if (hasAny(text, [/\b(incident|incidents|erreur plateforme|erreurs plateforme|supervision|anomalies techniques)\b/])) return direct("owner_incidents");
   if (hasAny(text, [/\b(presentation candidat|presentations candidats|file de presentation|validation presentation|presentation de profils)\b/])) return direct("owner_presentations");
   if (hasAny(text, [/\b(contacts securises|contact securise|autorisation contact|prise de contact securisee)\b/])) return direct("owner_secure_contacts");
@@ -272,7 +278,8 @@ export function getWorkspaceAssistantActions(
   }
   if (role === "ADMIN") {
     if (topic === "admin_dashboard" || topic === "admin_authorizations") return [OWNER_ACTIONS[topic]!];
-    if (topic === "shared_help" || topic === "shared_mailings" || topic === "shared_messages") return [OWNER_ACTIONS[topic]!];
+    if (topic === "shared_help" || topic === "shared_mailings") return [OWNER_ACTIONS[topic]!];
+    if (topic === "shared_messages") return resolveAdminAction("owner_messages", permissions);
     return resolveAdminAction(topic, permissions);
   }
   if (role === "CONSULTANT") {
