@@ -43,7 +43,8 @@ export default function WorkspaceAssistant({ role }: { role: WorkspaceAssistantR
             typeof action === "object" &&
             typeof (action as MessageAction).labelKey === "string" &&
             typeof (action as MessageAction).href === "string" &&
-            (action as MessageAction).href.startsWith("/espace/"),
+            ((action as MessageAction).href.startsWith("/espace/") ||
+              (role === "OWNER" && (action as MessageAction).href === "/owner/permissions")),
           )
         : [];
       const text = [result.answer, ...questions].join("\n");

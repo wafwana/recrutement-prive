@@ -10,6 +10,7 @@ import {
   getWorkspaceAssistantSchema,
   getWorkspaceAssistantTopic,
   normalizeWorkspaceAssistantAnswer,
+  shouldResolveWorkspaceAssistantLocally,
   type WorkspaceAssistantRole,
 } from "@/lib/ai/workspace-assistant";
 import { rateLimit } from "@/lib/security/rate-limit";
@@ -66,7 +67,7 @@ export async function POST(request: Request) {
     ? input.locale
     : "fr";
 
-  const permissions: Permission[] = role === "ADMIN"
+  const permissions: Permission[] = role === "ADMIN" || role === "CONSULTANT"
     ? (await getUserPermissions(actorId)) ?? []
     : [];
   const topic = getWorkspaceAssistantTopic(role as WorkspaceAssistantRole, message, permissions);
@@ -75,7 +76,7 @@ export async function POST(request: Request) {
 
   // Navigation is deterministic: return the verified OWNER destination directly
   // instead of asking Gemini to improvise or repeat generic welcome guidance.
-  if (topic === "candidate_directory") {
+  if (shouldResolveWorkspaceAssistantLocally(topic)) {
     return NextResponse.json(
       { ...fallback, actions, provider: "local" },
       { headers: { "Cache-Control": "no-store" } },
