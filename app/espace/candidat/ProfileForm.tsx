@@ -3,6 +3,7 @@
 import { useActionState, useState } from "react";
 import { saveCandidateProfile } from "./actions";
 import { PHONE_COUNTRIES } from "@/lib/phone-countries";
+import { parseCandidateGeographyPreferences } from "@/lib/matching/candidate-geography";
 
 export type CategoryOption = {
   id: string;
@@ -62,7 +63,7 @@ export default function ProfileForm({
   const preferences = Array.isArray(profile?.preferences)
     ? profile.preferences.filter((item): item is string => typeof item === "string").join(", ")
     : "";
-  const skills = Array.isArray(profile?.skills)
+  const geography = parseCandidateGeographyPreferences(profile?.preferences);\n  const skills = Array.isArray(profile?.skills)
     ? profile.skills.filter((item): item is string => typeof item === "string").join(", ")
     : "";
   const defaultPhonePrefix = profile?.phonePrefix || "+33";
