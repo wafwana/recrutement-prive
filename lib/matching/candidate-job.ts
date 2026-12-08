@@ -1,4 +1,4 @@
-export type MatchingCandidate = {
+import { candidateMatchesJobGeography, type CandidateGeographyPreferences } from "./candidate-geography";\n\nexport type MatchingCandidate = {\n  geographicPreferences?: CandidateGeographyPreferences;
   skills?: unknown;
   experienceYears?: number | null;
   headline?: string | null;
@@ -162,7 +162,7 @@ export function matchCandidateToJob(candidate: MatchingCandidate, job: MatchingJ
         ? "FRANCE_SWITZERLAND_CROSS_BORDER"
         : "OTHER_CROSS_BORDER";
 
-  const score = Math.max(0, Math.min(100, skillScore + experienceScore + contextScore + categoryScore));
+  const geographicFit = candidate.geographicPreferences ? candidateMatchesJobGeography(candidate.geographicPreferences, job.location) : null;\n  const score = Math.max(0, Math.min(100, skillScore + experienceScore + contextScore + categoryScore));
 
   const criteriaDetails: CriterionDetail[] = [];
   const evidenceProofs: string[] = [];
@@ -277,7 +277,7 @@ export function matchCandidateToJob(candidate: MatchingCandidate, job: MatchingJ
     contextHits ? `${contextHits} élément(s) de contexte de l'offre sont retrouvés dans le profil.` : "Peu d'éléments de contexte sont encore disponibles pour le profil.",
   ];
 
-  if (countryFit === "FRANCE_SWITZERLAND_CROSS_BORDER") {
+  if (geographicFit === true) reasons.push("Localisation de l’offre compatible avec au moins une préférence géographique du candidat.");\n  else if (geographicFit === false) reasons.push("La localisation de l’offre ne correspond pas aux destinations déclarées par le candidat ; à confirmer avant exclusion.");\n  if (countryFit === "FRANCE_SWITZERLAND_CROSS_BORDER") {
     reasons.push("Mobilité France–Suisse à confirmer : permis/autorisation de travail, lieu de résidence, trajet, langue et conditions contractuelles ne sont pas déduits automatiquement.");
   } else if (countryFit === "UNKNOWN") {
     reasons.push("Pays du candidat ou de l’entreprise manquant : vérifier la mobilité et les conditions de travail avant présentation.");
