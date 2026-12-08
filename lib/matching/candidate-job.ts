@@ -173,9 +173,9 @@ export function matchCandidateToJob(candidate: MatchingCandidate, job: MatchingJ
 
   const criteriaDetails: CriterionDetail[] = [];
   if (geographicFit === true) {
-    criteriaDetails.push({ criterion: "Préférences géographiques", kind: "LOCATION", status: "SATISFIED", evidence: "Au moins une destination ou un mode de travail déclaré correspond à l’offre." });
+    criteriaDetails.push({ criterion: "Préférences géographiques", kind: "LOCATION", status: "SATISFIED", evidence: "Au moins une destination déclarée ou le télétravail explicitement indiqué correspond à l’offre." });
   } else if (geographicFit === false) {
-    criteriaDetails.push({ criterion: "Préférences géographiques", kind: "LOCATION", status: "PARTIAL", evidence: "Aucune destination déclarée ne correspond explicitement à la localisation de l’offre ; vérification humaine recommandée." });
+    criteriaDetails.push({ criterion: "Préférences géographiques", kind: "LOCATION", status: "PARTIALLY_SATISFIED", evidence: "Aucune destination déclarée ne correspond explicitement à la localisation de l’offre ; vérification humaine recommandée." });
   }
   const evidenceProofs: string[] = [];
   const strengths: string[] = [];
