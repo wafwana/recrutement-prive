@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import testCase from "node:test";
 import { candidateMatchesJobGeography, mergeCandidatePreferences, parseCandidateGeographyPreferences } from "../lib/matching/candidate-geography";
 
-testCase("candidate geographic preferences preserve legacy keywords and round-trip structured zones", () => {
-  const saved = mergeCandidatePreferences(["Direction", "hybride"], ["Finance", "Management"], {
+testCase("candidate geographic preferences round-trip structured zones", () => {
+  const saved = mergeCandidatePreferences(["Finance", "Management"], {
     destinations: ["Lille, France", "Bruxelles, Belgique"],
     workModes: ["HYBRID", "REMOTE"],
     mobility: ["INTERNATIONAL"],
