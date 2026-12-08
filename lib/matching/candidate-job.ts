@@ -63,16 +63,14 @@ const normalize = (value: string) =>
 function toSkills(value: unknown): string[] {
   if (Array.isArray(value)) return value.filter((v): v is string => typeof v === "string").map(normalize);
   if (value && typeof value === "object") return Object.values(value).filter((v): v is string => typeof v === "string").map(normalize);
-  if (typeof value === "string") return value.split(/[,;
-|]/).map(normalize).filter(Boolean);
+  if (typeof value === "string") return value.split(/[,;\n|]/).map(normalize).filter(Boolean);
   return [];
 }
 
 function toRawList(value: unknown): string[] {
   if (Array.isArray(value)) return value.filter((v): v is string => typeof v === "string").map((s) => s.trim()).filter(Boolean);
   if (value && typeof value === "object") return Object.values(value).filter((v): v is string => typeof v === "string").map((s) => s.trim()).filter(Boolean);
-  if (typeof value === "string") return value.split(/[,;
-|]/).map((s) => s.trim()).filter(Boolean);
+  if (typeof value === "string") return value.split(/[,;\n|]/).map((s) => s.trim()).filter(Boolean);
   return [];
 }
 
