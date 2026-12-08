@@ -20,6 +20,16 @@ testCase("Pôle 2 CRM API centralizes staff access and OWNER-only decisions", ()
   assert.ok(decision.includes("if(!actor.isOwner)"));
   assert.ok(pipeline.includes("if(!actor.isOwner)"));
 });
+testCase("OWNER CRM can turn an approved proposal into a project from the proposal list", () => {
+  const workspace = fs.readFileSync("app/espace/owner/solutions-tech/crm/workspace.tsx", "utf8");
+  const projectsApi = fs.readFileSync("app/api/tech/projects/route.ts", "utf8");
+  assert.ok(workspace.includes('p.status==="APPROUVEE"&&!p.project'));
+  assert.ok(workspace.includes('api("/api/tech/projects"'));
+  assert.ok(workspace.includes("JSON.stringify({proposalId:p.id})"));
+  assert.ok(projectsApi.includes("if(!actor.isOwner)"));
+  assert.ok(projectsApi.includes('proposal.status!=="APPROUVEE"'));
+});
+
 testCase("Pôle 2 CRM routes audit business mutations", () => {
   for (const path of [
     "app/api/tech/prospects/route.ts",
