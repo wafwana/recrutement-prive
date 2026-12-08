@@ -14,10 +14,10 @@ const images = {
   confidence: "https://images.unsplash.com/photo-1551836022-d5d88e9218df?auto=format&fit=crop&fm=jpg&q=88&w=1400",
 };
 
-const nav = [["nav_home", "#accueil"], ["nav_cabinet", "/qui-sommes-nous"], ["nav_enterprises", "#entreprises"], ["nav_candidates", "#candidats"], ["nav_tech", "#technologie"], ["nav_contact", "#contact"]] as const;
+const nav = [["nav_home", "#accueil"], ["nav_cabinet", "/qui-sommes-nous"], ["nav_enterprises", "/inscription/entreprise"], ["nav_candidates", "/inscription"], ["nav_tech", "/inscription/entreprise"], ["nav_contact", "#contact"]] as const;
 const reasons = [["⌯", "reason_matching_title", "reason_matching_text"], ["▣", "reason_project_title", "reason_project_text"], ["♙", "reason_longterm_title", "reason_longterm_text"], ["◎", "reason_global_title", "reason_global_text"]] as const;
 const assurances = [["assurance_ai_title", "assurance_ai_text"], ["assurance_human_title", "assurance_human_text"], ["assurance_private_title", "assurance_private_text"], ["assurance_global_title", "assurance_global_text"]] as const;
-const featureCards = [["feature_talents_eyebrow", images.talents, "feature_talents_title", "feature_talents_text", "feature_talents_cta", "#candidats"], ["feature_enterprise_eyebrow", images.enterprise, "feature_enterprise_title", "feature_enterprise_text", "feature_enterprise_cta", "#entreprises"], ["feature_ai_eyebrow", images.intelligence, "feature_ai_title", "feature_ai_text", "feature_ai_cta", "#technologie"], ["feature_confidence_eyebrow", images.confidence, "feature_confidence_title", "feature_confidence_text", "feature_confidence_cta", "#contact"]] as const;
+const featureCards = [["feature_talents_eyebrow", images.talents, "feature_talents_title", "feature_talents_text", "feature_talents_cta", "/inscription"], ["feature_enterprise_eyebrow", images.enterprise, "feature_enterprise_title", "feature_enterprise_text", "feature_enterprise_cta", "/inscription/entreprise"], ["feature_ai_eyebrow", images.intelligence, "feature_ai_title", "feature_ai_text", "feature_ai_cta", "/inscription"], ["feature_confidence_eyebrow", images.confidence, "feature_confidence_title", "feature_confidence_text", "feature_confidence_cta", "/inscription"]] as const;
 const testimonials = [["testimonial_1_name", "testimonial_1_role", "testimonial_1_quote", "MD"], ["testimonial_2_name", "testimonial_2_role", "testimonial_2_quote", "SL"], ["testimonial_3_name", "testimonial_3_role", "testimonial_3_quote", "JB"]] as const;
 
 function ArrowButton({ children, href, outline = false }: { children: React.ReactNode; href: string; outline?: boolean }) {
@@ -77,8 +77,8 @@ export default function HomePage() {
         <h1>Le talent n’a pas de frontières.</h1>
         <p className="rp-hero-statement">Nous connectons les entreprises<br className="rp-hero-desktop-break" /> aux compétences qui font avancer leurs projets<br className="rp-hero-desktop-break" /> en alliant expertise humaine<br className="rp-hero-desktop-break" /> et intelligence artificielle.</p>
         <div className="rp-actions">
-          <ArrowButton href="#candidats">▤ &nbsp; {t("hero_cv_btn")} &nbsp; →</ArrowButton>
-          <ArrowButton href="#entreprises" outline>● &nbsp; {t("hero_recruit_btn")} &nbsp; →</ArrowButton>
+          <ArrowButton href="/inscription">▤ &nbsp; {t("hero_cv_btn")} &nbsp; →</ArrowButton>
+          <ArrowButton href="/inscription/entreprise" outline>● &nbsp; {t("hero_recruit_btn")} &nbsp; →</ArrowButton>
         </div>
         <p className="rp-hero-privacy">Des mises en relation qualifiées, dans le respect de la confidentialité des candidats et des entreprises.</p>
       </div>
@@ -93,11 +93,11 @@ export default function HomePage() {
           <p className="mt-3 text-sm leading-7 text-slate-600">Choisissez l’activité qui correspond à votre besoin. Chaque domaine dispose de son parcours et de ses outils dédiés.</p>
         </div>
         <div className="grid gap-4 md:grid-cols-3">
-          <a href="#secteurs" className="group border-2 border-[#F97316] bg-[#081625] p-6 text-white transition hover:-translate-y-1 hover:shadow-xl">
+          <a href="/inscription/entreprise" className="group border-2 border-[#F97316] bg-[#081625] p-6 text-white transition hover:-translate-y-1 hover:shadow-xl">
             <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#F97316]">Pôle 1 · Activité historique</span>
             <h3 className="mt-4 font-serif text-2xl">Chasseur de tête</h3>
             <p className="mt-3 text-sm leading-6 text-white/70">Recrutement, chasse de profils rares, sourcing, matching et cartographie des opportunités.</p>
-            <span className="mt-6 inline-flex text-xs font-bold uppercase tracking-[0.14em] text-[#F97316]">Découvrir le recrutement →</span>
+            <span className="mt-6 inline-flex text-xs font-bold uppercase tracking-[0.14em] text-[#F97316]">Créer mon compte entreprise →</span>
           </a>
           <a href="/inscription/entreprise" className="group border border-slate-200 bg-white p-6 text-[#081625] transition hover:-translate-y-1 hover:border-[#c7a15a] hover:shadow-xl">
             <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#9b793d]">Pôle 2 · Solutions technologiques</span>
