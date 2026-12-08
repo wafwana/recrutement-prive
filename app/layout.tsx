@@ -5,9 +5,39 @@ import { I18nProvider } from "@/lib/i18n/context";
 import RpBrandSeal from "@/app/components/RpBrandSeal";
 import GlobalBackButton from "@/components/navigation/GlobalBackButton";
 
+const siteUrl = "https://recrutement-prive.com";
+const shareImage = "/visuals/rp-global-skyline.webp";
+
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
   title: "Recrutement Privé | Cabinet de recrutement",
-  description: "Cabinet de recrutement haut de gamme pour talents et entreprises.",
+  description:
+    "Cabinet de recrutement et chasse de talents. Nous connectons les entreprises aux compétences qui font avancer leurs projets, en France et à l’international.",
+  alternates: {
+    canonical: "/",
+  },
+  openGraph: {
+    type: "website",
+    url: siteUrl,
+    siteName: "Recrutement Privé",
+    locale: "fr_FR",
+    title: "Recrutement Privé | Cabinet de recrutement",
+    description:
+      "Le talent n’a pas de frontières. Recrutement, chasse de profils et solutions pour les entreprises.",
+    images: [
+      {
+        url: shareImage,
+        alt: "Recrutement Privé – Le talent n’a pas de frontières",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Recrutement Privé | Cabinet de recrutement",
+    description:
+      "Le talent n’a pas de frontières. Recrutement, chasse de profils et solutions pour les entreprises.",
+    images: [shareImage],
+  },
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
