@@ -92,6 +92,8 @@ export async function saveCandidateProfile(formData: FormData) {
     }
   }
 
+  const storedPreferences = mergeCandidatePreferences(csv(parsed.data.preferences), geography);
+
   const phone = parsed.data.phone
     ? (parsed.data.phone.startsWith("+") ? parsed.data.phone : `${parsed.data.phonePrefix} ${parsed.data.phone}`)
     : undefined;
@@ -119,7 +121,7 @@ export async function saveCandidateProfile(formData: FormData) {
       country: parsed.data.country,
       phonePrefix: parsed.data.phonePrefix,
       phone: phone ?? null,
-      preferences: csv(parsed.data.preferences),
+      preferences: storedPreferences,
       skills: csv(parsed.data.skills),
       experienceYears: parsed.data.experienceYears ?? null,
       primaryCategoryId: parsed.data.primaryCategoryId || null,
