@@ -11,7 +11,7 @@ import { applyCandidateToJob } from "@/lib/candidate-application";
 import { analyzeCvDocument } from "@/lib/cv/analyzer";
 import { matchCandidateToJob } from "@/lib/matching/candidate-job";
 import { buildCandidateFolder } from "@/lib/cv/folders";
-import { mergeCandidatePreferences, parseCandidateGeographyPreferences } from "@/lib/matching/candidate-geography";
+import { mergeCandidatePreferences } from "@/lib/matching/candidate-geography";
 
 const profileSchema = z.object({
   headline: z.string().trim().max(160).optional(),
@@ -53,7 +53,8 @@ export async function saveCandidateProfile(formData: FormData) {
 
   if (!parsed.success) throw new Error("Données du profil invalides");
 
-  const subCategoryIds = formData.getAll("subCategoryIds").map(String).filter(Boolean);\n  const geoDestinations = String(formData.get("geoDestinations") ?? "").split(/\\r?\\n/).map((value) => value.trim()).filter(Boolean);\n  if (geoDestinations.length > 20 || geoDestinations.some((value) => value.length > 120)) throw new Error("Limitez les zones géographiques à 20 entrées de 120 caractères maximum.");\n  const geography = { destinations: geoDestinations, workModes: formData.getAll("geoWorkModes").map(String), mobility: formData.getAll("geoMobility").map(String), travel: formData.get("geoTravel") === "true" };
+  const subCategoryIds = formData.getAll("subCategoryIds").map(String).filter(Boolean);\n  const geoDestinations = String(formData.get("geoDestinations") ?? "").split(/\\r?
+/).map((value) => value.trim()).filter(Boolean);\n  if (geoDestinations.length > 20 || geoDestinations.some((value) => value.length > 120)) throw new Error("Limitez les zones géographiques à 20 entrées de 120 caractères maximum.");\n  const geography = { destinations: geoDestinations, workModes: formData.getAll("geoWorkModes").map(String), mobility: formData.getAll("geoMobility").map(String), travel: formData.get("geoTravel") === "true" };
 
   if (parsed.data.primaryCategoryId) {
     const parentCat = await prisma.jobCategory.findUnique({
