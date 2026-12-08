@@ -63,7 +63,7 @@ export default function ProfileForm({
   const preferences = Array.isArray(profile?.preferences)
     ? profile.preferences.filter((item): item is string => typeof item === "string").join(", ")
     : "";
-  const geography = parseCandidateGeographyPreferences(profile?.preferences);\n  const geography = parseCandidateGeographyPreferences(profile?.preferences);
+  const geography = parseCandidateGeographyPreferences(profile?.preferences);
   const skills = Array.isArray(profile?.skills)
     ? profile.skills.filter((item): item is string => typeof item === "string").join(", ")
     : "";
