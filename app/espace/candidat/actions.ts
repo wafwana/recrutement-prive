@@ -53,8 +53,17 @@ export async function saveCandidateProfile(formData: FormData) {
 
   if (!parsed.success) throw new Error("Données du profil invalides");
 
-  const subCategoryIds = formData.getAll("subCategoryIds").map(String).filter(Boolean);\n  const geoDestinations = String(formData.get("geoDestinations") ?? "").split(/\\r?
-/).map((value) => value.trim()).filter(Boolean);\n  if (geoDestinations.length > 20 || geoDestinations.some((value) => value.length > 120)) throw new Error("Limitez les zones géographiques à 20 entrées de 120 caractères maximum.");\n  const geography = { destinations: geoDestinations, workModes: formData.getAll("geoWorkModes").map(String), mobility: formData.getAll("geoMobility").map(String), travel: formData.get("geoTravel") === "true" };
+  const subCategoryIds = formData.getAll("subCategoryIds").map(String).filter(Boolean);
+  const geoDestinations = String(formData.get("geoDestinations") ?? "").split(/\r?\n/).map((value) => value.trim()).filter(Boolean);
+  if (geoDestinations.length > 20 || geoDestinations.some((value) => value.length > 120)) {
+    throw new Error("Limitez les zones géographiques à 20 entrées de 120 caractères maximum.");
+  }
+  const geography = {
+    destinations: geoDestinations,
+    workModes: formData.getAll("geoWorkModes").map(String),
+    mobility: formData.getAll("geoMobility").map(String),
+    travel: formData.get("geoTravel") === "true",
+  };
 
   if (parsed.data.primaryCategoryId) {
     const parentCat = await prisma.jobCategory.findUnique({
