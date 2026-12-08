@@ -4,7 +4,6 @@ import { useActionState, useState } from "react";
 import { saveCandidateProfile } from "./actions";
 import { PHONE_COUNTRIES } from "@/lib/phone-countries";
 import { parseCandidateGeographyPreferences } from "@/lib/matching/candidate-geography";
-import { parseCandidateGeographyPreferences } from "@/lib/matching/candidate-geography";
 
 export type CategoryOption = {
   id: string;
