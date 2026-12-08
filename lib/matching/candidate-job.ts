@@ -1,4 +1,7 @@
-import { candidateMatchesJobGeography, type CandidateGeographyPreferences } from "./candidate-geography";\n\nexport type MatchingCandidate = {\n  geographicPreferences?: CandidateGeographyPreferences;
+import { candidateMatchesJobGeography, type CandidateGeographyPreferences } from "./candidate-geography";
+
+export type MatchingCandidate = {
+  geographicPreferences?: CandidateGeographyPreferences;
   skills?: unknown;
   experienceYears?: number | null;
   headline?: string | null;
@@ -60,14 +63,16 @@ const normalize = (value: string) =>
 function toSkills(value: unknown): string[] {
   if (Array.isArray(value)) return value.filter((v): v is string => typeof v === "string").map(normalize);
   if (value && typeof value === "object") return Object.values(value).filter((v): v is string => typeof v === "string").map(normalize);
-  if (typeof value === "string") return value.split(/[,;\n|]/).map(normalize).filter(Boolean);
+  if (typeof value === "string") return value.split(/[,;
+|]/).map(normalize).filter(Boolean);
   return [];
 }
 
 function toRawList(value: unknown): string[] {
   if (Array.isArray(value)) return value.filter((v): v is string => typeof v === "string").map((s) => s.trim()).filter(Boolean);
   if (value && typeof value === "object") return Object.values(value).filter((v): v is string => typeof v === "string").map((s) => s.trim()).filter(Boolean);
-  if (typeof value === "string") return value.split(/[,;\n|]/).map((s) => s.trim()).filter(Boolean);
+  if (typeof value === "string") return value.split(/[,;
+|]/).map((s) => s.trim()).filter(Boolean);
   return [];
 }
 
@@ -162,9 +167,16 @@ export function matchCandidateToJob(candidate: MatchingCandidate, job: MatchingJ
         ? "FRANCE_SWITZERLAND_CROSS_BORDER"
         : "OTHER_CROSS_BORDER";
 
-  const geographicFit = candidate.geographicPreferences ? candidateMatchesJobGeography(candidate.geographicPreferences, job.location) : null;\n  const score = Math.max(0, Math.min(100, skillScore + experienceScore + contextScore + categoryScore));
+  const geographicFit = candidate.geographicPreferences ? candidateMatchesJobGeography(candidate.geographicPreferences, job.location) : null;
+  const geographicAdjustment = geographicFit === true ? 5 : 0;
+  const score = Math.max(0, Math.min(100, skillScore + experienceScore + contextScore + categoryScore + geographicAdjustment));
 
   const criteriaDetails: CriterionDetail[] = [];
+  if (geographicFit === true) {
+    criteriaDetails.push({ criterion: "Préférences géographiques", kind: "LOCATION", status: "SATISFIED", evidence: "Au moins une destination ou un mode de travail déclaré correspond à l’offre." });
+  } else if (geographicFit === false) {
+    criteriaDetails.push({ criterion: "Préférences géographiques", kind: "LOCATION", status: "PARTIAL", evidence: "Aucune destination déclarée ne correspond explicitement à la localisation de l’offre ; vérification humaine recommandée." });
+  }
   const evidenceProofs: string[] = [];
   const strengths: string[] = [];
   const risksAndReserves: string[] = [];
@@ -277,7 +289,9 @@ export function matchCandidateToJob(candidate: MatchingCandidate, job: MatchingJ
     contextHits ? `${contextHits} élément(s) de contexte de l'offre sont retrouvés dans le profil.` : "Peu d'éléments de contexte sont encore disponibles pour le profil.",
   ];
 
-  if (geographicFit === true) reasons.push("Localisation de l’offre compatible avec au moins une préférence géographique du candidat.");\n  else if (geographicFit === false) reasons.push("La localisation de l’offre ne correspond pas aux destinations déclarées par le candidat ; à confirmer avant exclusion.");\n  if (countryFit === "FRANCE_SWITZERLAND_CROSS_BORDER") {
+  if (geographicFit === true) reasons.push("Localisation de l’offre compatible avec au moins une préférence géographique du candidat.");
+  else if (geographicFit === false) reasons.push("La localisation de l’offre ne correspond pas aux destinations déclarées par le candidat ; à confirmer avant exclusion.");
+  if (countryFit === "FRANCE_SWITZERLAND_CROSS_BORDER") {
     reasons.push("Mobilité France–Suisse à confirmer : permis/autorisation de travail, lieu de résidence, trajet, langue et conditions contractuelles ne sont pas déduits automatiquement.");
   } else if (countryFit === "UNKNOWN") {
     reasons.push("Pays du candidat ou de l’entreprise manquant : vérifier la mobilité et les conditions de travail avant présentation.");
