@@ -7,7 +7,8 @@ import DocumentManager from "./DocumentManager";
 import ApplicationsList from "./ApplicationsList";
 import CandidateJobApplication from "./CandidateJobApplication";
 import CandidateJobMatches from "./CandidateJobMatches";
-import { matchCandidateToJob } from "@/lib/matching/candidate-job";\nimport { parseCandidateGeographyPreferences } from "@/lib/matching/candidate-geography";
+import { matchCandidateToJob } from "@/lib/matching/candidate-job";
+import { parseCandidateGeographyPreferences } from "@/lib/matching/candidate-geography";
 
 type Props = {
   searchParams: Promise<{ jobId?: string }>;
