@@ -1,4 +1,7 @@
+import { candidateMatchesJobGeography, type CandidateGeographyPreferences } from "./candidate-geography";
+
 export type MatchingCandidate = {
+  geographicPreferences?: CandidateGeographyPreferences;
   skills?: unknown;
   experienceYears?: number | null;
   headline?: string | null;
@@ -162,9 +165,16 @@ export function matchCandidateToJob(candidate: MatchingCandidate, job: MatchingJ
         ? "FRANCE_SWITZERLAND_CROSS_BORDER"
         : "OTHER_CROSS_BORDER";
 
-  const score = Math.max(0, Math.min(100, skillScore + experienceScore + contextScore + categoryScore));
+  const geographicFit = candidate.geographicPreferences ? candidateMatchesJobGeography(candidate.geographicPreferences, job.location) : null;
+  const geographicAdjustment = geographicFit === true ? 5 : 0;
+  const score = Math.max(0, Math.min(100, skillScore + experienceScore + contextScore + categoryScore + geographicAdjustment));
 
   const criteriaDetails: CriterionDetail[] = [];
+  if (geographicFit === true) {
+    criteriaDetails.push({ criterion: "Préférences géographiques", kind: "LOCATION", status: "SATISFIED", evidence: "Au moins une destination déclarée ou le télétravail explicitement indiqué correspond à l’offre." });
+  } else if (geographicFit === false) {
+    criteriaDetails.push({ criterion: "Préférences géographiques", kind: "LOCATION", status: "PARTIALLY_SATISFIED", evidence: "Aucune destination déclarée ne correspond explicitement à la localisation de l’offre ; vérification humaine recommandée." });
+  }
   const evidenceProofs: string[] = [];
   const strengths: string[] = [];
   const risksAndReserves: string[] = [];
@@ -277,6 +287,8 @@ export function matchCandidateToJob(candidate: MatchingCandidate, job: MatchingJ
     contextHits ? `${contextHits} élément(s) de contexte de l'offre sont retrouvés dans le profil.` : "Peu d'éléments de contexte sont encore disponibles pour le profil.",
   ];
 
+  if (geographicFit === true) reasons.push("Localisation de l’offre compatible avec au moins une préférence géographique du candidat.");
+  else if (geographicFit === false) reasons.push("La localisation de l’offre ne correspond pas aux destinations déclarées par le candidat ; à confirmer avant exclusion.");
   if (countryFit === "FRANCE_SWITZERLAND_CROSS_BORDER") {
     reasons.push("Mobilité France–Suisse à confirmer : permis/autorisation de travail, lieu de résidence, trajet, langue et conditions contractuelles ne sont pas déduits automatiquement.");
   } else if (countryFit === "UNKNOWN") {

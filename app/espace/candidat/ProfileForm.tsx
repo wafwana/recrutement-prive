@@ -3,6 +3,7 @@
 import { useActionState, useState } from "react";
 import { saveCandidateProfile } from "./actions";
 import { PHONE_COUNTRIES } from "@/lib/phone-countries";
+import { parseCandidateGeographyPreferences } from "@/lib/matching/candidate-geography";
 
 export type CategoryOption = {
   id: string;
@@ -62,6 +63,7 @@ export default function ProfileForm({
   const preferences = Array.isArray(profile?.preferences)
     ? profile.preferences.filter((item): item is string => typeof item === "string").join(", ")
     : "";
+  const geography = parseCandidateGeographyPreferences(profile?.preferences);
   const skills = Array.isArray(profile?.skills)
     ? profile.skills.filter((item): item is string => typeof item === "string").join(", ")
     : "";
@@ -247,6 +249,21 @@ export default function ProfileForm({
           className="mt-2 w-full border border-white/10 bg-transparent px-4 py-3 text-sm text-white outline-none"
         />
       </label>
+
+      <section className="mt-7 border border-white/10 p-5">
+        <p className="text-xs uppercase tracking-[0.18em] text-[#c7a15a]">Zones géographiques & mobilité</p>
+        <p className="mt-2 text-xs leading-5 text-white/50">Ajoutez plusieurs villes, régions ou pays, une destination par ligne. Les autorisations de travail restent à vérifier selon le pays.</p>
+        <textarea name="geoDestinations" defaultValue={geography.destinations.join("\n")} rows={3} maxLength={2000} placeholder={"Lille, France\nBruxelles, Belgique\nLuxembourg"} className="mt-3 w-full border border-white/10 bg-transparent px-4 py-3 text-sm text-white outline-none" />
+        <p className="mt-4 text-[10px] uppercase tracking-[0.15em] text-white/40">Modes de travail acceptés</p>
+        <div className="mt-2 flex flex-wrap gap-4 text-xs text-white/70">
+          {([["ONSITE","Sur site"],["HYBRID","Hybride"],["REMOTE","Télétravail intégral"]] as const).map(([value,label]) => <label key={value} className="flex items-center gap-2"><input type="checkbox" name="geoWorkModes" value={value} defaultChecked={geography.workModes.includes(value)} />{label}</label>)}
+        </div>
+        <p className="mt-4 text-[10px] uppercase tracking-[0.15em] text-white/40">Mobilité souhaitée</p>
+        <div className="mt-2 flex flex-wrap gap-4 text-xs text-white/70">
+          {([["LOCAL","Locale"],["NATIONAL","Nationale"],["INTERNATIONAL","Internationale"],["RELOCATION","Déménagement possible"]] as const).map(([value,label]) => <label key={value} className="flex items-center gap-2"><input type="checkbox" name="geoMobility" value={value} defaultChecked={geography.mobility.includes(value)} />{label}</label>)}
+          <label className="flex items-center gap-2"><input type="checkbox" name="geoTravel" value="true" defaultChecked={geography.travel} />Déplacements professionnels</label>
+        </div>
+      </section>
 
       <button
         disabled={pending}

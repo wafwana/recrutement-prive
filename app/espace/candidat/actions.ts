@@ -11,6 +11,7 @@ import { applyCandidateToJob } from "@/lib/candidate-application";
 import { analyzeCvDocument } from "@/lib/cv/analyzer";
 import { matchCandidateToJob } from "@/lib/matching/candidate-job";
 import { buildCandidateFolder } from "@/lib/cv/folders";
+import { mergeCandidatePreferences } from "@/lib/matching/candidate-geography";
 
 const profileSchema = z.object({
   headline: z.string().trim().max(160).optional(),
@@ -53,6 +54,24 @@ export async function saveCandidateProfile(formData: FormData) {
   if (!parsed.success) throw new Error("Données du profil invalides");
 
   const subCategoryIds = formData.getAll("subCategoryIds").map(String).filter(Boolean);
+  const geoDestinations = String(formData.get("geoDestinations") ?? "").split(/\r?\n/).map((value) => value.trim()).filter(Boolean);
+  if (geoDestinations.length > 20 || geoDestinations.some((value) => value.length > 120)) {
+    throw new Error("Limitez les zones géographiques à 20 entrées de 120 caractères maximum.");
+  }
+  const allowedWorkModes = ["ONSITE", "HYBRID", "REMOTE"] as const;
+  const allowedMobility = ["LOCAL", "NATIONAL", "INTERNATIONAL", "RELOCATION"] as const;
+  const submittedWorkModes = formData.getAll("geoWorkModes").map(String);
+  const submittedMobility = formData.getAll("geoMobility").map(String);
+  if (submittedWorkModes.some((value) => !allowedWorkModes.includes(value as (typeof allowedWorkModes)[number])) ||
+      submittedMobility.some((value) => !allowedMobility.includes(value as (typeof allowedMobility)[number]))) {
+    throw new Error("Les préférences de mobilité transmises sont invalides.");
+  }
+  const geography = {
+    destinations: geoDestinations,
+    workModes: submittedWorkModes as Array<(typeof allowedWorkModes)[number]>,
+    mobility: submittedMobility as Array<(typeof allowedMobility)[number]>,
+    travel: formData.get("geoTravel") === "true",
+  };
 
   if (parsed.data.primaryCategoryId) {
     const parentCat = await prisma.jobCategory.findUnique({
@@ -81,6 +100,8 @@ export async function saveCandidateProfile(formData: FormData) {
     }
   }
 
+  const storedPreferences = mergeCandidatePreferences(csv(parsed.data.preferences), geography);
+
   const phone = parsed.data.phone
     ? (parsed.data.phone.startsWith("+") ? parsed.data.phone : `${parsed.data.phonePrefix} ${parsed.data.phone}`)
     : undefined;
@@ -95,7 +116,7 @@ export async function saveCandidateProfile(formData: FormData) {
       country: parsed.data.country,
       phonePrefix: parsed.data.phonePrefix,
       phone,
-      preferences: csv(parsed.data.preferences),
+      preferences: storedPreferences,
       skills: csv(parsed.data.skills),
       experienceYears: parsed.data.experienceYears,
       primaryCategoryId: parsed.data.primaryCategoryId || undefined,
@@ -108,7 +129,7 @@ export async function saveCandidateProfile(formData: FormData) {
       country: parsed.data.country,
       phonePrefix: parsed.data.phonePrefix,
       phone: phone ?? null,
-      preferences: csv(parsed.data.preferences),
+      preferences: storedPreferences,
       skills: csv(parsed.data.skills),
       experienceYears: parsed.data.experienceYears ?? null,
       primaryCategoryId: parsed.data.primaryCategoryId || null,
