@@ -58,10 +58,18 @@ export async function saveCandidateProfile(formData: FormData) {
   if (geoDestinations.length > 20 || geoDestinations.some((value) => value.length > 120)) {
     throw new Error("Limitez les zones géographiques à 20 entrées de 120 caractères maximum.");
   }
+  const allowedWorkModes = ["ONSITE", "HYBRID", "REMOTE"] as const;
+  const allowedMobility = ["LOCAL", "NATIONAL", "INTERNATIONAL", "RELOCATION"] as const;
+  const submittedWorkModes = formData.getAll("geoWorkModes").map(String);
+  const submittedMobility = formData.getAll("geoMobility").map(String);
+  if (submittedWorkModes.some((value) => !allowedWorkModes.includes(value as (typeof allowedWorkModes)[number])) ||
+      submittedMobility.some((value) => !allowedMobility.includes(value as (typeof allowedMobility)[number]))) {
+    throw new Error("Les préférences de mobilité transmises sont invalides.");
+  }
   const geography = {
     destinations: geoDestinations,
-    workModes: formData.getAll("geoWorkModes").map(String),
-    mobility: formData.getAll("geoMobility").map(String),
+    workModes: submittedWorkModes as Array<(typeof allowedWorkModes)[number]>,
+    mobility: submittedMobility as Array<(typeof allowedMobility)[number]>,
     travel: formData.get("geoTravel") === "true",
   };
 
