@@ -103,6 +103,7 @@ export default async function CandidatPage({ searchParams }: Props) {
     : [];
 
   const candidateForMatching = {
+    geographicPreferences: parseCandidateGeographyPreferences(profile?.preferences),
     skills: Array.isArray(profile?.skills) ? profile.skills.filter((value): value is string => typeof value === "string") : [],
     experienceYears: profile?.experienceYears ?? null,
     headline: profile?.headline ?? null,
@@ -151,6 +152,7 @@ export default async function CandidatPage({ searchParams }: Props) {
   const selectedMatch = selectedJob
     ? matchCandidateToJob(
         {
+          geographicPreferences: parseCandidateGeographyPreferences(profile?.preferences),
           skills: Array.isArray(profile?.skills) ? profile.skills.filter((value): value is string => typeof value === "string") : [],
           experienceYears: profile?.experienceYears ?? null,
           headline: profile?.headline ?? null,
