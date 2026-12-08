@@ -28,7 +28,7 @@ export function parseCandidateGeographyPreferences(value: unknown): CandidateGeo
   }
 }
 
-export function mergeCandidatePreferences(existing: unknown, keywords: string[], geography: CandidateGeographyPreferences): string[] {
+export function mergeCandidatePreferences(keywords: string[], geography: CandidateGeographyPreferences): string[] {
   const cleanKeywords = keywords.map((item) => item.trim()).filter(Boolean).slice(0, 40);
   return [...cleanKeywords, `${PREFIX}${JSON.stringify({
     destinations: normalizeList(geography.destinations),
