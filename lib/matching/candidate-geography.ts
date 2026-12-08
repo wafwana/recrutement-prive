@@ -29,9 +29,6 @@ export function parseCandidateGeographyPreferences(value: unknown): CandidateGeo
 }
 
 export function mergeCandidatePreferences(existing: unknown, keywords: string[], geography: CandidateGeographyPreferences): string[] {
-  const legacy = Array.isArray(existing)
-    ? existing.filter((item): item is string => typeof item === "string" && !item.startsWith(PREFIX))
-    : [];
   const cleanKeywords = keywords.map((item) => item.trim()).filter(Boolean).slice(0, 40);
   return [...cleanKeywords, `${PREFIX}${JSON.stringify({
     destinations: normalizeList(geography.destinations),
@@ -48,9 +45,9 @@ export function candidateMatchesJobGeography(
 ): boolean | null {
   const hasCriteria = preferences.destinations.length > 0 || preferences.workModes.length > 0 || preferences.mobility.length > 0;
   if (!hasCriteria) return null;
-  const location = (jobLocation ?? "").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase();
+  const location = (jobLocation ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   const destinationMatch = preferences.destinations.some((destination) => {
-    const normalized = destination.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase();
+    const normalized = destination.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
     return location.includes(normalized) || normalized.includes(location) && location.length > 2;
   });
   const remoteMatch = preferences.workModes.includes("REMOTE") && /remote|teletravail|à distance/i.test(jobWorkMode ?? jobLocation ?? "");
