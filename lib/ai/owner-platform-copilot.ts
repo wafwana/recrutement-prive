@@ -58,6 +58,13 @@ const INTENTS: Array<{ intent: OwnerCopilotIntent; patterns: RegExp[] }> = [
     intent: "release_readiness",
     patterns: [/\b(mise en production|deployer|deploiement|fusionner|merge|livraison|preparer la production)\b/],
   },
+  {
+    intent: "operational_assistance",
+    patterns: [
+      /\\b(aide[- ]moi|aide|accompagne|guider)\\b.*\\b(utiliser|utilisation|organiser|taches|quotidien|plateforme)\\b/,
+      /\\b(utiliser toute la plateforme|organiser mes taches)\\b/,
+    ],
+  },
 ];
 
 const GUIDANCE: Record<OwnerCopilotIntent, Omit<OwnerCopilotResult, "ownerCopilot" | "intent">> = {
