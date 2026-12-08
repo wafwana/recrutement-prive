@@ -7,7 +7,8 @@ export type OwnerCopilotIntent =
   | "feature_evolution"
   | "release_readiness"
   | "platform_management"
-  | "business_performance";
+  | "business_performance"
+  | "operational_assistance";
 
 export type OwnerCopilotResult = WorkspaceAssistantAnswer & {
   ownerCopilot: true;
@@ -102,6 +103,11 @@ const GUIDANCE: Record<OwnerCopilotIntent, Omit<OwnerCopilotResult, "ownerCopilo
     answer: "Je peux préparer une livraison en vérifiant la base de branche, les PR ouvertes, les protections OWNER Gate, les migrations, les tests, le build et le déploiement Preview. La fusion et la mise en production restent des étapes distinctes : je ne les déclencherai pas sans ton autorisation explicite.",
     questions: ["Quelle PR ou évolution veux-tu préparer ?", "Souhaites-tu une validation Preview uniquement ou envisages-tu aussi une mise en production après approbation ?"],
     nextSteps: ["Vérifier la base et le HEAD exacts", "Contrôler les workflows et protections", "Valider les migrations et les tests", "Contrôler la Preview", "Attendre l’autorisation OWNER avant fusion et production"],
+  },
+  operational_assistance: {
+    answer: "Je peux te guider dans l’utilisation quotidienne de Recrutement Privé, en tenant compte des fonctionnalités et des accès réellement disponibles dans ton espace. Je distinguerai les parcours opérationnels actifs des fonctions encore en préparation et je ne présenterai jamais une action non disponible comme si elle était déjà réalisable.",
+    questions: [],
+    nextSteps: ["Identifier l’objectif opérationnel et l’espace concerné", "Vérifier les fonctionnalités et les accès réellement disponibles", "Te guider étape par étape dans le parcours existant", "Signaler clairement tout blocage ou toute fonction encore indisponible"],
   },
 };
 
