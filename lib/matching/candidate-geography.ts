@@ -52,6 +52,6 @@ export function candidateMatchesJobGeography(
   });
   const remoteMatch = preferences.workModes.includes("REMOTE") && /remote|teletravail|à distance/i.test(jobWorkMode ?? jobLocation ?? "");
   if (remoteMatch || destinationMatch) return true;
-  if (preferences.mobility.includes("INTERNATIONAL") || preferences.mobility.includes("NATIONAL") || preferences.travel) return null;
+  if (preferences.destinations.length === 0 || preferences.mobility.includes("INTERNATIONAL") || preferences.mobility.includes("NATIONAL") || preferences.mobility.includes("RELOCATION") || preferences.travel) return null;
   return false;
 }
