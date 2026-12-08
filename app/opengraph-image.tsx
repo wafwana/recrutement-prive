@@ -47,7 +47,37 @@ export default function OpenGraphImage() {
         <div
           style={{
             position: "absolute",
-            top: 42,
+            top: 0,
+            left: 0,
+            right: 0,
+            height: 66,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: 25,
+            background: "rgba(2, 13, 29, 0.96)",
+            borderBottom: "3px solid #ff6508",
+            fontSize: 14,
+            fontWeight: 700,
+            color: "#ffffff",
+            letterSpacing: 0.2,
+          }}
+        >
+          <span style={{ color: "#ff7625" }}>Accueil</span>
+          <span>Le Cabinet</span>
+          <span>Entreprises</span>
+          <span>Candidats</span>
+          <span>Notre technologie</span>
+          <span>Contact</span>
+          <span style={{ marginLeft: 8, color: "#dce7f3" }}>🇫🇷 Français</span>
+          <span style={{ border: "1px solid #ffffff", padding: "8px 12px", borderRadius: 4 }}>
+            ESPACE CONNECTÉ
+          </span>
+        </div>
+        <div
+          style={{
+            position: "absolute",
+            top: 88,
             left: 58,
             right: 58,
             bottom: 42,
@@ -77,7 +107,7 @@ export default function OpenGraphImage() {
             />
           </div>
           <div style={{ display: "flex", flexDirection: "column", maxWidth: 850, marginBottom: 8 }}>
-            <div style={{ fontSize: 58, lineHeight: 1.05, fontWeight: 800, letterSpacing: -1.5 }}>
+            <div style={{ fontSize: 52, lineHeight: 1.05, fontWeight: 800, letterSpacing: -1.5 }}>
               Le talent n’a pas de frontières.
             </div>
             <div
@@ -86,8 +116,8 @@ export default function OpenGraphImage() {
                 flexDirection: "column",
                 marginTop: 22,
                 color: "#ff7625",
-                fontSize: 32,
-                lineHeight: 1.18,
+                fontSize: 27,
+                lineHeight: 1.16,
                 fontWeight: 700,
               }}
             >
