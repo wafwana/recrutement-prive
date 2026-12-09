@@ -6,7 +6,7 @@ import RpBrandSeal from "@/app/components/RpBrandSeal";
 import GlobalBackButton from "@/components/navigation/GlobalBackButton";
 
 const siteUrl = "https://recrutement-prive.com";
-const shareImage = "/visuals/rp-global-skyline.webp";
+const shareImage = "/opengraph-image";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
