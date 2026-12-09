@@ -21,7 +21,7 @@ export const metadata: Metadata = {
     url: siteUrl,
     siteName: "Recrutement Privé",
     locale: "fr_FR",
-    title: "Recrutement Privé | Cabinet de recrutement",
+    title: "Recrutement Privé | Global Partners",
     description:
       "Le talent n’a pas de frontières. Recrutement, chasse de profils et solutions pour les entreprises.",
     images: [
