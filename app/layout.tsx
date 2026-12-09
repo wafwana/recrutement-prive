@@ -5,8 +5,9 @@ import { I18nProvider } from "@/lib/i18n/context";
 import RpBrandSeal from "@/app/components/RpBrandSeal";
 import GlobalBackButton from "@/components/navigation/GlobalBackButton";
 
-const siteUrl = "https://recrutement-prive.com";
-const shareImage = "/opengraph-image";
+const siteUrl = "https://www.recrutement-prive.com";
+// Versioned absolute URL avoids redirect and gives social crawlers a fresh image cache key.
+const shareImage = "https://www.recrutement-prive.com/opengraph-image?v=20261210";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
