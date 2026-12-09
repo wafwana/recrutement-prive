@@ -6,8 +6,8 @@ test("social previews use the official Recrutement Privé brand composition", ()
   const layout = readFileSync("app/layout.tsx", "utf8");
   const image = readFileSync("app/opengraph-image.tsx", "utf8");
 
-  assert.match(layout, /const shareImage = "\/opengraph-image"/);
-  assert.match(layout, /images: \[shareImage\]/);
+  assert.match(layout, /https:\/\/www\.recrutement-prive\.com/);
+  assert.match(layout, /opengraph-image\?v=20261210/);
   assert.match(image, /rp-global-skyline\.webp/);
   assert.match(image, /rp-global-partners-seal\.webp/);
   assert.match(image, /Le talent n’a pas de frontières\./);
