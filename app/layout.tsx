@@ -6,8 +6,8 @@ import RpBrandSeal from "@/app/components/RpBrandSeal";
 import GlobalBackButton from "@/components/navigation/GlobalBackButton";
 
 const siteUrl = "https://www.recrutement-prive.com";
-// Versioned absolute URL avoids redirect and gives social crawlers a fresh image cache key.
-const shareImage = "https://www.recrutement-prive.com/opengraph-image?v=20261210";
+// Use the original, approved brand artwork rather than a recreated social card.
+const shareImage = "https://www.recrutement-prive.com/visuals/rp-global-partners.jpeg?v=20261210";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
@@ -28,7 +28,7 @@ export const metadata: Metadata = {
     images: [
       {
         url: shareImage,
-        alt: "Recrutement Privé – Le talent n’a pas de frontières",
+        alt: "Recrutement Privé – Visuel officiel RP Global Partners",
       },
     ],
   },
