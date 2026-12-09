@@ -14,3 +14,9 @@ test("social previews use the official Recrutement Privé brand composition", ()
   assert.match(image, /RECRUTEMENT-PRIVE\.COM/);
   assert.match(image, /width: 1200, height: 630/);
 });
+
+test("Open Graph image route is publicly accessible through middleware", () => {
+  const middleware = readFileSync("middleware.ts", "utf8");
+  assert.match(middleware, /pathname === "\/opengraph-image"/);
+  assert.match(middleware, /!pathname\.startsWith\("\/visuals\/"\)[\s\S]*pathname !== "\/opengraph-image"/);
+});
