@@ -31,6 +31,7 @@ export default auth((request) => {
       pathname !== "/maintenance" &&
       !pathname.startsWith("/_next/") &&
       !pathname.startsWith("/visuals/") &&
+      pathname !== "/opengraph-image" &&
       !isOwnerInitialization
     ) {
       return NextResponse.rewrite(new URL("/maintenance", request.url));
@@ -43,6 +44,7 @@ export default auth((request) => {
     pathname.startsWith("/inscription") ||
     pathname.startsWith("/_next/") ||
     pathname.startsWith("/visuals/") ||
+    pathname === "/opengraph-image" ||
     pathname.startsWith("/favicon") ||
     /\.(?:jpeg|webp|png|jpg|svg|ico|css|js)$/i.test(pathname)
   ) {
