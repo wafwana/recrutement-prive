@@ -6,11 +6,11 @@ import RpBrandSeal from "@/app/components/RpBrandSeal";
 import GlobalBackButton from "@/components/navigation/GlobalBackButton";
 
 const siteUrl = "https://recrutement-prive.com";
-const shareImage = "/opengraph-image";
+const shareImage = "/visuals/rp-global-partners.jpeg";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
-  title: "Recrutement Privé | Cabinet de recrutement",
+  title: "Recrutement Privé | Global Partners",
   description:
     "Cabinet de recrutement et chasse de talents. Nous connectons les entreprises aux compétences qui font avancer leurs projets, en France et à l’international.",
   alternates: {
@@ -27,7 +27,7 @@ export const metadata: Metadata = {
     images: [
       {
         url: shareImage,
-        alt: "Recrutement Privé – Le talent n’a pas de frontières",
+        alt: "Recrutement Privé Global Partners — visuel officiel",
       },
     ],
   },
