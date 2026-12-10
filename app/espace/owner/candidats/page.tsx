@@ -31,7 +31,9 @@ export default async function OwnerCandidatesPage({ searchParams }: PageProps) {
     : 0;
 
   const candidates = await prisma.user.findMany({
-    where: { role: "CANDIDAT", status: selectedStatus },
+    where: selectedStatus === "ACTIVE"
+      ? { role: "CANDIDAT", status: "ACTIVE" }
+      : { role: "CANDIDAT", status: "ARCHIVED" },
     orderBy: { createdAt: "desc" },
     select: {
       id: true,
