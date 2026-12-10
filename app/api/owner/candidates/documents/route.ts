@@ -63,9 +63,14 @@ export async function POST(request: Request) {
     const safeName = file.name.replace(/[\\/\u0000]/g, "").slice(0, 180) || "document";
     const isPrimaryCv = docType === "CV";
     await prisma.$transaction(async (tx) => {
-      const profile = existingProfile
-        ? existingProfile
-        : await tx.candidateProfile.create({ data: { userId: candidateUser!.id }, select: { id: true } });
+      const profile = candidateUser
+        ? await tx.candidateProfile.upsert({
+            where: { userId: candidateUser.id },
+            create: { userId: candidateUser.id },
+            update: {},
+            select: { id: true },
+          })
+        : existingProfile!;
 
       if (isPrimaryCv) {
         await tx.candidateDocument.updateMany({
