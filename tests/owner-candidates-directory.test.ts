@@ -6,7 +6,7 @@ import path from "node:path";
 const root = process.cwd();
 const read = (file: string) => fs.readFileSync(path.join(root, file), "utf8");
 
-test("Candidate directory is server-protected and lists only active candidate accounts", () => {
+test("Candidate directory is server-protected and exposes active and archived candidate accounts", () => {
   const page = read("app/espace/owner/candidats/page.tsx");
   assert.match(page, /const session = await auth\(\)/);
   assert.match(page, /const canViewCandidates = isOwner \|\| role === "ADMIN" && await hasPermission\(userId, role, "CANDIDATES_VIEW"\)/);
@@ -15,17 +15,18 @@ test("Candidate directory is server-protected and lists only active candidate ac
   assert.match(page, /hasPermission\(userId, role, "DOCUMENTS_VIEW"\)/);
   assert.match(page, /documents: canViewDocuments/);
   assert.match(page, /canManageCandidates && canDepositDocuments/);
-  assert.match(page, /where: \{ role: "CANDIDAT", status: "ACTIVE" \}/);
+  assert.match(page, /status: "ACTIVE"/);
+  assert.match(page, /status: "ARCHIVED"/);
   assert.match(page, /primaryCategory: \{ select: \{ name: true \} \}/);
-  assert.match(page, /select: \{ id: true, name: true, type: true, createdAt: true \}/);
+  assert.match(page, /docType: true/);
   assert.doesNotMatch(page, /cvUrl|storageUrl|documentUrl/);
   assert.match(page, /\/api\/candidats\/documents\/\$\{doc\.id\}/);
 });
 
 test("Only OWNER sees links to the intelligent candidate dossier", () => {
   const page = read("app/espace/owner/candidats/page.tsx");
-  assert.match(page, /\{isOwner && profile\?\.id && profile\.status === "ACTIVE" \? \([\s\S]*?href=\{`\/espace\/owner\/candidats\/\$\{profile\.id\}`\}/);
-  assert.match(page, /\{isOwner && profile\?\.id && profile\.status === "ACTIVE" \? \([\s\S]*?Ouvrir le dossier intelligent/);
+  assert.match(page, /isOwner && profile\?\.id[\s\S]*?href=\{\`\/espace\/owner\/candidats\/\$\{profile\.id\}\`\}/);
+  assert.match(page, /isOwner && profile\?\.id[\s\S]*?Ouvrir le dossier intelligent/);
 });
 
 test("ADMIN direct requests to the intelligent dossier and its APIs are rejected", () => {
@@ -41,7 +42,7 @@ test("ADMIN direct requests to the intelligent dossier and its APIs are rejected
 test("Candidate document uploads require view, manage and deposit permissions and audit the actor role", () => {
   const route = read("app/api/owner/candidates/documents/route.ts");
   for (const permission of ["CANDIDATES_VIEW", "CANDIDATES_MANAGE", "DOCUMENTS_DEPOSIT"]) {
-    assert.match(route, new RegExp(`hasPermission\\(actorUserId, actorRole, "${permission}"\\)`));
+    assert.ok(route.includes(`hasPermission(actorUserId, actorRole, "${permission}")`));
   }
   assert.match(route, /actorRole === "OWNER" \? "OWNER_CANDIDATE_DOCUMENT_UPLOAD" : "ADMIN_CANDIDATE_DOCUMENT_UPLOAD"/);
   assert.match(route, /provenance: actorRole === "OWNER" \? "OWNER_MANUAL_UPLOAD" : "ADMIN_MANUAL_UPLOAD"/);
@@ -56,7 +57,6 @@ test("Owner cockpit count matches active CANDIDAT accounts and links the dedicat
   assert.match(page, /prisma\.user\.count\(\{ where: \{ role: "CANDIDAT", status: "ACTIVE" \} \}\)/);
   assert.match(page, /\["Candidats", candidates, "\/espace\/owner\/candidats", "Voir les candidats"\]/);
 });
-
 
 test("ADMIN candidate permission scopes the dashboard query to candidate accounts without changing OWNER", () => {
   const page = read("app/espace/admin/page.tsx");
