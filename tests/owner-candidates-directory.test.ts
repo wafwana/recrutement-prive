@@ -42,7 +42,7 @@ test("ADMIN direct requests to the intelligent dossier and its APIs are rejected
 test("Candidate document uploads require view, manage and deposit permissions and audit the actor role", () => {
   const route = read("app/api/owner/candidates/documents/route.ts");
   for (const permission of ["CANDIDATES_VIEW", "CANDIDATES_MANAGE", "DOCUMENTS_DEPOSIT"]) {
-    assert.match(route, new RegExp(`hasPermission\\\\(actorUserId, actorRole, "${permission}"\\\\)`));
+    assert.ok(route.includes(`hasPermission(actorUserId, actorRole, "${permission}")`));
   }
   assert.match(route, /actorRole === "OWNER" \? "OWNER_CANDIDATE_DOCUMENT_UPLOAD" : "ADMIN_CANDIDATE_DOCUMENT_UPLOAD"/);
   assert.match(route, /provenance: actorRole === "OWNER" \? "OWNER_MANUAL_UPLOAD" : "ADMIN_MANUAL_UPLOAD"/);
