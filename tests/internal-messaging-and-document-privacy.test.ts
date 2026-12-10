@@ -184,6 +184,20 @@ test("Internal Messaging & Document Confidentiality — Complete Audit & Verific
         false
       );
       assert.equal(granted.status, 200);
+
+      const auditCountBeforeDownload = await prisma.auditLog.count({
+        where: { actorUserId: adminUser.id, action: "UNAUTHORIZED_DOWNLOAD_ATTEMPT" },
+      });
+      const deniedDownload = await handleGetCandidateDocument(
+        candidateDoc.id,
+        { user: { id: adminUser.id, role: "ADMIN" } },
+        true
+      );
+      assert.equal(deniedDownload.status, 403, "DOCUMENTS_VIEW must not grant binary download");
+      const auditCountAfterDownload = await prisma.auditLog.count({
+        where: { actorUserId: adminUser.id, action: "UNAUTHORIZED_DOWNLOAD_ATTEMPT" },
+      });
+      assert.equal(auditCountAfterDownload, auditCountBeforeDownload + 1, "Denied download must be audited for the same ADMIN who can view");
     } finally {
       await prisma.systemSetting.deleteMany({ where: { key: permissionKey } });
     }

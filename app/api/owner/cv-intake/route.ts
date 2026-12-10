@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { auth, getActiveSessionContext } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { validateUploadedDocument } from "@/lib/security/file-validation";
+import { requireFileScanInProduction, scanBufferWithClamAV } from "@/lib/security/file-scan";
 import { buildCandidateFolder } from "@/lib/cv/folders";
 import { hasPermission } from "@/lib/auth/permissions";
 
@@ -79,6 +80,19 @@ export async function POST(request: Request) {
 
     const safeFileName = file.name.replace(/\u0000/g, "");
     const buffer = Buffer.from(await file.arrayBuffer());
+    if (requireFileScanInProduction()) {
+      const scan = await scanBufferWithClamAV(buffer);
+      if (scan.status === "infected") {
+        return NextResponse.json({ error: "Le CV a été bloqué par le contrôle antivirus." }, { status: 422 });
+      }
+      if (scan.status === "unavailable") {
+        console.error("[owner cv intake] antivirus unavailable; import blocked", scan.reason);
+        return NextResponse.json(
+          { error: "Le contrôle antivirus est temporairement indisponible. Le CV n’a pas été enregistré. Réessayez ultérieurement." },
+          { status: 503, headers: { "Retry-After": "60" } },
+        );
+      }
+    }
     const sha256 = createHash("sha256").update(buffer).digest("hex");
     const duplicate = await prisma.cvIntake.findFirst({ where: { originalSha256: sha256 }, select: { id: true, name: true, folderPath: true } });
     if (duplicate) return NextResponse.json({ error: "Ce CV original est déjà répertorié.", duplicateId: duplicate.id, name: duplicate.name, originalSha256: sha256, folderPath: duplicate.folderPath }, { status: 409 });

@@ -124,6 +124,7 @@ jobs:
       - run: npm run test:admin-partners-security
       - run: npm run test:partner-sourcing-usability
       - run: npm run test:security
+      - run: npm run test:file-scan
       - run: npm run test:global-back-navigation
       - run: npm run test:sector-visuals
       - run: npm run test:owner-permissions-governance
