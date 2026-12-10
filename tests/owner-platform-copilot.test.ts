@@ -97,3 +97,14 @@ test("operational platform assistance remains OWNER-only in the OWNER copilot", 
     );
   }
 });
+
+test("OWNER operational assistance recognizes accented and unaccented natural language", () => {
+  for (const prompt of [
+    "Aide-moi à utiliser toute la plateforme",
+    "Aide-moi à organiser mes tâches quotidiennes",
+    "Accompagne-moi pour utiliser la plateforme",
+  ]) {
+    const result = getOwnerCopilotResult("OWNER", prompt);
+    assert.equal(result?.intent, "operational_assistance", prompt);
+  }
+});
