@@ -25,6 +25,13 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Compte candidat introuvable." }, { status: 404 });
   }
 
+  if (action === "ARCHIVE" && candidate.status !== "ACTIVE") {
+    return NextResponse.json({ error: "Seul un candidat actif peut être archivé." }, { status: 409 });
+  }
+  if (action === "RESTORE" && candidate.status !== "ARCHIVED") {
+    return NextResponse.json({ error: "Seul un candidat archivé peut être réactivé." }, { status: 409 });
+  }
+
   const nextStatus = action === "ARCHIVE" ? "ARCHIVED" : "ACTIVE";
   await prisma.$transaction(async (tx) => {
     await tx.user.update({ where: { id: candidate.id }, data: { status: nextStatus } });
