@@ -12,8 +12,8 @@ test("social previews use the original approved Recrutement Privé brand artwork
   assert.ok(tree.length > 100_000, "official brand artwork must be the full image asset");
 });
 
-test("Open Graph image route remains publicly accessible through middleware", () => {
-  const middleware = readFileSync("middleware.ts", "utf8");
-  assert.match(middleware, /pathname === "\/opengraph-image"/);
-  assert.match(middleware, /!pathname\.startsWith\("\/visuals\/"\)[\s\S]*pathname !== "\/opengraph-image"/);
+test("file-based Open Graph route cannot override the approved original share artwork", () => {
+  assert.throws(() => readFileSync("app/opengraph-image.tsx", "utf8"), {
+    code: "ENOENT",
+  });
 });
