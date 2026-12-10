@@ -533,6 +533,8 @@ const COMMON: Record<string, StrongProfile[]> = {
 };
 
 const SECTOR_FALLBACKS: Record<string, string[]> = {
+  NUMERIQUE_SERVICES_EN_LIGNE_LANGUES: ["Directeur / Responsable du numérique", "Responsable e-commerce / marketplaces", "Expert IA / automatisation", "Responsable plateformes digitales", "Traducteur / localisateur spécialisé", "Interprète professionnel / de conférence"],
+
   BTP: ["Directeur de travaux", "Conducteur de travaux senior", "Responsable d'affaires", "Expert technique", "Chef de projet", "Ingénieur senior"],
   SANTE: ["Médecin spécialiste", "Cadre de santé", "Responsable de service", "Expert clinique", "Professionnel de santé senior", "Coordinateur de soins"],
   ENERGIE_ENVIRONNEMENT: ["Responsable énergie", "Energy Manager", "Expert transition énergétique", "Expert ESG / environnement", "Ingénieur senior", "Chef de projet transition"],
