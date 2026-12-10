@@ -2,7 +2,27 @@
 
 > **Checkpoint commun obligatoire pour tous les agents, automatisations et conversations.** Consulter ce fichier avant de déclarer un incident actif, de modifier du code ou de relancer un correctif.
 >
-> Dernière vérification de référence : **16 octobre 2026**. Ce registre est un état traçable, pas une affirmation permanente : revérifier les SHA GitHub et Vercel au début d'une nouvelle intervention.
+> Dernière mise à jour du registre : **5 décembre 2026**. L'instantané du 16 octobre ci-dessous est conservé comme référence historique ; l'état courant est consigné dans la section suivante.
+
+## État de livraison courant — 5 décembre 2026
+
+- Dépôt : `wafwana/recrutement-prive`, branche `main`.
+- Dernier SHA de `main` : `e996654474e4f8840c4cae266df644ecb5c6455a`.
+- Déploiement de production de ce SHA : en cours de construction/attente Vercel au moment de cette mise à jour ; ne pas le déclarer READY avant confirmation.
+- **Sourcing avec validation humaine** : [PR #397 fusionnée](https://github.com/wafwana/recrutement-prive/pull/397), merge SHA `4910c5cf46832f122e3de61b9a8bf1f5aaf1bcbc`, déploiement production READY `dpl_C1G84GcuYpVmRW13R88Q25Twiup1`. Les prises de contact automatiques sont désactivées ; les messages sont préparés pour validation humaine.
+- **Consentement candidat / divulgation d'identité** : [PR #398 fusionnée](https://github.com/wafwana/recrutement-prive/pull/398), merge SHA `e846d262a3fc8a1d70fddf3fb394c29e47517009`, déploiement production READY `dpl_FpxzWenrHLt2DMcY6vGn8sMJvijc`. La divulgation exige la demande du candidat concerné, la confirmation financière et une décision autorisée journalisée.
+- **Schéma facturation et intelligence candidat** : [PR #401 fusionnée](https://github.com/wafwana/recrutement-prive/pull/401), merge SHA `89721bb00b638181746ff06600adf167b73f6aca`.
+- **Workflows Prisma manuels** : [PR #402 fusionnée](https://github.com/wafwana/recrutement-prive/pull/402), merge SHA `818d2e239b5abe797a8980562abdb032a2736583`. Les workflows de contrôle/récupération Prisma utilisent Node 24.
+- **Précontrôle Prisma production** : vérification en lecture seule effectuée sur la base de production. Le ledger confirme une seule entrée active et réussie pour `0010_mission_presentation_lock`, et une entrée réussie non annulée pour chacune des migrations `0011` à `0014`. Les enums, colonnes, index, clé primaire et clés étrangères attendus pour 0010 ont été vérifiés.
+- **Migrations additives production** : les migrations `20261202000000_owner_quote_invoice_documents`, `20261202103000_billing_document_archive` et `20261203000000_candidate_intelligence_exploration` ont été préparées et testées sur une branche Neon temporaire, puis appliquées à la branche de production. Les tables, colonnes, index et relations attendus sont présents ; le backfill des paiements confirmés a été contrôlé. Les trois entrées correspondantes ont été enregistrées dans le ledger Prisma avec les checksums des fichiers du dépôt. Aucun reset ni DROP n'a été exécuté.
+- **Facturation OWNER** : [PR #399 fusionnée](https://github.com/wafwana/recrutement-prive/pull/399), merge SHA `50e3ccb13cb3e8a099206a96fd551d0482801ce6`. Le code applicatif comprend devis, factures, acomptes, paiements, PDF et archivage immuable.
+- **Dossier intelligent candidat OWNER** : [PR #400 fusionnée](https://github.com/wafwana/recrutement-prive/pull/400), merge SHA `e996654474e4f8840c4cae266df644ecb5c6455a`. Le feature flag `CANDIDATE_INTELLIGENCE_ENABLED=true` est configuré pour la production. Le dossier est réservé à OWNER ; l'exploration ne déclenche aucun contact externe automatique.
+- **CI et contrôles OWNER** : CI et OWNER Compatibility Gate réussis sur les SHA des PR #399, #400 et #403 au dernier contrôle. Les previews Vercel #399 et #400 étaient READY ; le déploiement production du SHA final #400 reste à confirmer READY.
+- Les anciennes PR #392, #393, #389 et #395 ont été fermées comme remplacées ; leurs branches et historiques sont conservés.
+- **Sécurité fichiers/CV** : la PR #384 reste non fusionnée tant que l'analyse ClamAV fail-closed n'a pas de runtime/infrastructure disponible en production.
+- **Validation métier réelle** : les smoke tests avec sessions authentifiées OWNER, candidat et entreprise restent à effectuer. Les CI et vérifications de schéma ne remplacent pas ces parcours.
+
+**Règle de reprise :** ne jamais assimiler une migration présente dans Git à une migration appliquée en base. Les migrations ci-dessus sont maintenant appliquées et enregistrées ; toute nouvelle migration doit suivre le même contrôle préalable, une préparation isolée, un test, puis une application explicite.
 
 ## Référence de production vérifiée
 
