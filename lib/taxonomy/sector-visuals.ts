@@ -88,6 +88,7 @@ export const SECTOR_VISUAL_FAMILIES: Record<string, PhotoFamily> = {
   LOGISTIQUE: "logistics",
   COMMERCE: "business",
   SERVICES: "business",
+  NUMERIQUE_SERVICES_EN_LIGNE_LANGUES: "technology",
   IT: "technology",
   BTP: "construction",
   FINANCE: "finance",
