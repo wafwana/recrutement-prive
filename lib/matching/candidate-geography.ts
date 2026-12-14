@@ -30,7 +30,7 @@ export function parseCandidateGeographyPreferences(value: unknown): CandidateGeo
       relocation: parsed.relocation === "MAYBE" || parsed.relocation === "YES" || parsed.relocation === "INTERNATIONAL" ? parsed.relocation : "NO",
     };
   } catch {
-    return { destinations: [], workModes: [], mobility: [], travel: false };
+    return { destinations: [], workModes: [], mobility: [], travel: false, radiusKm: null, maxTravelMinutes: null, relocation: "NO" };
   }
 }
 
