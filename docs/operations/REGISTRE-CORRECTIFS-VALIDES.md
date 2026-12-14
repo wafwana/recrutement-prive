@@ -2,7 +2,7 @@
 
 > **Checkpoint commun obligatoire pour tous les agents, automatisations et conversations.** Consulter ce fichier avant de déclarer un incident actif, de modifier du code ou de relancer un correctif.
 >
-> Dernière vérification de référence : **16 octobre 2026**. Ce registre est un état traçable, pas une affirmation permanente : revérifier les SHA GitHub et Vercel au début d'une nouvelle intervention.
+> Dernière vérification de référence : **14 décembre 2026**. Les sections historiques datées restent conservées ; l'état opérationnel courant est ajouté dans le checkpoint du 14 décembre ci-dessous. Revérifier les SHA GitHub et Vercel avant toute intervention.
 
 ## Référence de production vérifiée
 
@@ -160,3 +160,28 @@ Règles :
 - Conséquences : identifiants stables, historique, liens vers exigences/tickets/PR/tests, prévention des doublons, procédure de correction et retest jusqu'à validation réelle.
 - Référence : PR #326 ; issue de pilotage #325.
 - Vérification documentaire : à confirmer après fusion ; ne pas considérer cette entrée comme livrée avant cette preuve.
+
+
+## Checkpoint opérationnel — 14 décembre 2026
+
+> Ce checkpoint complète les références historiques ci-dessus. Il ne transforme pas une fonctionnalité codée en fonctionnalité validée en production.
+
+- Dépôt de référence : `wafwana/recrutement-prive`, branche `main`.
+- SHA contrôlé : `eb338d39f7df11988d45be71b8f3476a90041150`.
+- Déploiement de production observé : Vercel `READY` sur ce SHA (déploiement `dpl_93dRvx2MGgPo4jopB3McXgKwNxwt`). Le contrôle de déploiement ne remplace pas les tests de parcours authentifiés.
+
+### Ordre de consolidation des pôles
+
+1. **Pôle 1 — Recrutement & chasse de têtes : finalisation prioritaire.** Préserver les fonctionnalités déjà présentes ; vérifier les parcours complets, les droits OWNER/ADMIN, les dossiers candidats et documents, le matching/mobilité, le sourcing, l'espace entreprise, la facturation et l'assistant OWNER. Corriger les défauts prouvés à leur cause racine. Le contrôle antivirus des dépôts de fichiers reste un point de sécurité non clôturé : PR #384 est basée sur un ancêtre ancien de main (17 commits en avance, 83 en retard, branche divergente). Le projet Vercel ne présentait pas les variables `CLAMAV_HOST` et `CLAMAV_PORT` lors du contrôle antérieur ; ne pas fusionner le fail-closed ni activer cette dépendance avant de disposer d'un service antivirus réellement joignable et testé. Reprendre le correctif sur une branche neuve depuis le main courant, après validation de l'architecture de scan.
+2. **Pôle 2 — Solutions technologiques & plateformes sur mesure : consolidation après Pôle 1.** Une action OWNER de création de projet depuis une proposition approuvée est déjà présente dans le code courant (`app/espace/owner/solutions-tech/crm/workspace.tsx` et API `/api/tech/projects`). L'ancienne PR #410 a donc été fermée sans fusion comme redondante. Ne pas recréer cette fonction ; vérifier le cycle complet proposition → approbation → projet → suivi/livraison/facturation, puis traiter les écarts réels.
+3. **Pôle 3 — Formation & accompagnement IA : cadrage documentaire conservé comme base, pas encore comme produit opérationnel.** Le cadrage détaillé est versionné dans `docs/pole-3-formation-accompagnement-ia-cadrage-initial.md`. Il définit les acteurs, les formateurs, le catalogue, les parcours entreprise/salarié, l'assistant, le matching, les garde-fous et le cockpit OWNER. Les règles financières et réglementaires encore non arbitrées ne doivent pas être codées comme des décisions. L'ancienne PR #422 est une branche documentaire divergente (1 commit en avance, 9 en retard) ; reprendre le document depuis le main courant, sans fusionner la branche ancienne.
+4. **Pôle 4 — Développement d'affaires, partenariats et investissement : à structurer après les fondations précédentes.** Aucun statut de fonctionnalité opérationnelle n'est affirmé ici. Définir un parcours unique et testable, les acteurs, les dossiers/opportunités, les validations OWNER, les règles de confidentialité et les flux financiers avant développement. Ne pas disperser des écrans ou boutons isolés.
+
+### Règles d'intégration communes
+
+- Une seule branche active par chantier, créée depuis le SHA courant de `main`.
+- Une fonction = un parcours métier complet, avec API, interface, permissions, données, journalisation si sensible, tests et états d'erreur cohérents.
+- Réutiliser les modules déjà livrés ; pas de doublon d'écran, de registre, de modèle ou de workflow.
+- Aucun changement direct de `main`, aucune migration ou opération Neon sans précontrôle en lecture seule et autorisation explicite.
+- Ne pas contourner l'OWNER Gate. L'OWNER conserve l'autorité suprême ; aucun ADMIN ne peut modifier le rôle ou les droits de l'OWNER.
+- Un pôle ne passe à « terminé » qu'après contrôles techniques, intégration, déploiement du SHA exact et vérification des parcours réels pertinents.
