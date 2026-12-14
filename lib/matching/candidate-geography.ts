@@ -3,6 +3,9 @@ export type CandidateGeographyPreferences = {
   workModes: Array<"ONSITE" | "HYBRID" | "REMOTE">;
   mobility: Array<"LOCAL" | "NATIONAL" | "INTERNATIONAL" | "RELOCATION">;
   travel: boolean;
+  radiusKm: number | null;
+  maxTravelMinutes: number | null;
+  relocation: "NO" | "MAYBE" | "YES" | "INTERNATIONAL";
 };
 
 const PREFIX = "__RP_GEO__:";
@@ -14,7 +17,7 @@ const normalizeList = (value: unknown, allowed?: readonly string[]) =>
 
 export function parseCandidateGeographyPreferences(value: unknown): CandidateGeographyPreferences {
   const marker = Array.isArray(value) ? value.find((item) => typeof item === "string" && item.startsWith(PREFIX)) : null;
-  if (typeof marker !== "string") return { destinations: [], workModes: [], mobility: [], travel: false };
+  if (typeof marker !== "string") return { destinations: [], workModes: [], mobility: [], travel: false, radiusKm: null, maxTravelMinutes: null, relocation: "NO" };
   try {
     const parsed = JSON.parse(marker.slice(PREFIX.length)) as Record<string, unknown>;
     return {
@@ -22,6 +25,9 @@ export function parseCandidateGeographyPreferences(value: unknown): CandidateGeo
       workModes: normalizeList(parsed.workModes, ["ONSITE", "HYBRID", "REMOTE"]) as CandidateGeographyPreferences["workModes"],
       mobility: normalizeList(parsed.mobility, ["LOCAL", "NATIONAL", "INTERNATIONAL", "RELOCATION"]) as CandidateGeographyPreferences["mobility"],
       travel: parsed.travel === true,
+      radiusKm: typeof parsed.radiusKm === "number" && Number.isInteger(parsed.radiusKm) && parsed.radiusKm >= 1 && parsed.radiusKm <= 500 ? parsed.radiusKm : null,
+      maxTravelMinutes: typeof parsed.maxTravelMinutes === "number" && Number.isInteger(parsed.maxTravelMinutes) && parsed.maxTravelMinutes >= 5 && parsed.maxTravelMinutes <= 240 ? parsed.maxTravelMinutes : null,
+      relocation: parsed.relocation === "MAYBE" || parsed.relocation === "YES" || parsed.relocation === "INTERNATIONAL" ? parsed.relocation : "NO",
     };
   } catch {
     return { destinations: [], workModes: [], mobility: [], travel: false };
@@ -35,6 +41,9 @@ export function mergeCandidatePreferences(keywords: string[], geography: Candida
     workModes: normalizeList(geography.workModes, ["ONSITE", "HYBRID", "REMOTE"]),
     mobility: normalizeList(geography.mobility, ["LOCAL", "NATIONAL", "INTERNATIONAL", "RELOCATION"]),
     travel: geography.travel === true,
+    radiusKm: geography.radiusKm ?? null,
+    maxTravelMinutes: geography.maxTravelMinutes ?? null,
+    relocation: geography.relocation,
   })}`];
 }
 
