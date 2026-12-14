@@ -56,10 +56,13 @@ export async function scanBufferWithClamAV(buffer: Buffer): Promise<FileScanResu
 
     socket.on("data", (chunk) => {
       response += chunk.toString("utf8");
-      if (/FOUND/i.test(response)) {
+      // ClamAV terminates INSTREAM replies with NUL (for example "stream: OK\0").
+      // Strip wire terminators before interpreting the scanner result.
+      const normalizedResponse = response.replace(/\0/g, "").trim();
+      if (/FOUND/i.test(normalizedResponse)) {
         clearTimeout(timeout);
-        finish({ status: "infected", reason: response.trim() });
-      } else if (/OK\s*$/i.test(response)) {
+        finish({ status: "infected", reason: normalizedResponse });
+      } else if (/\bOK$/i.test(normalizedResponse)) {
         clearTimeout(timeout);
         finish({ status: "clean" });
       }
