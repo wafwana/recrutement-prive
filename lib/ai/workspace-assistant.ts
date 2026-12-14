@@ -221,6 +221,10 @@ export function getWorkspaceAssistantTopic(
     if (hasAny(text, [/\b(partenaire|partenaires|source partenaire|sources partenaires|reseau partenaire|reseaux partenaires)\b/])) return direct("owner_partners");
   }
 
+  if (owner && hasAny(text, [/\b(mon dossier professionnel|mon dossier|mon cv|mon profil professionnel|dossier emery wafwana|dossier wafwana emery)\b/])) {
+    return direct("candidate_directory");
+  }
+
   if (hasAny(text, [/\b(tableau de bord|cockpit|accueil|vue generale|mon espace owner|espace owner)\b/])) {
     return direct(owner ? "owner_dashboard" : "admin_dashboard");
   }
