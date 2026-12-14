@@ -54,7 +54,6 @@ export default async function OwnerCandidateDossierPage({
 }) {
   const session = await auth();
   if (!session?.user?.id || session.user.role !== "OWNER") redirect("/connexion");
-  const candidateIntelligenceEnabled = isCandidateIntelligenceEnabled();
   const { candidateId } = await params;
 
   const candidate = await prisma.candidateProfile.findFirst({
@@ -116,6 +115,7 @@ export default async function OwnerCandidateDossierPage({
     },
   });
   if (!candidate) notFound();
+  const candidateIntelligenceEnabled = isCandidateIntelligenceEnabled() && candidate.user.role === "CANDIDAT";
 
   const intelligenceSearches = candidateIntelligenceEnabled
     ? await prisma.candidateIntelligenceSearch.findMany({
