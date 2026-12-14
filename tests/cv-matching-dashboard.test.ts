@@ -77,6 +77,10 @@ test("CV library does not silently truncate candidate documents or intake record
   assert.doesNotMatch(library, /documents\\.slice\\(0, 5000\\)/);
   assert.match(library, /candidateDocument\\.findMany/);
   assert.match(library, /cvIntake\\.findMany/);
+  assert.match(library, /prisma\\.user\\.findMany/);
+  assert.match(library, /role: "CANDIDAT"/);
+  assert.match(library, /candidates/);
+  assert.match(library, /_count: \\{ select: \\{ documents: true, cvIntakes: true \\} \\}/);
 });
 test("full candidate proposals require the linked, active CV Intake consent proof", () => {
   assert.match(route, /candidatePreferences\.sourceCvIntakeId/);
