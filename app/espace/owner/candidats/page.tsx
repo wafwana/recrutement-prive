@@ -32,7 +32,12 @@ export default async function OwnerCandidatesPage({ searchParams }: PageProps) {
 
   const candidates = await prisma.user.findMany({
     where: selectedStatus === "ACTIVE"
-      ? { role: "CANDIDAT", status: "ACTIVE" }
+      ? {
+          OR: [
+            { role: "CANDIDAT", status: "ACTIVE" },
+            ...(isOwner ? [{ id: userId, role: "OWNER" as const, status: "ACTIVE" as const }] : []),
+          ],
+        }
       : { role: "CANDIDAT", status: "ARCHIVED" },
     orderBy: { createdAt: "desc" },
     select: {
@@ -96,7 +101,7 @@ export default async function OwnerCandidatesPage({ searchParams }: PageProps) {
             <article key={candidate.id} className="border border-white/10 bg-[#111] p-7">
               <div className="flex flex-col gap-5 md:flex-row md:items-start md:justify-between">
                 <div>
-                  <p className="text-[10px] uppercase tracking-[0.2em] text-[#c7a15a]">Candidat · {candidate.status === "ARCHIVED" ? "Archivé" : "Actif"}</p>
+                  <p className="text-[10px] uppercase tracking-[0.2em] text-[#c7a15a]">{candidate.id === userId ? "Dossier professionnel OWNER" : "Candidat"} · {candidate.status === "ARCHIVED" ? "Archivé" : "Actif"}</p>
                   <h2 className="mt-2 font-serif text-2xl">{candidate.name || "Nom non renseigné"}</h2>
                   <p className="mt-2 text-sm text-white/45">{candidate.email}</p>
                   {isOwner && profile?.id ? (
@@ -155,7 +160,7 @@ export default async function OwnerCandidatesPage({ searchParams }: PageProps) {
                 </div>
               ) : null}
 
-              {isOwner ? (
+              {isOwner && candidate.role === "CANDIDAT" ? (
                 <form action="/api/owner/candidates/archive" method="post" className="mt-6 border-t border-white/10 pt-5">
                   <input type="hidden" name="candidateUserId" value={candidate.id} />
                   <input type="hidden" name="action" value={candidate.status === "ARCHIVED" ? "RESTORE" : "ARCHIVE"} />
