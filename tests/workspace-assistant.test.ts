@@ -16,6 +16,7 @@ test("OWNER requests are routed to the real module for the main workspace featur
   const cases: Array<[string, string, string]> = [
     ["Candidats / répertoire candidats", "candidate_directory", "/espace/owner/candidats"],
     ["Mon dossier professionnel OWNER", "candidate_directory", "/espace/owner/candidats"],
+    ["Mon CV", "candidate_directory", "/espace/owner/candidats"],
     ["Dossier Emery Wafwana", "candidate_directory", "/espace/owner/candidats"],
     ["Importer les CV reçus", "owner_cv_intake", "/espace/owner/cv-intake"],
     ["Ouvrir la CVthèque", "owner_cv_library", "/espace/documents/cv-library"],
