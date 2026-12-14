@@ -44,6 +44,7 @@ export default async function OwnerCandidatesPage({ searchParams }: PageProps) {
       id: true,
       name: true,
       email: true,
+      role: true,
       status: true,
       createdAt: true,
       candidat: {
