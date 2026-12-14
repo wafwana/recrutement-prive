@@ -36,6 +36,12 @@ test("candidate dossier is owner-only and reads only active platform candidates"
   assert.match(service, /where: \{ status: "OPEN", company: \{ status: "ACTIVE" \} \}/);
 });
 
+test("OWNER personal dossier is visible only through the authenticated OWNER user id and never runs candidate matching", () => {
+  const page = read("app/espace/owner/candidats/[candidateId]/page.tsx");
+  assert.match(page, /userId: session\\.user\\.id/);
+  assert.match(page, /candidateIntelligenceEnabled && candidate\\.user\\.role === "CANDIDAT"/);
+});
+
 test("candidate dossier reuses explainable matching and requires provenance on external offers", () => {
   const page = read("app/espace/owner/candidats/[candidateId]/page.tsx");
   const service = read("lib/intelligence/candidate-exploration.ts");

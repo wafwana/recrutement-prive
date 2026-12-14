@@ -39,7 +39,8 @@ export async function POST(request: Request) {
     const candidateUser = candidateUserId
       ? await prisma.user.findUnique({ where: { id: candidateUserId }, select: { id: true, role: true } })
       : null;
-    if (candidateUserId && (!candidateUser || candidateUser.role !== "CANDIDAT")) {
+    const isOwnerSelfUpload = actorRole === "OWNER" && candidateUserId === actorUserId;
+    if (candidateUserId && (!candidateUser || (candidateUser.role !== "CANDIDAT" && !(isOwnerSelfUpload && candidateUser.role === "OWNER")))) {
       return NextResponse.json({ error: "Compte candidat introuvable." }, { status: 404 });
     }
 

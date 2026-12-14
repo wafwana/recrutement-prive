@@ -15,7 +15,9 @@ test("Candidate directory is server-protected and exposes active and archived ca
   assert.match(page, /hasPermission\(userId, role, "DOCUMENTS_VIEW"\)/);
   assert.match(page, /documents: canViewDocuments/);
   assert.match(page, /canManageCandidates && canDepositDocuments/);
-  assert.match(page, /status: "ACTIVE"/);
+  assert.match(page, /role: "CANDIDAT", status: "ACTIVE"/);
+  assert.match(page, /id: userId, role: "OWNER" as const, status: "ACTIVE" as const/);
+  assert.match(page, /Dossier professionnel OWNER/);
   assert.match(page, /status: "ARCHIVED"/);
   assert.match(page, /primaryCategory: \{ select: \{ name: true \} \}/);
   assert.match(page, /docType: true/);
