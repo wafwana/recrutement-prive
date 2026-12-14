@@ -8,6 +8,9 @@ testCase("candidate geographic preferences round-trip structured zones", () => {
     workModes: ["HYBRID", "REMOTE"],
     mobility: ["INTERNATIONAL"],
     travel: true,
+    radiusKm: 50,
+    maxTravelMinutes: 45,
+    relocation: "MAYBE",
   });
   assert.deepEqual(saved.filter((item) => !item.startsWith("__RP_GEO__:")), ["Finance", "Management"]);
   assert.deepEqual(parseCandidateGeographyPreferences(saved), {
@@ -15,6 +18,9 @@ testCase("candidate geographic preferences round-trip structured zones", () => {
     workModes: ["HYBRID", "REMOTE"],
     mobility: ["INTERNATIONAL"],
     travel: true,
+    radiusKm: 50,
+    maxTravelMinutes: 45,
+    relocation: "MAYBE",
   });
 });
 

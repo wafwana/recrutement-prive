@@ -66,11 +66,22 @@ export async function saveCandidateProfile(formData: FormData) {
       submittedMobility.some((value) => !allowedMobility.includes(value as (typeof allowedMobility)[number]))) {
     throw new Error("Les préférences de mobilité transmises sont invalides.");
   }
+  const radiusKmRaw = String(formData.get("geoRadiusKm") ?? "").trim();
+  const maxTravelRaw = String(formData.get("geoMaxTravelMinutes") ?? "").trim();
+  const radiusKm = radiusKmRaw ? Number(radiusKmRaw) : null;
+  const maxTravelMinutes = maxTravelRaw ? Number(maxTravelRaw) : null;
+  const relocation = String(formData.get("geoRelocation") ?? "NO");
+  if ((radiusKm !== null && (!Number.isInteger(radiusKm) || radiusKm < 1 || radiusKm > 500)) || (maxTravelMinutes !== null && (!Number.isInteger(maxTravelMinutes) || maxTravelMinutes < 5 || maxTravelMinutes > 240)) || !["NO", "MAYBE", "YES", "INTERNATIONAL"].includes(relocation)) {
+    throw new Error("Les paramètres de rayon, de trajet ou de déménagement sont invalides.");
+  }
   const geography = {
     destinations: geoDestinations,
     workModes: submittedWorkModes as Array<(typeof allowedWorkModes)[number]>,
     mobility: submittedMobility as Array<(typeof allowedMobility)[number]>,
     travel: formData.get("geoTravel") === "true",
+    radiusKm,
+    maxTravelMinutes,
+    relocation: relocation as "NO" | "MAYBE" | "YES" | "INTERNATIONAL",
   };
 
   if (parsed.data.primaryCategoryId) {
