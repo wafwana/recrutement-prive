@@ -108,3 +108,23 @@ test("OWNER operational assistance recognizes accented and unaccented natural la
     assert.equal(result?.intent, "operational_assistance", prompt);
   }
 });
+
+
+test("OWNER copilot recognizes the personal professional dossier workflow", () => {
+  for (const prompt of [
+    "Je veux corriger mon dossier professionnel",
+    "Aide-moi à mettre à jour mon CV et mes documents",
+    "Le dossier Emery Wafwana doit être analysé et mis en matching",
+  ]) {
+    const result = getOwnerCopilotResult("OWNER", prompt);
+    assert.equal(result?.intent, "candidate_dossier_management", prompt);
+    assert.match(result?.answer ?? "", /CVthèque|documents originaux/i);
+    assert.ok((result?.nextSteps.length ?? 0) >= 5);
+  }
+});
+
+test("personal candidate dossier workflow remains OWNER-only", () => {
+  for (const role of ["ADMIN", "CONSULTANT", "ENTREPRISE", "CANDIDAT"] as const) {
+    assert.equal(getOwnerCopilotResult(role, "Je veux corriger mon dossier professionnel"), null);
+  }
+});
