@@ -112,7 +112,6 @@ export async function GET(request: Request) {
       prisma.job.findMany({
         where: { status: "OPEN" },
         orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
-        take: 150,
         select: {
           id: true,
           title: true,
@@ -293,7 +292,6 @@ export async function GET(request: Request) {
       where: { status: "OPEN" },
       select: { id: true, title: true, location: true, companyId: true },
       orderBy: { updatedAt: "desc" },
-      take: 500,
     });
     return NextResponse.json({
       jobs: jobs.map((job) => ({
@@ -446,7 +444,6 @@ export async function GET(request: Request) {
         company: { select: { country: true } },
       },
       orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
-      take: 500,
     }),
     prisma.job.count({ where: { status: "OPEN" } }),
   ]);
@@ -1152,7 +1149,6 @@ export async function POST(request: Request) {
             ...(jobId ? { id: jobId } : {}),
           },
           orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
-          take: 500,
           select: {
             id: true,
             title: true,
