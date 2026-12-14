@@ -8,7 +8,8 @@ export type OwnerCopilotIntent =
   | "release_readiness"
   | "platform_management"
   | "business_performance"
-  | "operational_assistance";
+  | "operational_assistance"
+  | "candidate_dossier_management";
 
 export type OwnerCopilotResult = WorkspaceAssistantAnswer & {
   ownerCopilot: true;
@@ -57,6 +58,14 @@ const INTENTS: Array<{ intent: OwnerCopilotIntent; patterns: RegExp[] }> = [
   {
     intent: "release_readiness",
     patterns: [/\b(mise en production|deployer|deploiement|fusionner|merge|livraison|preparer la production)\b/],
+  },
+  {
+    intent: "candidate_dossier_management",
+    patterns: [
+      /\b(mon|mon propre|mon personnel)\b.*\b(dossier|cv|profil)\b/,
+      /\b(dossier professionnel|dossier candidat|dossier|cvtheque)\b.*\b(emery|wafwana|documents|analyse|matching|corriger|mettre a jour)\b/,
+      /\b(emery wafwana|wafwana emery)\b.*\b(dossier|cv|documents|profil|matching)\b/,
+    ],
   },
   {
     intent: "operational_assistance",
@@ -115,6 +124,18 @@ const GUIDANCE: Record<OwnerCopilotIntent, Omit<OwnerCopilotResult, "ownerCopilo
     answer: "Je peux te guider dans l’utilisation quotidienne de Recrutement Privé, en tenant compte des fonctionnalités et des accès réellement disponibles dans ton espace. Je distinguerai les parcours opérationnels actifs des fonctions encore en préparation et je ne présenterai jamais une action non disponible comme si elle était déjà réalisable.",
     questions: [],
     nextSteps: ["Identifier l’objectif opérationnel et l’espace concerné", "Vérifier les fonctionnalités et les accès réellement disponibles", "Te guider étape par étape dans le parcours existant", "Signaler clairement tout blocage ou toute fonction encore indisponible"],
+  },
+  candidate_dossier_management: {
+    answer: "Pour ton dossier professionnel, je dois m’appuyer sur les documents originaux et non sur les anciennes fiches mal classées. Le parcours à consolider est celui de la Base candidats et de la CVthèque existantes : vérifier les champs du profil, rattacher chaque pièce au bon dossier, classer le CV séparément des diplômes et certificats, conserver les versions précédentes et écarter les documents administratifs ou bancaires du matching. Ensuite seulement, lancer l’analyse du CV, contrôler les compétences et expériences extraites, puis rechercher des correspondances. Une suggestion ou un signal d’entreprise ne sera jamais présenté comme une offre d’emploi confirmée.",
+    questions: [],
+    nextSteps: [
+      "Ouvrir la Base candidats dans l’espace OWNER et accéder au dossier professionnel associé au compte",
+      "Comparer chaque information du profil au CV original et aux justificatifs fournis ; laisser en attente tout élément non confirmé",
+      "Rattacher et classer les documents dans la CVthèque existante, sans créer de dossier parallèle",
+      "Contrôler l’analyse locale du CV et corriger les extractions erronées avant matching",
+      "Lancer le matching interne et la recherche proactive uniquement lorsque le dossier est fiable et les fonctions activées",
+      "Conserver la provenance, l’historique et les décisions OWNER ; ne jamais modifier le rôle ou les droits du compte OWNER",
+    ],
   },
 };
 
