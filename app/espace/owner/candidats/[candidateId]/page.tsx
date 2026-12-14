@@ -58,7 +58,7 @@ export default async function OwnerCandidateDossierPage({
   const { candidateId } = await params;
 
   const candidate = await prisma.candidateProfile.findFirst({
-    where: { id: candidateId, status: "ACTIVE", user: { role: "CANDIDAT", status: "ACTIVE" } },
+    where: { id: candidateId, status: "ACTIVE", OR: [{ user: { role: "CANDIDAT", status: "ACTIVE" } }, { userId: session.user.id }] },
     select: {
       id: true,
       headline: true,
@@ -72,7 +72,7 @@ export default async function OwnerCandidateDossierPage({
       createdAt: true,
       updatedAt: true,
       primaryCategory: { select: { id: true, code: true, name: true } },
-      user: { select: { name: true, email: true, createdAt: true } },
+      user: { select: { id: true, role: true, name: true, email: true, createdAt: true } },
       documents: {
         orderBy: { createdAt: "desc" },
         select: { id: true, name: true, type: true, docType: true, folderPath: true, analysis: true, analyzedAt: true, createdAt: true },
@@ -179,7 +179,7 @@ export default async function OwnerCandidateDossierPage({
     <section className="mx-auto w-[min(1180px,calc(100%-40px))] space-y-6 py-10 md:w-[min(1180px,calc(100%-72px))] md:py-16">
       <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
         <div>
-          <p className="text-[10px] uppercase tracking-[0.3em] text-[#c7a15a]">Owner · Dossier candidat</p>
+          <p className="text-[10px] uppercase tracking-[0.3em] text-[#c7a15a]">{candidate.user.role === "OWNER" ? "Owner · Dossier professionnel personnel" : "Owner · Dossier candidat"}</p>
           <h1 className="mt-3 font-serif text-4xl sm:text-5xl">{candidate.user.name || "Nom non renseigné"}</h1>
           <p className="mt-3 text-sm text-white/55">{candidate.headline || "Fonction non renseignée"} · {[candidate.location, candidate.country].filter(Boolean).join(", ") || "Mobilité/localisation à préciser"}</p>
         </div>
@@ -241,7 +241,7 @@ export default async function OwnerCandidateDossierPage({
         </Section>
       </div>
 
-      {candidateIntelligenceEnabled ? <Section title={`Rapprochements disponibles (${matches.length})`}>
+      {candidateIntelligenceEnabled && candidate.user.role === "CANDIDAT" ? <Section title={`Rapprochements disponibles (${matches.length})`}>
         <p className="mb-5 text-xs leading-5 text-white/45">Calcul déterministe avec le moteur de matching existant sur les offres ouvertes de la plateforme et les signaux externes qualifiés ayant une source et une date de collecte. Les scores expliquent une adéquation indicative, pas un besoin confirmé. Aucun contact n’est déclenché ; les signaux externes restent à vérifier auprès de leur source.</p>
         <form action={`/api/owner/candidates/${candidate.id}/exploration`} method="post" className="mb-6 flex flex-col gap-3 border border-[#c7a15a]/25 bg-[#c7a15a]/5 p-4 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-xs leading-5 text-white/55">Enregistre les résultats positifs et négatifs, leur provenance, les critères non sensibles et le score explicable. Maximum : 100 offres internes et 100 signaux sourcés par recherche.</p>
