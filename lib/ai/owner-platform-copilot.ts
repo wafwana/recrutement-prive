@@ -63,7 +63,7 @@ const INTENTS: Array<{ intent: OwnerCopilotIntent; patterns: RegExp[] }> = [
     intent: "candidate_dossier_management",
     patterns: [
       /\b(mon|mon propre|mon personnel)\b.*\b(dossier|cv|profil)\b/,
-      /\b(dossier professionnel|dossier candidat|cvtheque)\b.*\b(emery|wafwana|documents|analyse|matching|corriger|mettre a jour)\b/,
+      /\b(dossier professionnel|dossier candidat|dossier|cvtheque)\b.*\b(emery|wafwana|documents|analyse|matching|corriger|mettre a jour)\b/,
       /\b(emery wafwana|wafwana emery)\b.*\b(dossier|cv|documents|profil|matching)\b/,
     ],
   },
