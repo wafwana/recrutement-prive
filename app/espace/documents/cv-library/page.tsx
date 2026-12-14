@@ -2,6 +2,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 
+type CandidateRow = { id: string; name: string | null; email: string; status: string; candidat: { id: string; status: string; headline: string | null; experienceYears: number | null; primaryCategory: { code: string; name: unknown } | null; _count: { documents: number; cvIntakes: number } } | null };
+
 type CvDoc = {
   id: string;
   name: string;
@@ -17,6 +19,7 @@ type CvDoc = {
 
 export default function CvLibraryPage() {
   const [docs, setDocs] = useState<CvDoc[]>([]);
+  const [candidates, setCandidates] = useState<CandidateRow[]>([]);
   const [folders, setFolders] = useState<string[]>([]);
   const [folder, setFolder] = useState("");
   const [search, setSearch] = useState("");
@@ -32,6 +35,7 @@ export default function CvLibraryPage() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Accès refusé.");
       setDocs(data.documents || []);
+      setCandidates(data.candidates || []);
       setFolders(data.folders || []);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Erreur de chargement.");
@@ -62,6 +66,40 @@ export default function CvLibraryPage() {
       </div>
 
       {error ? <p className="mt-6 border border-red-500/20 bg-red-500/5 p-4 text-sm text-red-300">{error}</p> : null}
+
+      <div className="mt-8 border border-white/10 bg-[#111] p-5">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <p className="text-[10px] uppercase tracking-[0.2em] text-[#c7a15a]">Répertoire exhaustif</p>
+            <h2 className="mt-2 font-serif text-2xl text-white">Tous les candidats · {candidates.length}</h2>
+            <p className="mt-2 text-xs text-white/45">Les candidats restent visibles même si leur CV manque, n’est pas encore classé ou attend une qualification.</p>
+          </div>
+          <span className="text-xs text-white/50">{candidates.filter((candidate) => (candidate.candidat?._count.documents ?? 0) + (candidate.candidat?._count.cvIntakes ?? 0) === 0).length} dossier(s) sans document</span>
+        </div>
+        <div className="mt-4 grid gap-2">
+          {candidates.map((candidate) => {
+            const profile = candidate.candidat;
+            const categoryName = profile?.primaryCategory?.name;
+            const category = typeof categoryName === "string" ? categoryName : categoryName && typeof categoryName === "object" && "fr" in categoryName ? String((categoryName as { fr?: unknown }).fr ?? profile?.primaryCategory?.code ?? "À classer") : profile?.primaryCategory?.code ?? "À classer";
+            const documentCount = (profile?._count.documents ?? 0) + (profile?._count.cvIntakes ?? 0);
+            return (
+              <div key={candidate.id} className="flex flex-col gap-2 border border-white/10 px-4 py-3 md:flex-row md:items-center md:justify-between">
+                <div>
+                  <p className="text-sm text-white">{candidate.name || "Nom à compléter"}</p>
+                  <p className="mt-1 text-xs text-white/40">{candidate.email} · {profile?.headline || "Profil professionnel à compléter"}</p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2 text-[10px] uppercase tracking-[0.1em]">
+                  <span className="border border-white/10 px-2 py-1 text-white/55">{category}</span>
+                  <span className="border border-white/10 px-2 py-1 text-white/55">{documentCount} document(s)</span>
+                  <span className={documentCount ? "border border-emerald-500/20 px-2 py-1 text-emerald-300" : "border border-amber-500/20 px-2 py-1 text-amber-300"}>{documentCount ? "Dossier alimenté" : "CV manquant"}</span>
+                  <span className="text-white/35">{candidate.status === "ARCHIVED" ? "Archivé" : "Actif"}</span>
+                </div>
+              </div>
+            );
+          })}
+          {!loading && candidates.length === 0 ? <p className="text-sm text-white/40">Aucun compte candidat trouvé.</p> : null}
+        </div>
+      </div>
 
       <div className="mt-8 space-y-3">
         {loading ? <p className="text-sm text-white/40">Chargement des CV…</p> : null}
