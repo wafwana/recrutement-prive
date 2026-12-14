@@ -193,9 +193,10 @@ export async function uploadCandidateDocument(formData: FormData) {
     const scan = await scanBufferWithClamAV(buffer);
     if (scan.status === "infected") throw new Error("Le document a été bloqué par le contrôle de sécurité.");
     if (scan.status === "unavailable") {
-      // A missing antivirus daemon must not make every production CV upload impossible.
-      // Keep signature/type/size validation; reject only a confirmed infected file.
-      console.warn("[uploadCandidateDocument] antivirus unavailable; upload continues after file validation", scan.reason);
+      // Production uploads must fail closed when malware scanning cannot be completed.
+      // Do not persist a candidate document without a confirmed clean scan.
+      console.error("[uploadCandidateDocument] antivirus unavailable; upload blocked", scan.reason);
+      throw new Error("Le contrôle antivirus est temporairement indisponible. Votre document n’a pas été enregistré. Réessayez ultérieurement.");
     }
   }
 
