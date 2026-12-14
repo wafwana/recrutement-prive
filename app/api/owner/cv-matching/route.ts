@@ -95,7 +95,6 @@ export async function GET(request: Request) {
       prisma.candidateProfile.findMany({
         where: { status: "ACTIVE" },
         orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
-        take: 150,
         select: {
           id: true,
           userId: true,
@@ -137,7 +136,7 @@ export async function GET(request: Request) {
         candidateCount: totalActiveCandidates,
         jobCount: totalOpenJobs,
         totalMatches: 0,
-        truncated: totalActiveCandidates > candidates.length || totalOpenJobs > jobs.length,
+        truncated: false,
         suggestions: [],
         candidateSuggestions: [],
         offerSuggestions: [],
@@ -282,7 +281,7 @@ export async function GET(request: Request) {
       candidateCount: totalActiveCandidates,
       jobCount: totalOpenJobs,
       totalMatches: ranked.length,
-      truncated: totalActiveCandidates > candidates.length || totalOpenJobs > jobs.length || ranked.length > 100,
+      truncated: ranked.length > 100,
       suggestions: ranked.slice(0, 100),
       candidateSuggestions,
       offerSuggestions,
@@ -331,7 +330,6 @@ export async function GET(request: Request) {
           documents: { where: { docType: "CV" }, orderBy: { createdAt: "desc" }, take: 1, select: { id: true, name: true } },
         },
         orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
-        take: 500,
       }),
       prisma.candidateProfile.count({ where: { status: "ACTIVE" } }),
     ]);
