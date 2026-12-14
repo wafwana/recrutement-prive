@@ -29,7 +29,6 @@ export async function GET(request: Request) {
         : {}),
     },
     orderBy: { createdAt: "desc" },
-    take: 500,
     select: {
       id: true,
       name: true,
@@ -55,7 +54,6 @@ export async function GET(request: Request) {
         }
       : undefined,
     orderBy: { createdAt: "desc" },
-    take: 5000,
     select: {
       id: true, name: true, folderPath: true, analyzedAt: true, analysis: true,
       createdAt: true, candidateId: true, candidateName: true, candidateEmail: true, status: true,
@@ -89,5 +87,5 @@ export async function GET(request: Request) {
   ].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
 
   const folders = [...new Set(documents.map((doc) => doc.folderPath))].sort();
-  return NextResponse.json({ documents: documents.slice(0, 5000), folders });
+  return NextResponse.json({ documents, folders });
 }
