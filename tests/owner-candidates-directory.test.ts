@@ -80,7 +80,7 @@ test("OWNER can open only their own personal candidate workspace without changin
   assert.match(page, /session\.user\.role !== "CANDIDAT" && session\.user\.role !== "OWNER"/);
   assert.match(page, /where: \{ userId: session\.user\.id \}/);
   assert.match(entry, /session\.user\.role === "OWNER" && space\.role === "CANDIDAT"/);
-  assert.match(actions, /!\["CANDIDAT", "OWNER"\]\.includes\(session\.user\.role\)/);
+  assert.match(actions, /session\.user\.role !== "CANDIDAT" && session\.user\.role !== "OWNER"/);
   assert.match(actions, /where: \{ userId: session\.user\.id \}/);
   assert.doesNotMatch(actions, /update\(\{[^}]*role:/);
 });
