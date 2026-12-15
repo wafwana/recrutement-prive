@@ -97,6 +97,8 @@ export default async function CandidatPage({ searchParams }: Props) {
           requiredSkills: true,
           requiredExperienceYears: true,
           company: { select: { name: true } },
+          jobCategory: { select: { code: true } },
+          subCategory: { select: { code: true } },
         },
         orderBy: { createdAt: "desc" },
       })
@@ -123,8 +125,8 @@ export default async function CandidatPage({ searchParams }: Props) {
             title: job.title,
             description: job.description,
             location: job.location,
-            categoryCode: null,
-            subCategoryCode: null,
+            categoryCode: job.jobCategory?.code ?? null,
+            subCategoryCode: job.subCategory?.code ?? null,
           });
           return {
             jobId: job.id,
