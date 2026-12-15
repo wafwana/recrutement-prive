@@ -14,7 +14,7 @@ test("candidate document uploads fail closed when production antivirus is unavai
 
 test("candidate self-service remains scoped to the authenticated candidate profile", () => {
   const actions = readFileSync("app/espace/candidat/actions.ts", "utf8");
-  assert.match(actions, /session\.user\.role !== "CANDIDAT"/);
+  assert.match(actions, /session\.user\.role !== "CANDIDAT" && session\.user\.role !== "OWNER"/);
   assert.match(actions, /where: \{ userId: session\.user\.id \}/);
   assert.match(actions, /candidateId: profile\.id/);
 });
