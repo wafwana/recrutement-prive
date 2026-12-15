@@ -66,7 +66,7 @@ export async function registerCandidate(formData: FormData) {
 
     const passwordHash = await hashPassword(password);
     const fullPhone = phoneInput ? (phoneInput.startsWith("+") ? phoneInput : `${phonePrefix} ${phoneInput}`) : null;
-    const safeName = cv.name.replace(/[\\\\/\\u0000]/g, "").slice(0, 180) || "CV";
+    const safeName = cv.name.replace(/[\\/\u0000]/g, "").slice(0, 180) || "CV";
     const created = await prisma.$transaction(async (tx) => {
       const user = await tx.user.create({
         data: {
