@@ -36,7 +36,7 @@ function csv(value: string | undefined) {
 
 export async function saveCandidateProfile(formData: FormData) {
   const session = await auth();
-  if (!session?.user?.id || session.user.role !== "CANDIDAT") throw new Error("Accès refusé");
+  if (!session?.user?.id || !["CANDIDAT", "OWNER"].includes(session.user.role)) throw new Error("Accès refusé");
 
   const parsed = profileSchema.safeParse({
     headline: asOptional(formData.get("headline")),
