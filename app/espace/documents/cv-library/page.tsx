@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 
-type CandidateRow = { id: string; name: string | null; email: string; status: string; candidat: { id: string; status: string; headline: string | null; experienceYears: number | null; primaryCategory: { code: string; name: unknown } | null; _count: { documents: number; cvIntakes: number } } | null };
+type CandidateRow = { id: string; name: string | null; email: string; status: string; createdAt: string; candidat: { id: string; status: string; headline: string | null; experienceYears: number | null; primaryCategory: { code: string; name: unknown } | null; _count: { documents: number; cvIntakes: number } } | null };
 
 type CvDoc = {
   id: string;
@@ -23,6 +23,7 @@ export default function CvLibraryPage() {
   const [folders, setFolders] = useState<string[]>([]);
   const [folder, setFolder] = useState("");
   const [search, setSearch] = useState("");
+  const [newRegistrationsOnly, setNewRegistrationsOnly] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -47,6 +48,8 @@ export default function CvLibraryPage() {
   useEffect(() => { load(); }, []);
 
   const visible = useMemo(() => folder ? docs.filter((doc) => doc.folderPath === folder) : docs, [docs, folder]);
+  const recentCandidates = useMemo(() => candidates.filter((candidate) => Date.now() - new Date(candidate.createdAt).getTime() <= 30 * 24 * 60 * 60 * 1000), [candidates]);
+  const visibleCandidates = newRegistrationsOnly ? recentCandidates : candidates;
 
   return (
     <section className="mx-auto w-[min(1200px,calc(100%-40px))] py-12 md:py-20">
@@ -71,13 +74,14 @@ export default function CvLibraryPage() {
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <p className="text-[10px] uppercase tracking-[0.2em] text-[#c7a15a]">Répertoire exhaustif</p>
-            <h2 className="mt-2 font-serif text-2xl text-white">Tous les candidats · {candidates.length}</h2>
-            <p className="mt-2 text-xs text-white/45">Les candidats restent visibles même si leur CV manque, n’est pas encore classé ou attend une qualification.</p>
+            <h2 className="mt-2 font-serif text-2xl text-white">Suivi des inscriptions · {candidates.length}</h2>
+            <p className="mt-2 text-xs text-white/45">Les plus récents apparaissent en premier. Les nouveaux inscrits restent visibles même si leur CV manque ou attend une qualification.</p>
           </div>
-          <span className="text-xs text-white/50">{candidates.filter((candidate) => (candidate.candidat?._count.documents ?? 0) + (candidate.candidat?._count.cvIntakes ?? 0) === 0).length} dossier(s) sans document</span>
+          <div className="flex flex-wrap items-center gap-3 text-xs text-white/50"><span>{recentCandidates.length} inscription(s) sur 30 jours</span><span>{candidates.filter((candidate) => (candidate.candidat?._count.documents ?? 0) + (candidate.candidat?._count.cvIntakes ?? 0) === 0).length} dossier(s) sans document</span></div>
         </div>
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3"><p className="text-xs text-white/45">Date d’inscription affichée pour chaque candidat</p><button type="button" onClick={() => setNewRegistrationsOnly((value) => !value)} className="border border-[#c7a15a]/40 px-3 py-2 text-[10px] uppercase tracking-[0.12em] text-[#c7a15a]">{newRegistrationsOnly ? "Afficher tous les candidats" : "Voir les 30 derniers jours"}</button></div>
         <div className="mt-4 grid gap-2">
-          {candidates.map((candidate) => {
+          {visibleCandidates.map((candidate) => {
             const profile = candidate.candidat;
             const categoryName = profile?.primaryCategory?.name;
             const category = typeof categoryName === "string" ? categoryName : categoryName && typeof categoryName === "object" && "fr" in categoryName ? String((categoryName as { fr?: unknown }).fr ?? profile?.primaryCategory?.code ?? "À classer") : profile?.primaryCategory?.code ?? "À classer";
@@ -87,6 +91,7 @@ export default function CvLibraryPage() {
                 <div>
                   <p className="text-sm text-white">{candidate.name || "Nom à compléter"}</p>
                   <p className="mt-1 text-xs text-white/40">{candidate.email} · {profile?.headline || "Profil professionnel à compléter"}</p>
+                  <p className="mt-1 text-[10px] text-white/35">Inscription : {new Date(candidate.createdAt).toLocaleDateString("fr-FR")}</p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2 text-[10px] uppercase tracking-[0.1em]">
                   <span className="border border-white/10 px-2 py-1 text-white/55">{category}</span>
@@ -97,7 +102,7 @@ export default function CvLibraryPage() {
               </div>
             );
           })}
-          {!loading && candidates.length === 0 ? <p className="text-sm text-white/40">Aucun compte candidat trouvé.</p> : null}
+          {!loading && visibleCandidates.length === 0 ? <p className="text-sm text-white/40">{newRegistrationsOnly ? "Aucune inscription sur les 30 derniers jours." : "Aucun compte candidat trouvé."}</p> : null}
         </div>
       </div>
 
