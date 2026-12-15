@@ -71,3 +71,27 @@ test("ADMIN with candidate visibility has a direct link to the dedicated candida
   assert.match(page, /\{canViewCandidates && \([\s\S]*?href="\/espace\/owner\/candidats"/);
   assert.match(page, /Ouvrir le vivier candidats/);
 });
+
+
+test("OWNER can open only their own personal candidate workspace without changing their role", () => {
+  const page = read("app/espace/candidat/page.tsx");
+  const actions = read("app/espace/candidat/actions.ts");
+  const entry = read("app/espace/page.tsx");
+  assert.match(page, /session\.user\.role !== "CANDIDAT" && session\.user\.role !== "OWNER"/);
+  assert.match(page, /where: \{ userId: session\.user\.id \}/);
+  assert.match(entry, /session\.user\.role === "OWNER" && space\.role === "CANDIDAT"/);
+  assert.match(actions, /!\["CANDIDAT", "OWNER"\]\.includes\(session\.user\.role\)/);
+  assert.match(actions, /where: \{ userId: session\.user\.id \}/);
+  assert.doesNotMatch(actions, /update\(\{[^}]*role:/);
+});
+
+test("candidate-side matching uses candidate taxonomy and all open offers", () => {
+  const page = read("app/espace/candidat/page.tsx");
+  assert.match(page, /primaryCategoryCode: profile\?\.primaryCategory\?\.code/);
+  assert.match(page, /subCategoryCodes: Array\.isArray\(profile\?\.subCategoryIds\)/);
+  assert.match(page, /jobCategory: \{ select: \{ code: true \} \}/);
+  assert.match(page, /subCategory: \{ select: \{ code: true \} \}/);
+  assert.match(page, /categoryCode: job\.jobCategory\?\.code/);
+  assert.match(page, /subCategoryCode: job\.subCategory\?\.code/);
+  assert.doesNotMatch(page, /take: 100,/);
+});
