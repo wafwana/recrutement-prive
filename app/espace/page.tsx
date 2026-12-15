@@ -15,7 +15,7 @@ export default async function EspacePage() {
   const session = await auth();
   if (!session?.user) redirect("/connexion");
 
-  const allowed = spaces.filter((space) => session.user.role === space.role || (session.user.role === "ADMIN" && space.role !== "OWNER"));
+  const allowed = spaces.filter((space) => session.user.role === space.role || (session.user.role === "ADMIN" && space.role !== "OWNER") || (session.user.role === "OWNER" && space.role === "CANDIDAT"));
 
   return (
     <section className="mx-auto w-[min(1180px,calc(100%-40px))] py-20 md:w-[min(1180px,calc(100%-72px))] md:py-28">
