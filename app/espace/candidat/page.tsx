@@ -21,14 +21,14 @@ export default async function CandidatPage({ searchParams }: Props) {
     redirect("/connexion");
   }
 
-  if (session.user.role !== "CANDIDAT") {
+  if (session.user.role !== "CANDIDAT" && session.user.role !== "OWNER") {
     redirect("/espace");
   }
 
   const { jobId } = await searchParams;
 
   const [profile, categories] = await Promise.all([
-    prisma.candidateProfile.findUnique({ where: { userId: session.user.id } }),
+    prisma.candidateProfile.findUnique({ where: { userId: session.user.id }, include: { primaryCategory: { select: { code: true } } } }),
     prisma.jobCategory.findMany({
       where: { isActive: true },
       select: { id: true, code: true, name: true, parentId: true, sortOrder: true },
@@ -99,7 +99,6 @@ export default async function CandidatPage({ searchParams }: Props) {
           company: { select: { name: true } },
         },
         orderBy: { createdAt: "desc" },
-        take: 100,
       })
     : [];
 
@@ -111,8 +110,8 @@ export default async function CandidatPage({ searchParams }: Props) {
     bio: profile?.bio ?? null,
     location: profile?.location ?? null,
     country: profile?.country ?? null,
-    primaryCategoryCode: null,
-    subCategoryCodes: [],
+    primaryCategoryCode: profile?.primaryCategory?.code ?? null,
+    subCategoryCodes: Array.isArray(profile?.subCategoryIds) ? profile.subCategoryIds.filter((value): value is string => typeof value === "string") : [],
   };
 
   const candidateMatches = profile
@@ -160,8 +159,8 @@ export default async function CandidatPage({ searchParams }: Props) {
           bio: profile?.bio ?? null,
           location: profile?.location ?? null,
           country: profile?.country ?? null,
-          primaryCategoryCode: null,
-          subCategoryCodes: [],
+          primaryCategoryCode: profile?.primaryCategory?.code ?? null,
+          subCategoryCodes: Array.isArray(profile?.subCategoryIds) ? profile.subCategoryIds.filter((value): value is string => typeof value === "string") : [],
         },
         {
           requiredSkills: selectedJob.requiredSkills,
@@ -183,11 +182,11 @@ export default async function CandidatPage({ searchParams }: Props) {
 
   return (
     <section className="mx-auto w-[min(1180px,calc(100%-40px))] py-16 md:w-[min(1180px,calc(100%-72px))] md:py-24">
-      <p className="text-[10px] uppercase tracking-[0.35em] text-[#c7a15a]">Espace candidat</p>
+      <p className="text-[10px] uppercase tracking-[0.35em] text-[#c7a15a]">{session.user.role === "OWNER" ? "Espace candidat personnel · accès OWNER" : "Espace candidat"}</p>
       <div className="mt-5 flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
         <div>
           <h1 className="font-serif text-5xl sm:text-6xl">Votre parcours, en un regard.</h1>
-          <p className="mt-5 max-w-2xl text-sm leading-7 text-white/50">Vos informations et candidatures sont reliées à votre compte sécurisé.</p>
+          <p className="mt-5 max-w-2xl text-sm leading-7 text-white/50">Vos informations, votre CV et vos candidatures sont reliés à votre compte sécurisé. Cet espace personnel ne donne accès qu’à votre propre dossier.</p>
         </div>
         <div className="border border-white/10 px-5 py-4 text-right text-[10px] uppercase tracking-[0.18em] text-white/45">{session.user.email}</div>
       </div>
