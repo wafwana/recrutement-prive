@@ -36,7 +36,7 @@ function csv(value: string | undefined) {
 
 export async function saveCandidateProfile(formData: FormData) {
   const session = await auth();
-  if (!session?.user?.id || session.user.role !== "CANDIDAT") throw new Error("Accès refusé");
+  if (!session?.user?.id || (session.user.role !== "CANDIDAT" && session.user.role !== "OWNER")) throw new Error("Accès refusé");
 
   const parsed = profileSchema.safeParse({
     headline: asOptional(formData.get("headline")),
@@ -156,7 +156,7 @@ export async function deleteCandidateDocument(documentId: string) {
   if (!session) {
     try { session = await auth(); } catch { /* test context */ }
   }
-  if (!session?.user?.id || session.user.role !== "CANDIDAT") throw new Error("Accès refusé");
+  if (!session?.user?.id || (session.user.role !== "CANDIDAT" && session.user.role !== "OWNER")) throw new Error("Accès refusé");
   const profile = await prisma.candidateProfile.findUnique({ where: { userId: session.user.id } });
   if (!profile) throw new Error("Profil non trouvé");
 
@@ -172,7 +172,7 @@ export async function uploadCandidateDocument(formData: FormData) {
   if (!session) {
     try { session = await auth(); } catch { /* test context */ }
   }
-  if (!session?.user?.id || session.user.role !== "CANDIDAT") throw new Error("Accès refusé");
+  if (!session?.user?.id || (session.user.role !== "CANDIDAT" && session.user.role !== "OWNER")) throw new Error("Accès refusé");
 
   const file = formData.get("document");
   const docName = String(formData.get("name") ?? "").trim();
