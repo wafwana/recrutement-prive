@@ -46,7 +46,8 @@ test("offer pool list links to the complete internal detail page", () => {
 
 test("focused matching is bounded and reports omitted records", () => {
   const route = read("app/api/owner/cv-matching/route.ts");
-  assert.ok(route.includes("take: 500"));
+  assert.ok(!route.includes("take: 500,"));
+  assert.ok(route.includes("truncated: false"));
   assert.ok(route.includes("totalActiveCandidates > candidates.length"));
   assert.ok(route.includes("totalOpenJobs > jobs.length"));
   assert.ok(route.includes("truncated: totalActiveCandidates > candidates.length"));

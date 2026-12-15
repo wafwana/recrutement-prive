@@ -56,13 +56,11 @@ test("matching does not send outreach or open a meeting automatically", () => {
   assert.match(route, /aucun e-mail ni contact externe/i);
 });
 
-test("automatic proposals are bounded and show if a pair has already been presented", () => {
-  // The overview is deliberately bounded until cursor-based global evaluation exists.
-  assert.equal((route.match(/take: 150/g) || []).length, 2);
+test("matching overview evaluates all active candidates and open jobs without fixed population caps", () => {
   assert.match(route, /candidateProfile\.count\(\{ where: \{ status: "ACTIVE" \} \}\)/);
   assert.match(route, /job\.count\(\{ where: \{ status: "OPEN" \} \}\)/);
-  assert.match(route, /totalActiveCandidates > candidates\.length/);
-  assert.match(route, /totalOpenJobs > jobs\.length/);
+  assert.doesNotMatch(route, /take: 150/);
+  assert.doesNotMatch(route, /take: 500,/);
   assert.match(route, /ranked\.slice\(0, 100\)/);
   assert.match(route, /candidateSuggestions/);
   assert.match(route, /offerSuggestions/);
@@ -72,6 +70,18 @@ test("automatic proposals are bounded and show if a pair has already been presen
   assert.match(page, /match\.presentationExists/);
 });
 
+test("CV library does not silently truncate candidate documents or intake records", () => {
+  const library = fs.readFileSync(path.join(root, "app/api/documents/cv-library/route.ts"), "utf8");
+  assert.doesNotMatch(library, /take: 500,/);
+  assert.doesNotMatch(library, /take: 5000,/);
+  assert.doesNotMatch(library, /documents\.slice\(0, 5000\)/);
+  assert.match(library, /candidateDocument\.findMany/);
+  assert.match(library, /cvIntake\.findMany/);
+  assert.match(library, /prisma\.user\.findMany/);
+  assert.match(library, /role: "CANDIDAT"/);
+  assert.match(library, /candidates/);
+  assert.match(library, /_count: \{ select: \{ documents: true, cvIntakes: true \} \}/);
+});
 test("full candidate proposals require the linked, active CV Intake consent proof", () => {
   assert.match(route, /candidatePreferences\.sourceCvIntakeId/);
   assert.match(route, /where: \{ id: consentIntakeId, candidateId: candidate\.id \}/);
