@@ -235,6 +235,7 @@ export function buildCvFileContent(input: {
 export function parseCvTextLocally(rawText: string, taxonomy: CvTaxonomyItem[]): CvAnalysis {
   const lines = rawText.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
   const lower = rawText.toLocaleLowerCase();
+  // Lexique local par secteurs Pôle 1 : aucune donnée ne quitte la plateforme.
   const skillTerms = [
     "JavaScript", "TypeScript", "Python", "Java", "C++", "C#", "PHP", "Ruby", "Go", "Rust",
     "Swift", "Kotlin", "React", "Vue", "Angular", "Next.js", "Node.js", "Express", "Django",
@@ -242,16 +243,75 @@ export function parseCvTextLocally(rawText: string, taxonomy: CvTaxonomyItem[]):
     "Azure", "GCP", "Docker", "Kubernetes", "DevOps", "CI/CD", "Git", "Agile", "Scrum",
     "Management", "Recrutement", "Finance", "Comptabilité", "Audit", "Sourcing", "Vente", "B2B",
     "machine learning", "pandas", "scikit-learn", "API", "CRM", "IFRS", "contrôle interne",
-    "gestion de projet", "avant-vente", "Talent Acquisition", "grands comptes"
+    "gestion de projet", "avant-vente", "Talent Acquisition", "grands comptes",
+    // Industrie / production / qualité
+    "production industrielle", "lean manufacturing", "amélioration continue", "maintenance industrielle",
+    "qualité", "HSE", "sécurité au travail", "automatisme", "mécanique", "électrotechnique",
+    "usinage", "soudure", "chaudronnerie", "bureau d'études", "ordonnancement", "GMAO", "ERP", "SAP",
+    // Logistique / supply chain / transport
+    "logistique", "supply chain", "gestion de stock", "entrepôt", "préparation de commandes",
+    "transport routier", "affrètement", "douane", "import-export", "planification", "WMS", "TMS",
+    "cariste", "CACES", "permis poids lourd",
+    // Commerce / distribution
+    "développement commercial", "négociation", "merchandising", "grande distribution", "retail",
+    "relation client", "service client", "prospection", "fidélisation", "e-commerce", "marketing digital",
+    // Agroalimentaire / agriculture
+    "agroalimentaire", "HACCP", "sécurité alimentaire", "production agricole", "élevage", "viticulture",
+    "transformation alimentaire", "conditionnement", "traçabilité",
+    // Hôtellerie / restauration / casino / tourisme
+    "hôtellerie", "restauration", "réception", "conciergerie", "gestion des jeux", "machines à sous",
+    "sécurité casino", "cuisine", "pâtisserie", "sommellerie", "événementiel",
+    // Santé / médico-social
+    "soins infirmiers", "aide-soignant", "pharmacie", "radiologie", "bloc opératoire", "dossier patient",
+    // BTP / construction
+    "chantier", "maçonnerie", "électricité", "plomberie", "charpente", "conducteur de travaux",
+    "lecture de plans", "métré", "second œuvre", "gros œuvre",
+    // Finance / gestion / RH
+    "contrôle de gestion", "trésorerie", "paie", "ressources humaines", "droit du travail",
+    "formation professionnelle", "gestion administrative", "facturation", "recouvrement", "Excel",
+    // Direction / cadres
+    "direction générale", "stratégie", "P&L", "budget", "reporting", "gouvernance", "fusion-acquisition",
   ];
   const explicitSkills = skillTerms.filter((skill) => {
     const escaped = skill.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     return new RegExp("\\b" + escaped + "\\b", "i").test(rawText);
   });
-  const languageTerms = ["Français", "Anglais", "Espagnol", "Allemand", "Italien", "Arabe", "Néerlandais", "Chinois"];
-  const languages = languageTerms.filter((language) =>
-    new RegExp("\\b" + language + "\\b", "i").test(rawText)
-  );
+  const languageTerms = ["Français", "Anglais", "Espagnol", "Allemand", "Italien", "Arabe", "Néerlandais", "Chinois", "Portugais", "Russe", "Polonais"];
+  const languageLevels = ["natif", "bilingue", "courant", "professionnel", "intermédiaire", "débutant", "C2", "C1", "B2", "B1", "A2", "A1"];
+  const languages = languageTerms.flatMap((language) => {
+    const line = lines.find((candidateLine) => new RegExp("\\b" + language + "\\b", "i").test(candidateLine));
+    if (!line) return [];
+    const afterLanguage = line.slice(line.toLocaleLowerCase().indexOf(language.toLocaleLowerCase()) + language.length);
+    const level = languageLevels
+      .map((term) => ({ term, index: afterLanguage.search(new RegExp("\\b" + term + "\\b", "i")) }))
+      .filter((candidate) => candidate.index >= 0)
+      .sort((a, b) => a.index - b.index)[0]?.term;
+    return [level ? `${language} ${level}` : language];
+  });
+  const emailMatch = rawText.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i);
+  const phoneMatch = rawText.match(/(?:\+33|\+41|\+32|0)\s?[1-9](?:[\s.-]?\d{2}){4}/);
+  const educationTerms = /\b(master|licence|bachelor|bts|dut|bac\s?\+\s?[0-9]|baccalauréat|doctorat|phd|ingénieur|école de commerce|université|diplôme|certificat d'aptitude|cap\b|bep\b)/i;
+  const education = lines.filter((line) => educationTerms.test(line)).slice(0, 10);
+  const certificationTerms = /\b(certification|certifié|habilitation|permis\s|CACES|TOEIC|TOEFL|IELTS|PMP|Prince2|ITIL|AWS Certified|Google Certified)/i;
+  const certifications = lines.filter((line) => certificationTerms.test(line) && !education.includes(line)).slice(0, 10);
+  const experienceRangePattern = /\b((?:19|20)\d{2})\s*[-–—]\s*((?:19|20)\d{2}|présent|aujourd'hui|today|actuel)\b/i;
+  const experiences = lines.flatMap((line) => {
+    const range = line.match(experienceRangePattern);
+    if (!range) return [];
+    const titlePart = line.replace(experienceRangePattern, "").replace(/[|•·:-]+\s*$/, "").trim();
+    if (titlePart.length < 3) return [];
+    const [title, company] = titlePart.split(/\s+(?:chez|@|-|–|—)\s+/).map((part) => part.trim());
+    const startYear = Number(range[1]);
+    const endYear = /^\d{4}$/.test(range[2]) ? Number(range[2]) : new Date().getFullYear();
+    return [{
+      title: (title || titlePart).slice(0, 160),
+      company: company ? company.slice(0, 120) : null,
+      start: range[1],
+      end: range[2],
+      durationYears: endYear >= startYear && endYear - startYear <= 60 ? endYear - startYear : null,
+      evidence: line.slice(0, 240),
+    }];
+  }).slice(0, 20);
   let experienceYears: number | null = null;
   const experienceMatch = rawText.match(/\b(\d{1,2})\s*(?:ans?|années?)\s*(?:d[’\x27]expérience|expérience)\b/i);
   if (experienceMatch) {
@@ -307,8 +367,8 @@ export function parseCvTextLocally(rawText: string, taxonomy: CvTaxonomyItem[]):
   return {
     firstName: null,
     lastName: null,
-    email: null,
-    phone: null,
+    email: emailMatch ? emailMatch[0].toLowerCase() : null,
+    phone: phoneMatch ? phoneMatch[0].trim() : null,
     address: null,
     location: null,
     country: null,
@@ -318,9 +378,9 @@ export function parseCvTextLocally(rawText: string, taxonomy: CvTaxonomyItem[]):
     skills: explicitSkills,
     explicitSkills,
     experienceYears,
-    experiences: [],
-    education: [],
-    certifications: [],
+    experiences,
+    education,
+    certifications,
     languages,
     primaryCategoryCode,
     subCategoryCodes,
