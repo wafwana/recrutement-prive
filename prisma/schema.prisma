@@ -87,6 +87,12 @@ model User {
   name String?
   email String @unique
   emailVerified DateTime?
+  // Consentement explicite à l'inscription (mentions légales + politique de
+  // confidentialité), horodaté et versionné. Null pour les comptes créés
+  // avant ce mécanisme : ils ne sont pas bloqués rétroactivement. Ne pas
+  // confondre avec le consentement de partage du CV (preferences.consentStatus).
+  consentAcceptedAt DateTime?
+  consentVersion String?
   image String?
   passwordHash String?
   role Role @default(CANDIDAT)
@@ -695,6 +701,20 @@ model SystemSetting {
 }
 
 model PasswordResetToken {
+  id        String    @id @default(cuid())
+  email     String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([email])
+}
+
+// Vérification d'adresse e-mail à l'inscription. Même forme que
+// PasswordResetToken (hash, expiration, usage unique) mais table dédiée :
+// un jeton de vérification ne doit jamais servir de jeton de réinitialisation.
+model EmailVerificationToken {
   id        String    @id @default(cuid())
   email     String
   tokenHash String    @unique

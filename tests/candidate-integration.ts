@@ -43,15 +43,27 @@ async function main() {
     regFormData.set("country", "France");
     regFormData.set("phonePrefix", "+33");
     regFormData.set("phone", "0612345678");
+    regFormData.set("consent", "on");
 
     const missingCvForm = new FormData();
     missingCvForm.set("name", "Candidat Sans CV");
     missingCvForm.set("email", `candidat.sans.cv.${suffix}@example.test`);
     missingCvForm.set("password", initialPassword);
+    missingCvForm.set("consent", "on");
     const missingCvResult = await registerCandidate(missingCvForm);
     assert(missingCvResult.ok === false && missingCvResult.error === "CV manquant", "Registration without CV must be rejected with CV manquant");
     const missingCvUser = await prisma.user.findUnique({ where: { email: `candidat.sans.cv.${suffix}@example.test` } });
     assert(missingCvUser === null, "Registration without CV must not create a user or candidate space");
+
+    const noConsentForm = new FormData();
+    noConsentForm.set("name", "Candidat Sans Consentement");
+    noConsentForm.set("email", `candidat.sans.consentement.${suffix}@example.test`);
+    noConsentForm.set("password", initialPassword);
+    noConsentForm.set("cv", signupCv);
+    const noConsentResult = await registerCandidate(noConsentForm);
+    assert(noConsentResult.ok === false, "Registration without explicit consent must be rejected");
+    const noConsentUser = await prisma.user.findUnique({ where: { email: `candidat.sans.consentement.${suffix}@example.test` } });
+    assert(noConsentUser === null, "Registration without consent must not create a user");
 
     regFormData.set("cv", signupCv);
     const regResult = await registerCandidate(regFormData);
@@ -71,6 +83,16 @@ async function main() {
     const registrationCv = await prisma.candidateDocument.findFirst({ where: { candidateId: userInDb.candidat.id, docType: "CV", isPrimaryCv: true } });
     assert(registrationCv?.fileData !== null && registrationCv?.fileData !== undefined, "Registration must atomically persist the primary CV");
 
+    assert(userInDb.consentAcceptedAt !== null, "Signup consent must be timestamped");
+    assert(userInDb.consentVersion !== null, "Signup consent version must be recorded");
+    assert(userInDb.emailVerified === null, "Email must start unverified");
+    const verificationTokens = await prisma.emailVerificationToken.count({ where: { email: testEmail, usedAt: null } });
+    assert(verificationTokens === 1, "Exactly one pending email verification token must exist");
+    const blockedAuth = await authenticateCredentials({ email: testEmail, password: initialPassword });
+    assert(blockedAuth === null, "Login must be blocked until email verification");
+    // Simule le clic sur le lien reçu par e-mail (jeton brut uniquement dans l'e-mail).
+    await prisma.user.update({ where: { id: userInDb.id }, data: { emailVerified: new Date() } });
+
     console.log("2. Testing real credentials authentication (login)...");
     const authUser = await authenticateCredentials({ email: testEmail, password: initialPassword });
     assert(authUser !== null, "Real login failed with valid credentials");
@@ -85,31 +107,37 @@ async function main() {
 
     console.log("3. Testing duplicate email rejection & concurrent registration atomicity...");
     const dupResult = await registerCandidate(regFormData);
-    assert(dupResult.ok === false, "Duplicate email registration should have failed");
+    assert(dupResult.ok === true, "Duplicate email registration must return the generic anti-enumeration response");
     assert(
-      dupResult.error === "Un compte existe déjà avec cette adresse e-mail.",
-      `Unexpected duplicate error: ${dupResult.error}`
+      dupResult.message === regResult.message,
+      "Duplicate and new registration responses must be indistinguishable"
     );
+    const dupUsers = await prisma.user.count({ where: { email: testEmail } });
+    assert(dupUsers === 1, "Duplicate registration must not create a second account");
 
     const fdReg1 = new FormData();
     fdReg1.set("name", "User Concurrent 1");
     fdReg1.set("email", concurrentRegEmail);
     fdReg1.set("password", initialPassword);
     fdReg1.set("cv", signupCv);
+    fdReg1.set("consent", "on");
 
     const fdReg2 = new FormData();
     fdReg2.set("name", "User Concurrent 2");
     fdReg2.set("email", concurrentRegEmail);
     fdReg2.set("password", initialPassword);
     fdReg2.set("cv", signupCv);
+    fdReg2.set("consent", "on");
 
     const [regRes1, regRes2] = await Promise.all([
       registerCandidate(fdReg1),
       registerCandidate(fdReg2),
     ]);
 
-    const regSuccessCount = (regRes1.ok ? 1 : 0) + (regRes2.ok ? 1 : 0);
-    assert(regSuccessCount === 1, `Expected exactly 1 registration to succeed under concurrency, got ${regSuccessCount}`);
+    // Anti-énumération : les deux réponses sont génériques et identiques,
+    // mais un seul compte doit exister en base (vérifié ci-dessous).
+    assert(regRes1.ok === true && regRes2.ok === true, "Concurrent registrations must both return the generic response");
+    assert(regRes1.message === regRes2.message, "Concurrent registration responses must be indistinguishable");
 
     const concurrentUsersInDb = await prisma.user.findMany({
       where: { email: concurrentRegEmail },
@@ -248,6 +276,7 @@ async function main() {
     otherCandFormData.set("email", otherCandidateEmail);
     otherCandFormData.set("password", initialPassword);
     otherCandFormData.set("cv", signupCv);
+    otherCandFormData.set("consent", "on");
     await registerCandidate(otherCandFormData);
 
     const otherUser = await prisma.user.findUnique({
@@ -484,7 +513,9 @@ async function main() {
             candidateRegistrationPersistsCvAtomically: true,
             realAuthenticationCredentials: true,
             wrongPasswordRejection: true,
-            duplicateEmailRejection: true,
+            duplicateEmailAntiEnumeration: true,
+            signupConsentRequiredAndTimestamped: true,
+            loginBlockedUntilEmailVerified: true,
             concurrentRegistrationAtomicity: true,
             concurrentRegistrationWinnerStateComplete: true,
             passwordResetRequest: true,
@@ -522,6 +553,9 @@ async function main() {
       });
     }
     if (createdUserIds.length > 0) {
+      await prisma.emailVerificationToken.deleteMany({
+        where: { email: { contains: suffix } },
+      });
       await prisma.passwordResetToken.deleteMany({
         where: { email: { in: [testEmail, otherCandidateEmail, concurrentRegEmail] } },
       });

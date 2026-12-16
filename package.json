@@ -62,7 +62,8 @@
     "test:owner-match-outreach": "node --import tsx --test tests/owner-match-outreach.test.ts",
     "test:owner-cv-provisional-matching-invitation": "node --import tsx --test tests/owner-cv-provisional-matching-invitation.test.ts tests/owner-cv-intake-history.test.ts",
     "test:candidate-document-security": "node --import tsx --test tests/candidate-document-security.test.ts",
-    "test:seed-admin": "node --import tsx --test tests/seed-admin-provisioning.test.ts"
+    "test:seed-admin": "node --import tsx --test tests/seed-admin-provisioning.test.ts",
+    "test:signup-consent": "node --import tsx --test tests/signup-consent-email-verification.test.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
