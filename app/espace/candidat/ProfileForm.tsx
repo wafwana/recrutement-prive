@@ -6,10 +6,9 @@ import { PHONE_COUNTRIES } from "@/lib/phone-countries";
 import { parseCandidateGeographyPreferences } from "@/lib/matching/candidate-geography";
 
 export type CategoryOption = {
-  id: string;
   code: string;
-  name: unknown;
-  parentId?: string | null;
+  name: string;
+  subcategories: Array<{ code: string; name: string }>;
 };
 
 type Profile = {
@@ -19,20 +18,15 @@ type Profile = {
   country: string | null;
   phonePrefix: string | null;
   phone: string | null;
-  primaryCategoryId?: string | null;
-  subCategoryIds?: unknown;
+  primaryCategoryCode?: string | null;
+  subCategoryCodes?: unknown;
   preferences: unknown;
   skills: unknown;
   experienceYears: number | null;
 };
 
-function formatCategoryName(name: unknown): string {
-  if (typeof name === "string") return name;
-  if (name && typeof name === "object") {
-    const obj = name as Record<string, string>;
-    return obj.fr || obj.en || Object.values(obj)[0] || "Secteur";
-  }
-  return "Secteur";
+function formatCategoryName(name: string): string {
+  return name || "Secteur";
 }
 
 export default function ProfileForm({
@@ -43,11 +37,11 @@ export default function ProfileForm({
   categories?: CategoryOption[];
 }) {
   const [selectedPrimaryCategory, setSelectedPrimaryCategory] = useState<string>(
-    profile?.primaryCategoryId ?? ""
+    profile?.primaryCategoryCode ?? ""
   );
 
-  const initialSubCategories = Array.isArray(profile?.subCategoryIds)
-    ? (profile.subCategoryIds as string[])
+  const initialSubCategories = Array.isArray(profile?.subCategoryCodes)
+    ? (profile.subCategoryCodes as string[])
     : [];
   const [selectedSubCategories, setSelectedSubCategories] = useState<string[]>(initialSubCategories);
 
@@ -69,10 +63,9 @@ export default function ProfileForm({
     : "";
   const defaultPhonePrefix = profile?.phonePrefix || "+33";
 
-  const parentCategories = categories.filter((c) => !c.parentId);
-  const availableSubCategories = categories.filter(
-    (c) => c.parentId && c.parentId === selectedPrimaryCategory
-  );
+  const parentCategories = categories;
+  const availableSubCategories =
+    categories.find((c) => c.code === selectedPrimaryCategory)?.subcategories ?? [];
 
   const toggleSubCategory = (subId: string) => {
     setSelectedSubCategories((prev) =>
@@ -105,7 +98,7 @@ export default function ProfileForm({
         <label className="text-xs uppercase tracking-[0.18em] text-white/40">
           Métier principal / Secteur
           <select
-            name="primaryCategoryId"
+            name="primaryCategoryCode"
             value={selectedPrimaryCategory}
             onChange={(e) => {
               setSelectedPrimaryCategory(e.target.value);
@@ -115,7 +108,7 @@ export default function ProfileForm({
           >
             <option value="">-- Sélectionner un métier principal --</option>
             {parentCategories.map((cat) => (
-              <option key={cat.id} value={cat.id}>
+              <option key={cat.code} value={cat.code}>
                 {formatCategoryName(cat.name)} ({cat.code})
               </option>
             ))}
@@ -129,10 +122,10 @@ export default function ProfileForm({
             </p>
             <div className="mt-3 flex flex-wrap gap-3">
               {availableSubCategories.map((sub) => {
-                const isSelected = selectedSubCategories.includes(sub.id);
+                const isSelected = selectedSubCategories.includes(sub.code);
                 return (
                   <label
-                    key={sub.id}
+                    key={sub.code}
                     className={`cursor-pointer border px-3 py-2 text-xs transition ${
                       isSelected
                         ? "border-[#c7a15a] bg-[#c7a15a]/20 text-white"
@@ -141,10 +134,10 @@ export default function ProfileForm({
                   >
                     <input
                       type="checkbox"
-                      name="subCategoryIds"
-                      value={sub.id}
+                      name="subCategoryCodes"
+                      value={sub.code}
                       checked={isSelected}
-                      onChange={() => toggleSubCategory(sub.id)}
+                      onChange={() => toggleSubCategory(sub.code)}
                       className="sr-only"
                     />
                     {isSelected ? "✓ " : "+ "}{formatCategoryName(sub.name)}

@@ -338,7 +338,7 @@ export function getWorkspaceAssistantFallback(locale: string, topic: WorkspaceAs
       return { answer: "J’ai identifié le module correspondant à votre demande. Ouvrez-le directement avec le raccourci ci-dessous.", questions: [] };
     }
     const answers: Record<WorkspaceAssistantTopic, string> = {
-      workspace_navigation: "Je peux vous orienter dans votre espace et vous aider à préciser votre prochaine étape. Je n’ai pas accès aux dossiers ni aux données de la plateforme.",
+      workspace_navigation: "Je peux vous orienter dans votre espace, résumer votre dossier autorisé, vous aider à compléter votre CV et expliquer les critères de matching à partir de vos données réelles, sans rien inventer.",
       feature_unavailable: "Cette fonctionnalité ne fait pas partie des autorisations actives de votre compte. Demandez à l’OWNER de vérifier vos droits d’accès.",
       candidate_directory: "Le répertoire des candidats s’ouvre avec le bouton ci-dessous. Sélectionnez un candidat actif pour accéder à son dossier intelligent.",
       candidate_applications: "Ouvrez vos candidatures avec le raccourci ci-dessous pour suivre leur avancement.",

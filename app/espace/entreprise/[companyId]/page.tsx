@@ -1,3 +1,4 @@
+import { getTaxonomyOptions } from "@/lib/taxonomy/rp-taxonomy";
 import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
 import { auth } from "@/auth";
@@ -27,11 +28,7 @@ export default async function CompanyScopedPage({ params }: { params: Promise<{ 
     orderBy: { updatedAt: "desc" },
   });
 
-  const categories = await prisma.jobCategory.findMany({
-    where: { isActive: true },
-    select: { id: true, code: true, name: true, parentId: true, sortOrder: true },
-    orderBy: [{ parentId: "asc" }, { sortOrder: "asc" }],
-  });
+  const categories = getTaxonomyOptions("fr");
 
   const rawApplications = await prisma.application.findMany({
     where: {
