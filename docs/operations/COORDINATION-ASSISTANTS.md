@@ -55,3 +55,15 @@ Objectif : finaliser le Pôle 1, rendre les parcours réellement utilisables et 
 - Ne pas désactiver, contourner ou rendre permissifs les garde-fous OWNER, ADMIN, antivirus, CV requis, isolation multi-entreprise ou confidentialité.
 - Aucun merge ni déploiement sans autorisation explicite de l'OWNER. La présente directive autorise la poursuite de la construction et des corrections sur branches, pas une fusion implicite.
 - Après ces P0, poursuivre les raccordements et parcours du Pôle 1 (CV et documents côté OWNER/candidat, qualité des données CV, matching, vivier/offres, sourcing, mobilité, entreprises, facturation/paiement, onboarding et internationalisation) en réutilisant les modules existants. Prioriser ce qui bloque l'usage client et l'encaissement.
+
+
+## Autorisation permanente OWNER — fusion et production (2026-12-16)
+L'OWNER autorise l'assistant coordinateur à fusionner et déployer en production les évolutions qu'il estime suffisamment finalisées, sans demander une confirmation séparée pour chaque livraison, sous réserve de toutes les conditions suivantes :
+- Le changement répond à une demande déjà validée et respecte le périmètre du projet.
+- Les tests pertinents, la CI obligatoire et les contrôles OWNER/sécurité sont verts ; aucun échec obligatoire ou contrôle inconnu n'est ignoré.
+- Le diff a été examiné pour préserver les fonctionnalités validées, les données, l'isolation des projets et les protections d'accès.
+- La fusion se fait depuis une branche de chantier vers la branche principale, jamais par modification directe de main.
+- Après fusion, le déploiement est effectué et son état réel vérifié ; les parcours critiques sont contrôlés lorsque cela est possible.
+- Aucune migration destructive, suppression de données, modification des règles OWNER/ADMIN, transfert de propriété ou changement de sécurité fondamentale n'est couvert par cette autorisation générale : demander l'accord explicite de l'OWNER pour ces décisions.
+- Si un contrôle échoue, si le risque est sérieux ou si la réversibilité est insuffisante, suspendre uniquement la livraison concernée et solliciter l'OWNER.
+- Consigner le SHA fusionné, le déploiement et son résultat dans ce référentiel, sans rapport redondant.
