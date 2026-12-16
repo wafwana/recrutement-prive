@@ -9,6 +9,7 @@ import CandidateJobApplication from "./CandidateJobApplication";
 import CandidateJobMatches from "./CandidateJobMatches";
 import { matchCandidateToJob } from "@/lib/matching/candidate-job";
 import { parseCandidateGeographyPreferences } from "@/lib/matching/candidate-geography";
+import { resolveSubCategoryCodes } from "@/lib/matching/taxonomy-codes";
 
 type Props = {
   searchParams: Promise<{ jobId?: string }>;
@@ -113,7 +114,7 @@ export default async function CandidatPage({ searchParams }: Props) {
     location: profile?.location ?? null,
     country: profile?.country ?? null,
     primaryCategoryCode: profile?.primaryCategory?.code ?? null,
-    subCategoryCodes: Array.isArray(profile?.subCategoryIds) ? profile.subCategoryIds.filter((value): value is string => typeof value === "string") : [],
+    subCategoryCodes: resolveSubCategoryCodes(profile?.subCategoryIds, categories),
   };
 
   const candidateMatches = profile
@@ -137,9 +138,10 @@ export default async function CandidatPage({ searchParams }: Props) {
             matchedSkills: match.matchedSkills,
             missingSkills: match.missingSkills,
             reasons: match.reasons,
+            criteriaCoverage: match.criteriaCoverage,
+            absentCriteria: match.absentCriteria,
           };
         })
-        .filter((match) => match.score >= 25)
         .sort((a, b) => b.score - a.score)
         .slice(0, 20)
     : [];
@@ -162,7 +164,7 @@ export default async function CandidatPage({ searchParams }: Props) {
           location: profile?.location ?? null,
           country: profile?.country ?? null,
           primaryCategoryCode: profile?.primaryCategory?.code ?? null,
-          subCategoryCodes: Array.isArray(profile?.subCategoryIds) ? profile.subCategoryIds.filter((value): value is string => typeof value === "string") : [],
+          subCategoryCodes: resolveSubCategoryCodes(profile?.subCategoryIds, categories),
         },
         {
           requiredSkills: selectedJob.requiredSkills,
