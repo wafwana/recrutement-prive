@@ -47,7 +47,9 @@ test("company registration reports failures and always gives the user a next ste
 
   assert.match(page, /setError\(result\.error/);
   assert.match(page, /setPending\(false\)/);
-  assert.match(page, /\/connexion\?registered=true/);
+  // Après inscription : pas de connexion automatique, notice de vérification e-mail.
+  assert.match(page, /SignupVerificationNotice/);
+  assert.match(page, /SignupConsentField/);
   assert.match(page, /try \{/);
   assert.match(page, /catch \{/);
 });

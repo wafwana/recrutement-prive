@@ -9,6 +9,7 @@ test("company registration: validation of invalid identifiers (wrong length, let
   formInvalidSiret.set("userName", "Jean Test");
   formInvalidSiret.set("email", "invalide@test.com");
   formInvalidSiret.set("password", "Recrutement@2026!");
+  formInvalidSiret.set("consent", "on");
   formInvalidSiret.set("country", "France");
   formInvalidSiret.set("siret", "12345"); // invalid length
 
@@ -23,6 +24,7 @@ test("company registration: rejection of weak passwords", async () => {
   formWeak.set("userName", "Jean Test");
   formWeak.set("email", "pass@test.com");
   formWeak.set("password", "weak");
+  formWeak.set("consent", "on");
   formWeak.set("country", "France");
   formWeak.set("siret", "12345678901234");
 
@@ -50,6 +52,7 @@ test("company registration: non-existent SIRET/SIREN returns confirmation error"
   formNotFound.set("userName", "Inconnu Test");
   formNotFound.set("email", "notfound@example.com");
   formNotFound.set("password", "Recrutement@2026!");
+  formNotFound.set("consent", "on");
   formNotFound.set("country", "France");
   formNotFound.set("siret", "00000000000000");
 
@@ -73,6 +76,7 @@ test("company registration: public registry unavailability error handling", asyn
     formServiceDown.set("userName", "Down User");
     formServiceDown.set("email", "down@example.com");
     formServiceDown.set("password", "Recrutement@2026!");
+    formServiceDown.set("consent", "on");
     formServiceDown.set("country", "France");
     formServiceDown.set("siret", "11111111111111");
 
@@ -91,6 +95,7 @@ test("company registration: foreign company does not require French SIRET/SIREN"
   formForeign.set("userName", "Marc Dupont");
   formForeign.set("email", emailForeign);
   formForeign.set("password", "Recrutement@2026!");
+  formForeign.set("consent", "on");
   formForeign.set("country", "Suisse");
   formForeign.set("address", "Rue du Rhône 12, 1204 Genève");
   formForeign.set("website", "https://geneva-advisory.ch");
@@ -123,9 +128,10 @@ test("company registration: foreign company does not require French SIRET/SIREN"
   assert.equal(createdUser.companyLinks[0].company.name, "Geneva Advisory Sàrl");
 
   const duplicateRes = await registerCompany(formForeign);
-  assert.equal(duplicateRes.ok, false);
-  assert.match(duplicateRes.error || "", /Un compte existe déjà avec cette adresse e-mail/);
+  assert.equal(duplicateRes.ok, true, "duplicate email must return the generic anti-enumeration response");
+  assert.equal(duplicateRes.message, res.message);
 
+  await prisma.emailVerificationToken.deleteMany({ where: { email: emailForeign } });
   await prisma.companyMember.deleteMany({ where: { userId: createdUser.id } });
   await prisma.company.delete({ where: { id: createdUser.companyLinks[0].companyId } });
   await prisma.user.delete({ where: { id: createdUser.id } });
@@ -152,11 +158,13 @@ test("company registration: platform OWNER account cannot be overwritten or alte
     formAttempt.set("userName", "Malicious Actor");
     formAttempt.set("email", ownerEmail);
     formAttempt.set("password", "Recrutement@2026!");
+    formAttempt.set("consent", "on");
     formAttempt.set("country", "Suisse");
 
     const res = await registerCompany(formAttempt);
-    assert.equal(res.ok, false);
-    assert.match(res.error || "", /Un compte existe déjà avec cette adresse e-mail/);
+    // Anti-énumération : réponse générique, mais aucun compte créé/modifié.
+    assert.equal(res.ok, true);
+    assert.match(res.message || "", /Si cette adresse e-mail peut être inscrite/);
 
     const checkOwner = await prisma.user.findUnique({ where: { id: owner.id } });
     assert.ok(checkOwner);
@@ -206,6 +214,7 @@ test("company registration: accepts valid French SIREN by resolving head-office 
     formSiren.set("userName", "Alice Recruteur");
     formSiren.set("email", emailSiren);
     formSiren.set("password", "Recrutement@2026!");
+    formSiren.set("consent", "on");
     formSiren.set("country", "France");
     formSiren.set("siret", "123456789");
 
@@ -264,6 +273,7 @@ test("company registration: accepts valid French 14-digit SIRET directly", async
     formSiret.set("userName", "Bob Recruteur");
     formSiret.set("email", emailSiret);
     formSiret.set("password", "Recrutement@2026!");
+    formSiret.set("consent", "on");
     formSiret.set("country", "France");
     formSiret.set("siret", "98765432100019");
 

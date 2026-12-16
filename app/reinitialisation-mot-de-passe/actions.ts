@@ -107,6 +107,9 @@ export async function resetPassword(formData: FormData) {
         where: { id: currentUser.id },
         data: {
           passwordHash: newHash,
+          // Le lien de réinitialisation prouve le contrôle de la boîte
+          // e-mail : il vaut vérification d'adresse (sans valoir consentement).
+          emailVerified: now,
           ...(isPendingCandidateInvitation ? { status: "ACTIVE" as const } : {}),
         },
         select: { id: true },

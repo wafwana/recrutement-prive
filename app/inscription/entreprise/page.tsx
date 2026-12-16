@@ -5,7 +5,7 @@ import { FormEvent, useState } from "react";
 import { registerCompany } from "./actions";
 import { PHONE_COUNTRIES } from "@/lib/phone-countries";
 import { PASSWORD_REQUIREMENTS, validatePassword } from "@/lib/password-policy";
-import { signIn } from "next-auth/react";
+import { SignupConsentField, SignupVerificationNotice } from "@/app/components/SignupConsentField";
 import { CompanySiretLookup, type CompanyLookupResult } from "@/app/components/CompanySiretLookup";
 
 export default function InscriptionEntreprisePage() {
@@ -23,6 +23,8 @@ export default function InscriptionEntreprisePage() {
   const [sourceType, setSourceType] = useState("");
   const [sourceUrl, setSourceUrl] = useState("");
   const [sourceCollectedAt, setSourceCollectedAt] = useState("");
+  const [consent, setConsent] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
 
   const passwordVal = validatePassword(password);
 
@@ -70,23 +72,10 @@ export default function InscriptionEntreprisePage() {
       return;
     }
 
-    const email = String(formData.get("email") ?? "");
-    try {
-      const signInResult = await signIn("credentials", {
-        email,
-        password: pass,
-        redirect: false,
-        callbackUrl: "/espace/entreprise",
-      });
-
-      if (signInResult?.error) {
-        window.location.assign("/connexion?registered=true");
-      } else {
-        window.location.assign(signInResult?.url ?? "/espace/entreprise");
-      }
-    } catch {
-      window.location.assign("/connexion?registered=true");
-    }
+    // Pas de connexion automatique : le compte n'est utilisable qu'après
+    // vérification de l'adresse e-mail. Réponse générique (anti-énumération).
+    setPending(false);
+    setNotice(result.message ?? "Vérifiez votre boîte e-mail pour activer votre compte.");
   }
 
   return (
@@ -98,6 +87,9 @@ export default function InscriptionEntreprisePage() {
           Inscrivez votre entreprise pour mandater des missions de recrutement et consulter les profils qualifiés.
         </p>
 
+        {notice ? (
+          <SignupVerificationNotice message={notice} />
+        ) : (
         <form className="mt-10 space-y-6" onSubmit={handleSubmit}>
           <CompanySiretLookup value={siret} onChange={setSiret} onFound={applyCompanyLookup} required={country.trim().toLocaleLowerCase("fr") === "france"} />
           <input type="hidden" name="siren" value={siren} />
@@ -275,6 +267,8 @@ export default function InscriptionEntreprisePage() {
             </div>
           </div>
 
+          <SignupConsentField checked={consent} onChange={setConsent} />
+
           {error ? (
             <p role="alert" className="text-sm text-red-300">
               {error}
@@ -282,13 +276,14 @@ export default function InscriptionEntreprisePage() {
           ) : null}
 
           <button
-            disabled={pending || !passwordVal.isValid}
+            disabled={pending || !passwordVal.isValid || !consent}
             type="submit"
             className="w-full border border-[#c7a15a] px-5 py-4 text-[10px] uppercase tracking-[0.22em] text-[#c7a15a] transition hover:bg-[#c7a15a] hover:text-black disabled:cursor-not-allowed disabled:opacity-50"
           >
             {pending ? "Création du compte…" : "Créer le compte entreprise"}
           </button>
         </form>
+        )}
 
         <p className="mt-5 text-[11px] leading-5 text-white/35">Les informations préremplies à partir du SIRET proviennent d’une source publique et doivent être vérifiées avant validation.</p>
 
