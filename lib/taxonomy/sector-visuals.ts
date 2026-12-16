@@ -54,6 +54,11 @@ const PHOTO_FAMILIES: Record<PhotoFamily, PhotoSource> = {
     sourcePage: "https://unsplash.com/photos/aerial-view-of-rows-of-greenhouses-covering-crops-9Ku3OY82Zeo",
     alt: "Serres agricoles et cultures vues du ciel",
   },
+  foodProcessing: {
+    imageId: "photo-1652211955967-99c892925469",
+    sourcePage: "https://unsplash.com/photos/apple-sorting-in-a-food-processing-factory",
+    alt: "Ligne de tri et de transformation agroalimentaire",
+  },
   construction: {
     imageId: "photo-1780145769345-de98a1a6a982",
     sourcePage: "https://unsplash.com/photos/modern-high-rise-building-under-construction-with-cranes-at-sunset-8bpVaLJ1mLY",
@@ -101,7 +106,7 @@ export const SECTOR_VISUAL_FAMILIES: Record<string, PhotoFamily> = {
   MARKETING_COMMUNICATION: "business",
   JURIDIQUE: "finance",
   TRANSPORT_MOBILITE: "logistics",
-  AGROALIMENTAIRE: "agriculture",
+  AGROALIMENTAIRE: "foodProcessing",
   IMMOBILIER: "construction",
   EDUCATION: "business",
   PHARMA_BIOTECH: "laboratory",
