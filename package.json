@@ -65,8 +65,7 @@
     "test:candidate-document-security": "node --import tsx --test tests/candidate-document-security.test.ts",
     "test:seed-admin": "node --import tsx --test tests/seed-admin-provisioning.test.ts",
     "test:cv-document-kind": "node --import tsx --test tests/cv-document-kind.test.ts",
-    "test:taxonomy-assistant-lot4": "node --import tsx --test tests/taxonomy-assistant-lot4.test.ts",
-    "test:sourcing-fr-notifications": "node --import tsx --test tests/sourcing-fr-notifications.test.ts"
+    "test:taxonomy-assistant-lot4": "node --import tsx --test tests/taxonomy-assistant-lot4.test.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
