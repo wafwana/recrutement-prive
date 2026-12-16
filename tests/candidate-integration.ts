@@ -26,6 +26,7 @@ async function main() {
   const nonMemberUserEmail = `entreprise.nonmember.${suffix}@example.test`;
   const initialPassword = "Recrutement@1";
   const updatedPassword = "NouveauPassword@2";
+  const signupCv = new File([Buffer.from("%PDF-1.4 synthetic registration CV")], "CV_Inscription_Test.pdf", { type: "application/pdf" });
 
   const createdUserIds: string[] = [];
   const createdCompanyIds: string[] = [];
@@ -43,6 +44,16 @@ async function main() {
     regFormData.set("phonePrefix", "+33");
     regFormData.set("phone", "0612345678");
 
+    const missingCvForm = new FormData();
+    missingCvForm.set("name", "Candidat Sans CV");
+    missingCvForm.set("email", `candidat.sans.cv.${suffix}@example.test`);
+    missingCvForm.set("password", initialPassword);
+    const missingCvResult = await registerCandidate(missingCvForm);
+    assert(missingCvResult.ok === false && missingCvResult.error === "CV manquant", "Registration without CV must be rejected with CV manquant");
+    const missingCvUser = await prisma.user.findUnique({ where: { email: `candidat.sans.cv.${suffix}@example.test` } });
+    assert(missingCvUser === null, "Registration without CV must not create a user or candidate space");
+
+    regFormData.set("cv", signupCv);
     const regResult = await registerCandidate(regFormData);
     assert(regResult.ok === true, `Registration failed: ${regResult.error}`);
 
@@ -57,6 +68,8 @@ async function main() {
     assert(userInDb.candidat !== null, "CandidateProfile was not created in DB");
     assert(userInDb.candidat.country === "France", "Candidate country mismatch");
     assert(userInDb.candidat.phonePrefix === "+33", "Candidate phonePrefix mismatch");
+    const registrationCv = await prisma.candidateDocument.findFirst({ where: { candidateId: userInDb.candidat.id, docType: "CV", isPrimaryCv: true } });
+    assert(registrationCv?.fileData !== null && registrationCv?.fileData !== undefined, "Registration must atomically persist the primary CV");
 
     console.log("2. Testing real credentials authentication (login)...");
     const authUser = await authenticateCredentials({ email: testEmail, password: initialPassword });
@@ -82,11 +95,13 @@ async function main() {
     fdReg1.set("name", "User Concurrent 1");
     fdReg1.set("email", concurrentRegEmail);
     fdReg1.set("password", initialPassword);
+    fdReg1.set("cv", signupCv);
 
     const fdReg2 = new FormData();
     fdReg2.set("name", "User Concurrent 2");
     fdReg2.set("email", concurrentRegEmail);
     fdReg2.set("password", initialPassword);
+    fdReg2.set("cv", signupCv);
 
     const [regRes1, regRes2] = await Promise.all([
       registerCandidate(fdReg1),
@@ -232,6 +247,7 @@ async function main() {
     otherCandFormData.set("name", "Other Candidate");
     otherCandFormData.set("email", otherCandidateEmail);
     otherCandFormData.set("password", initialPassword);
+    otherCandFormData.set("cv", signupCv);
     await registerCandidate(otherCandFormData);
 
     const otherUser = await prisma.user.findUnique({
@@ -464,6 +480,8 @@ async function main() {
           scenario: "candidate-integration-test",
           checks: {
             candidateRegistration: true,
+            candidateRegistrationRejectsMissingCvWithoutCreatingAccount: true,
+            candidateRegistrationPersistsCvAtomically: true,
             realAuthenticationCredentials: true,
             wrongPasswordRejection: true,
             duplicateEmailRejection: true,

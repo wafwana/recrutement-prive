@@ -11,6 +11,7 @@ export default function InscriptionPage() {
   const [error, setError] = useState<string | null>(null);
   const [password, setPassword] = useState("");
   const [pending, setPending] = useState(false);
+  const [cvSelected, setCvSelected] = useState(false);
 
   const passwordVal = validatePassword(password);
 
@@ -20,6 +21,11 @@ export default function InscriptionPage() {
 
     const formData = new FormData(event.currentTarget);
     const pass = String(formData.get("password") ?? "");
+    const cv = formData.get("cv");
+    if (!(cv instanceof File) || cv.size === 0) {
+      setError("CV manquant");
+      return;
+    }
 
     const val = validatePassword(pass);
     if (!val.isValid) {
@@ -84,6 +90,19 @@ export default function InscriptionPage() {
               placeholder="ex: jean.dupont@exemple.com"
               className="mt-2 w-full border border-white/10 bg-transparent px-4 py-3 text-sm text-white outline-none"
             />
+          </label>
+
+          <label className="block text-xs uppercase tracking-[0.18em] text-white/60">
+            CV obligatoire *
+            <input
+              name="cv"
+              type="file"
+              accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+              required
+              onChange={(event) => setCvSelected(Boolean(event.target.files?.[0]))}
+              className="mt-2 block w-full border border-white/10 bg-transparent px-4 py-3 text-sm text-white file:mr-3 file:border-0 file:bg-[#c7a15a] file:px-3 file:py-2 file:text-xs file:text-black"
+            />
+            <span className="mt-2 block text-[10px] normal-case tracking-normal text-white/40">PDF, DOC ou DOCX — 10 Mo maximum. Votre compte sera créé uniquement après l’enregistrement effectif du CV.</span>
           </label>
 
           <div className="grid gap-4 sm:grid-cols-2">
@@ -182,11 +201,11 @@ export default function InscriptionPage() {
           ) : null}
 
           <button
-            disabled={pending || !passwordVal.isValid}
+            disabled={pending || !passwordVal.isValid || !cvSelected}
             type="submit"
             className="w-full border border-[#c7a15a] px-5 py-4 text-[10px] uppercase tracking-[0.22em] text-[#c7a15a] transition hover:bg-[#c7a15a] hover:text-black disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {pending ? "Création du compte…" : "Créer mon compte"}
+            {pending ? "Enregistrement du CV et création…" : "Créer mon compte"}
           </button>
         </form>
 
