@@ -118,6 +118,36 @@ export default function HomePage() {
         <div className="mt-5 border-l-4 border-[#F97316] bg-white px-5 py-4 text-sm leading-6 text-slate-600">
           <strong className="text-[#081625]">Notre exigence de matching :</strong> chaque mise en relation est étudiée au regard des compétences, de l’expérience, des attentes et de la mobilité. Les coordonnées des candidats ne sont pas commercialisées.
         </div>
+        <section aria-labelledby="matching-example-heading" className="mt-8 border border-slate-200 bg-white p-6 md:p-8">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#F97316]">Démonstration de méthode</p>
+              <h3 id="matching-example-heading" className="mt-2 font-serif text-2xl text-[#081625]">À quoi ressemble un matching ?</h3>
+            </div>
+            <span className="border border-slate-300 px-3 py-1 text-[9px] font-bold uppercase tracking-[0.12em] text-slate-500">Exemple illustratif · données fictives</span>
+          </div>
+          <div className="mt-5 grid gap-4 md:grid-cols-2">
+            <div className="border border-slate-200 p-5">
+              <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">Besoin de l’entreprise</p>
+              <h4 className="mt-2 font-semibold text-[#081625]">Responsable logistique</h4>
+              <ul className="mt-3 space-y-2 text-sm leading-6 text-slate-600">
+                <li>• Expérience en pilotage d’entrepôt et gestion des flux</li>
+                <li>• Management d’équipe et suivi des indicateurs</li>
+                <li>• Mobilité : zone géographique et temps de trajet définis</li>
+              </ul>
+            </div>
+            <div className="border border-slate-200 p-5">
+              <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">Critères examinés côté candidat</p>
+              <h4 className="mt-2 font-semibold text-[#081625]">Profil anonymisé — scénario fictif</h4>
+              <ul className="mt-3 space-y-2 text-sm leading-6 text-slate-600">
+                <li>• Expériences et compétences réellement renseignées dans le CV</li>
+                <li>• Niveau de responsabilité et management exercé</li>
+                <li>• Zone de mobilité, trajet maximal et disponibilité déclarée</li>
+              </ul>
+            </div>
+          </div>
+          <p className="mt-4 text-xs leading-5 text-slate-500">Le rapprochement met en évidence les critères concordants et les points à vérifier avant toute mise en relation. Cet exemple explique la démarche ; il ne constitue ni un témoignage client ni un résultat de recrutement réel.</p>
+        </section>
       </div>
     </section>
 
