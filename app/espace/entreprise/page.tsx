@@ -1,3 +1,4 @@
+import { getTaxonomyOptions } from "@/lib/taxonomy/rp-taxonomy";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { requireCompanyAccess } from "@/lib/company-access";
@@ -47,11 +48,7 @@ export default async function EntreprisePage({ searchParams }: { searchParams: P
     orderBy: { updatedAt: "desc" },
   });
 
-  const categories = await prisma.jobCategory.findMany({
-    where: { isActive: true },
-    select: { id: true, code: true, name: true, parentId: true, sortOrder: true },
-    orderBy: [{ parentId: "asc" }, { sortOrder: "asc" }],
-  });
+  const categories = getTaxonomyOptions("fr");
 
   const securePresentationRows = await prisma.missionPresentation.findMany({
     where: { companyId: access.companyId, companyUserId: session.user.id, anonymousMessagingEnabled: true, state: { notIn: ["IDENTITE_DEBLOQUEE", "MISSION_TERMINEE"] } },
