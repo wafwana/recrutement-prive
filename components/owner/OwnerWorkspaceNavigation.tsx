@@ -115,12 +115,20 @@ export default function OwnerWorkspaceNavigation() {
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#f1ce8b]">{t("ws_owner_title")}</p>
             <p className="mt-1 text-sm text-white/55">{t("ws_owner_description")}</p>
           </div>
-          <Link
-            href="/espace/owner"
-            className="inline-flex min-h-10 items-center rounded-md border border-white/15 px-3 py-2 text-sm text-white/75 hover:border-[#c7a15a]/50 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f1ce8b]"
-          >
-            {t("ws_owner_return")}
-          </Link>
+          <div className="flex flex-wrap items-center gap-2">
+            <Link
+              href="/espace/owner/muse"
+              className="inline-flex min-h-10 items-center rounded-md border border-[#c7a15a]/60 bg-[#c7a15a]/10 px-3 py-2 text-sm font-semibold text-[#f1ce8b] hover:bg-[#c7a15a]/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f1ce8b]"
+            >
+              Muse · Assistant OWNER
+            </Link>
+            <Link
+              href="/espace/owner"
+              className="inline-flex min-h-10 items-center rounded-md border border-white/15 px-3 py-2 text-sm text-white/75 hover:border-[#c7a15a]/50 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f1ce8b]"
+            >
+              {t("ws_owner_return")}
+            </Link>
+          </div>
         </div>
 
         <nav aria-label={t("ws_owner_quick_navigation_aria")} className="mt-4 flex flex-wrap gap-2">
