@@ -25,16 +25,17 @@ Construction ciblée → tests de non-régression → revue des différences →
 ## File de coordination — RP-P0-SEED
 - Statut : en cours de vérification, non fusionné, non déployé.
 - Branche : `fix/p0-seed-admin-sans-defaut`.
-- Dernier SHA communiqué : `9dc0286720fa5322bb307e063e1dc978c9feb954` (à revalider au début de session).
+- Dernier SHA communiqué : `64ed53ee6ff3b6fe56974773337c304a891d4669` (vérifié sur GitHub le 2026-12-16, correction stricte OWNER_PASSWORD intégrée : condition exacte `env.OWNER_EMAIL !== undefined || env.OWNER_PASSWORD !== undefined`, tests vide/espaces, garde OWNER avant validation ADMIN, zéro accès/écriture DB au refus).
 - ADMIN : variables toutes deux absentes = pas de création ADMIN, taxonomie poursuivie ; configuration partielle/invalide = arrêt avant toute écriture ; compte existant quel que soit son rôle = aucune modification ; aucune valeur par défaut.
 - OWNER : le seed ne crée/modifie jamais de compte OWNER. Toute variable OWNER_EMAIL ou OWNER_PASSWORD présente, même vide ou composée d'espaces, doit provoquer un refus explicite avant validation ADMIN et toute écriture. Vérifier strictement `!== undefined` pour les deux variables.
-- Dernière correction demandée : remplacer la détection actuelle de OWNER_PASSWORD par `env.OWNER_PASSWORD !== undefined`, ajouter tests pour valeur vide et espaces, vérifier l'ordre OWNER avant ADMIN et zéro accès/écriture DB au refus.
+- Dernière correction demandée : faite et poussée au SHA `64ed53e` ci-dessus. Ne pas la refaire.
 - Ne pas créer de PR, fusionner, déployer, exécuter de seed réel ou migration de production. Attendre la validation explicite OWNER.
-- Tests annoncés par Muse : seed-admin 12/12, candidate-auth 7/7 ; typecheck ciblé OK. Gouvernance et typecheck complet restent à confirmer en CI.
-- À la prochaine session : vérifier le SHA réel, le diff exact, les tests ajoutés et les contrôles CI. Ne pas supposer que le dernier correctif a été poussé.
+- Tests annoncés par Muse : seed-admin 13/13, candidate-auth 7/7 ; typecheck ciblé OK. Validations complémentaires reproduites localement le 2026-12-16 sur le SHA `64ed53e` (voir Journal) : gouvernance, typecheck complet et build verts. Aucun run GitHub Actions n'existe pour cette branche/SHA et aucun déclenchement workflow_dispatch n'est possible sans authentification supplémentaire ; la CI GitHub complète reste donc à obtenir avant fusion, et `test:seed-admin` n'est toujours pas dans ci.yml (diff +1 ligne proposé, non autorisé, non appliqué).
+- Prochaine étape : validation explicite OWNER, puis CI GitHub complète avant toute demande de fusion. Ne pas supposer un déploiement.
 
 ## Journal
 - 2026-12-16 : référentiel initial créé sur branche documentaire dédiée. Aucun merge ni déploiement.
+- 2026-12-16 (Muse) : RP-P0-SEED vérifié sur GitHub : main `aa52ed5` intacte, branche `fix/p0-seed-admin-sans-defaut` @ `64ed53ee6ff3b6fe56974773337c304a891d4669`, diff 5 fichiers (+505 / −49), ci.yml inchangé (diff 0 ligne). Aucun run GitHub Actions existant pour cette branche ni ce SHA (API publique : total 0) ; déclenchement workflow_dispatch impossible dans l'environnement Muse (gh non authentifié, connecteur sans outil workflow, aucun secret demandé). Validations reproduites localement sur un clone du SHA `64ed53e` : `npm ci` complet échoue au postinstall Prisma (ECONNRESET CDN), installation `--ignore-scripts` OK (241 paquets), génération du client Prisma réussie via miroir d'engines (PRISMA_ENGINES_MIRROR) après échec du CDN par défaut. Résultats réels : `npm run test:seed-admin` 13/13 verts, `npm run test:candidate-auth` 7/7 verts, `npm run test:owner-permissions-governance` 3/3 verts, `npm run test:admin-owner-security-access` 9/9 verts, `npm run typecheck` complet exit 0, `npm run build` exit 0 (variables factices locales). Non reproduits localement : étapes CI dépendantes de PostgreSQL (migrate deploy, tests DB, e2e HTTP), audit npm et l'ensemble des autres suites CI ; aucun PostgreSQL ni Docker disponible dans l'environnement. Statut inchangé : non fusionné, non déployé, aucune PR, aucune migration, aucune donnée de production touchée. Prochaine étape : validation explicite OWNER, puis CI GitHub complète avant toute demande de fusion.
 
 
 ## Directives d'exécution OWNER — 2026-12-16
