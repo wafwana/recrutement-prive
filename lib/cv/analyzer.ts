@@ -2,6 +2,7 @@ import { executeAiStructuredTask, getActiveAiProvider } from "@/lib/ai/client";
 import { CanvasFactory } from "pdf-parse/worker";
 import { PDFParse } from "pdf-parse";
 import mammoth from "mammoth";
+import { detectDocumentFormat, formatForMime } from "@/lib/cv/document-kind";
 
 async function parsePdfText(buffer: Buffer): Promise<string | null> {
   let parser: PDFParse | undefined;
@@ -36,8 +37,24 @@ export async function extractTextFromCvBuffer(
 ): Promise<string | null> {
   if (!buffer || buffer.length === 0) return null;
 
-  const lowerName = fileName.toLowerCase();
+  // Dispatch par signature réelle (+ structure DOCX) d'abord : le nom de
+  // fichier et le MIME déclaré ne choisissent plus le parseur. Repli
+  // MIME/extension uniquement si la signature est inconnue (anciens
+  // documents), sans jamais analyser un ZIP non-DOCX comme un Word.
+  const detectedFormat = detectDocumentFormat(buffer);
+  const declaredFormat = formatForMime(mimeType);
+  // MIME déclaré incohérent avec la signature : ne rien extraire plutôt
+  // que parser un contenu trompeur (ex. texte renommé .docx).
+  if (detectedFormat && declaredFormat && declaredFormat !== detectedFormat) return null;
+  if (detectedFormat === "pdf") return parsePdfText(buffer);
+  if (detectedFormat === "docx" || detectedFormat === "doc") return parseDocxText(buffer);
+  if (detectedFormat === "text") {
+    const raw = buffer.toString("utf-8").trim();
+    return raw.length > 0 ? raw : null;
+  }
+  if (detectedFormat === "jpeg") return null;
 
+  const lowerName = fileName.toLowerCase();
   if (
     mimeType.includes("text/plain") ||
     mimeType.includes("text/markdown") ||
@@ -47,16 +64,10 @@ export async function extractTextFromCvBuffer(
     const raw = buffer.toString("utf-8").trim();
     return raw.length > 0 ? raw : null;
   }
-
   if (mimeType.includes("pdf") || lowerName.endsWith(".pdf")) {
     return parsePdfText(buffer);
   }
-
-  if (
-    mimeType.includes("wordprocessingml") ||
-    mimeType.includes("msword") ||
-    lowerName.endsWith(".docx")
-  ) {
+  if (mimeType.includes("wordprocessingml") || mimeType.includes("msword")) {
     return parseDocxText(buffer);
   }
 

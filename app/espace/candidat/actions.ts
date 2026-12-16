@@ -8,7 +8,8 @@ import { z } from "zod";
 import { validateUploadedDocument } from "@/lib/security/file-validation";
 import { requireFileScanInProduction, scanBufferWithClamAV } from "@/lib/security/file-scan";
 import { applyCandidateToJob } from "@/lib/candidate-application";
-import { analyzeCvDocument } from "@/lib/cv/analyzer";
+import { analyzeCvDocument, extractTextFromCvBuffer } from "@/lib/cv/analyzer";
+import { detectDocumentFormat, MIME_BY_FORMAT, resolveCandidateDocType } from "@/lib/cv/document-kind";
 import { matchCandidateToJob } from "@/lib/matching/candidate-job";
 import { buildCandidateFolder } from "@/lib/cv/folders";
 import { mergeCandidatePreferences } from "@/lib/matching/candidate-geography";
@@ -176,10 +177,30 @@ export async function uploadCandidateDocument(formData: FormData) {
 
   const file = formData.get("document");
   const docName = String(formData.get("name") ?? "").trim();
+  const explicitDocType = String(formData.get("docType") ?? "").trim();
   if (!(file instanceof File) || file.size === 0) throw new Error("Veuillez sélectionner un fichier valide");
 
-  const validation = await validateUploadedDocument(file);
+  // Le format réel est détecté par signature (+ structure DOCX), jamais par
+  // le nom de fichier : un CV au nom inhabituel ou sans extension est
+  // accepté, un XLSX/ZIP renommé .docx est rejeté. Un MIME absent ou
+  // générique est remplacé par le MIME détecté avant validation ; un MIME
+  // déclaré incohérent avec le contenu reste rejeté par la validation.
+  const buffer = Buffer.from(await file.arrayBuffer());
+  const detectedFormat = detectDocumentFormat(buffer);
+  if (!detectedFormat || detectedFormat === "text") {
+    throw new Error("Format de document non accepté ou contenu illisible. Utilisez un fichier PDF, DOC ou DOCX valide.");
+  }
+  const declaredMime = file.type.trim().toLowerCase();
+  const effectiveMime = !declaredMime || declaredMime === "application/octet-stream"
+    ? MIME_BY_FORMAT[detectedFormat]
+    : declaredMime;
+  const validation = await validateUploadedDocument(
+    effectiveMime === declaredMime ? file : new File([new Uint8Array(buffer)], file.name, { type: effectiveMime }),
+  );
   if (!validation.ok) throw new Error(validation.error);
+  if (detectedFormat === "jpeg" && explicitDocType.trim().toUpperCase() === "CV") {
+    throw new Error("Format de document non accepté pour un CV. Utilisez un fichier PDF, DOC ou DOCX valide.");
+  }
 
   let profile = await prisma.candidateProfile.findUnique({ where: { userId: session.user.id } });
   if (!profile) {
@@ -187,7 +208,6 @@ export async function uploadCandidateDocument(formData: FormData) {
   }
 
   const name = docName || file.name;
-  const buffer = Buffer.from(await file.arrayBuffer());
 
   if (requireFileScanInProduction()) {
     const scan = await scanBufferWithClamAV(buffer);
@@ -200,10 +220,18 @@ export async function uploadCandidateDocument(formData: FormData) {
     }
   }
 
-  const mimeType = file.type || "application/pdf";
-  const isCv = /(^|[\\s_-])(cv|resume|curriculum|vitae)([\\s_.-]|$)/i.test(name) || /(^|[\\s_-])(cv|resume|curriculum|vitae)([\\s_.-]|$)/i.test(file.name);
+  const mimeType = effectiveMime;
+  // Type documentaire : choix explicite de l'utilisateur d'abord ; sans
+  // type explicite (anciens clients), repli sur le score de contenu local.
+  // Le nom de fichier et l'intitulé ne décident plus jamais du type.
+  const fallbackText = explicitDocType
+    ? null
+    : await extractTextFromCvBuffer(buffer, mimeType, file.name).catch(() => null);
+  const resolvedType = resolveCandidateDocType({ explicitDocType, text: fallbackText });
+  if ("error" in resolvedType) throw new Error(resolvedType.error);
+  const isCv = resolvedType.docType === "CV";
 
-  let docType = isCv ? "CV" : "AUTRE";
+  let docType: string = resolvedType.docType;
   let folderPath = isCv ? "CANDIDATS/A_CLASSER/A_VERIFIER/CV" : "CANDIDATS/A_CLASSER/A_VERIFIER";
   let analysis: Awaited<ReturnType<typeof analyzeCvDocument>> = null;
   let analyzedAt: Date | undefined;

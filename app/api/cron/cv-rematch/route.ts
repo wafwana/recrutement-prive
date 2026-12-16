@@ -3,6 +3,7 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { matchCandidateToJob } from "@/lib/matching/candidate-job";
 import { analyzeCvDocumentLocally, type CvAnalysis } from "@/lib/cv/analyzer";
+import { detectDocumentFormat, MIME_BY_FORMAT } from "@/lib/cv/document-kind";
 import { buildCandidateFolderFromAnalysis, resolveCvTaxonomySelection } from "@/lib/cv/folders";
 import { readBatchOffset, writeBatchOffset } from "@/lib/sourcing/batch-state";
 import { selectBatchWindow } from "@/lib/sourcing/batch-window";
@@ -279,11 +280,9 @@ export async function GET(request: Request) {
     // Analyze existing candidate-library CVs in bounded batches using local parsing only.
     // This path must never send a real CV or candidate PII to Gemini/OpenAI.
     if (!cvAnalysis && document.fileData) {
-      const lowerName = document.name.toLowerCase();
-      const mimeType = document.type ||
-        (lowerName.endsWith(".pdf") ? "application/pdf" :
-          lowerName.endsWith(".docx") ? "application/vnd.openxmlformats-officedocument.wordprocessingml.document" :
-          lowerName.endsWith(".txt") || lowerName.endsWith(".md") ? "text/plain" : "application/octet-stream");
+      // MIME déduit de la signature réelle, jamais de l'extension du nom.
+      const detectedFormat = detectDocumentFormat(Buffer.from(document.fileData));
+      const mimeType = detectedFormat ? MIME_BY_FORMAT[detectedFormat] : document.type || "application/octet-stream";
       try {
         cvAnalysis = await analyzeCvDocumentLocally({
           fileName: document.name,
