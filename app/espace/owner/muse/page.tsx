@@ -7,18 +7,9 @@ export default async function OwnerMuseGatewayPage() {
   const session = await auth();
   if (session?.user?.role !== "OWNER") redirect("/espace");
 
-  const configuredUrl = process.env.MUSE_APP_URL?.trim();
-  if (!configuredUrl) {
-    return (
-      <main className="mx-auto max-w-3xl px-6 py-16 text-white">
-        <h1 className="text-2xl font-semibold">Muse · Assistant OWNER</h1>
-        <p className="mt-4 text-white/75">
-          La passerelle est réservée à l’OWNER. L’adresse de l’application Muse doit être configurée
-          dans la variable serveur MUSE_APP_URL pour activer l’ouverture sécurisée.
-        </p>
-      </main>
-    );
-  }
+  // Muse's public application URL is already known. Keep an optional server-side
+  // override for future environments, but do not require extra Vercel setup.
+  const configuredUrl = process.env.MUSE_APP_URL?.trim() || "https://muse.ai";
 
   let target: URL;
   try {
