@@ -56,7 +56,7 @@ const PHOTO_FAMILIES: Record<PhotoFamily, PhotoSource> = {
   },
   foodProcessing: {
     imageId: "photo-1652211955967-99c892925469",
-    sourcePage: "https://unsplash.com/photos/apple-sorting-in-a-food-processing-factory",
+    sourcePage: "https://unsplash.com/s/photos/food-factory",
     alt: "Ligne de tri et de transformation agroalimentaire",
   },
   construction: {
