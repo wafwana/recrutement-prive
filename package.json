@@ -61,7 +61,8 @@
     "test:workspace-assistant-navigation": "node --import tsx --test tests/workspace-assistant.test.ts",
     "test:owner-match-outreach": "node --import tsx --test tests/owner-match-outreach.test.ts",
     "test:owner-cv-provisional-matching-invitation": "node --import tsx --test tests/owner-cv-provisional-matching-invitation.test.ts tests/owner-cv-intake-history.test.ts",
-    "test:candidate-document-security": "node --import tsx --test tests/candidate-document-security.test.ts"
+    "test:candidate-document-security": "node --import tsx --test tests/candidate-document-security.test.ts",
+    "test:file-scan": "node --import tsx --test tests/file-scan.test.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
