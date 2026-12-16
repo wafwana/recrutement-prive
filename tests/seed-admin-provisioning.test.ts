@@ -26,9 +26,16 @@ interface RecordedCalls {
   }>;
 }
 
+type FakeSeedClient = SeedAccountClient & {
+  user: SeedAccountClient["user"] & {
+    findFirst(args: RecordedCalls["findFirst"][number]): Promise<{ email: string; role: string } | null>;
+    upsert(args: RecordedCalls["upsert"][number]): Promise<unknown>;
+  };
+};
+
 function makeFakeClient(existing: Array<{ email: string; role: string }> = []) {
   const calls: RecordedCalls = { findUnique: [], findFirst: [], create: [], upsert: [] };
-  const client: SeedAccountClient = {
+  const client: FakeSeedClient = {
     user: {
       async findUnique(args) {
         calls.findUnique.push(args);
@@ -152,52 +159,77 @@ test("readAdminSeedConfig : aucune valeur de repli", () => {
   assert.throws(() => readAdminSeedConfig({ DEMO_ADMIN_EMAIL: FAKE_ADMIN_EMAIL }), /définis ensemble/);
 });
 
-test("seed OWNER : comportement historique inchangé, ignoré sans variables", async () => {
-  const { client, calls } = makeFakeClient();
-  const { logger, logs } = makeLogger();
+test("seed OWNER : variables absentes, aucune opération OWNER", async () => {
+  for (const env of [{}, { OWNER_NAME: "Nom sans provisionnement" }]) {
+    const { client, calls } = makeFakeClient();
+    const { logger, logs } = makeLogger();
 
-  const result = await provisionSeedOwner(client, {}, logger);
+    const result = await provisionSeedOwner(client, env, logger);
 
-  assert.equal(result.status, "skipped");
-  assert.equal(calls.findFirst.length, 0);
-  assert.equal(calls.upsert.length, 0);
-  assert.ok(logs.some((message) => message.includes("Owner seed skipped")));
+    assert.equal(result.status, "skipped");
+    assert.equal(calls.findFirst.length, 0);
+    assert.equal(calls.findUnique.length, 0);
+    assert.equal(calls.create.length, 0);
+    assert.equal(calls.upsert.length, 0);
+    assert.ok(logs.some((message) => message.includes("never creates or modifies an OWNER")));
+  }
 });
 
-test("seed OWNER : provisionnement par upsert comme avant, mot de passe haché", async () => {
-  const { client, calls } = makeFakeClient();
-  const { logger } = makeLogger();
-
-  const result = await provisionSeedOwner(
-    client,
+test("seed OWNER : variables présentes et aucun OWNER, refus explicite et zéro écriture", async () => {
+  for (const env of [
     { OWNER_EMAIL: FAKE_OWNER_EMAIL, OWNER_PASSWORD: FAKE_OWNER_PASSWORD },
-    logger,
-  );
+    { OWNER_EMAIL: FAKE_OWNER_EMAIL },
+    { OWNER_PASSWORD: FAKE_OWNER_PASSWORD },
+  ]) {
+    const { client, calls } = makeFakeClient();
+    const { logger } = makeLogger();
 
-  assert.equal(result.status, "ensured");
-  assert.equal(calls.create.length, 0);
-  assert.equal(calls.upsert.length, 1);
-  const upserted = calls.upsert[0];
-  assert.equal(upserted.where.email, FAKE_OWNER_EMAIL);
-  assert.equal(upserted.create.role, "OWNER");
-  assert.equal(upserted.update.role, "OWNER");
-  assert.equal(upserted.create.name, "Owner Recrutement Privé");
-  assert.notEqual(upserted.create.passwordHash, FAKE_OWNER_PASSWORD);
-  assert.equal(await verifyPassword(FAKE_OWNER_PASSWORD, upserted.create.passwordHash), true);
+    await assert.rejects(
+      () => provisionSeedOwner(client, env, logger),
+      /relève uniquement de l'OWNER humain/,
+    );
+    assert.equal(calls.findFirst.length, 0);
+    assert.equal(calls.findUnique.length, 0);
+    assert.equal(calls.create.length, 0, "aucune création OWNER par le seed");
+    assert.equal(calls.upsert.length, 0, "aucun upsert OWNER par le seed");
+  }
 });
 
-test("seed OWNER : refus de créer un second OWNER, comme avant", async () => {
-  const { client, calls } = makeFakeClient([{ email: "autre-owner@example.invalid", role: "OWNER" }]);
-  const { logger } = makeLogger();
+test("seed OWNER : variables présentes et OWNER existant, refus et zéro écriture", async () => {
+  for (const existingEmail of [FAKE_OWNER_EMAIL, "autre-owner@example.invalid"]) {
+    const { client, calls } = makeFakeClient([{ email: existingEmail, role: "OWNER" }]);
+    const { logger } = makeLogger();
 
-  await assert.rejects(
-    () =>
-      provisionSeedOwner(
-        client,
-        { OWNER_EMAIL: FAKE_OWNER_EMAIL, OWNER_PASSWORD: FAKE_OWNER_PASSWORD },
-        logger,
-      ),
-    /Refusing to create a second OWNER/,
-  );
-  assert.equal(calls.upsert.length, 0);
+    await assert.rejects(
+      () =>
+        provisionSeedOwner(
+          client,
+          { OWNER_EMAIL: FAKE_OWNER_EMAIL, OWNER_PASSWORD: FAKE_OWNER_PASSWORD },
+          logger,
+        ),
+      /ne crée ni ne modifie aucun compte OWNER/,
+    );
+    assert.equal(calls.create.length, 0);
+    assert.equal(calls.upsert.length, 0);
+  }
+});
+
+test("seed OWNER : variables présentes et adresse utilisée par un non-OWNER, refus sans promotion", async () => {
+  for (const role of ["CANDIDAT", "ENTREPRISE", "ADMIN", "CONSULTANT"]) {
+    const { client, calls } = makeFakeClient([{ email: FAKE_OWNER_EMAIL, role }]);
+    const { logger } = makeLogger();
+
+    await assert.rejects(
+      () =>
+        provisionSeedOwner(
+          client,
+          { OWNER_EMAIL: FAKE_OWNER_EMAIL, OWNER_PASSWORD: FAKE_OWNER_PASSWORD },
+          logger,
+        ),
+      /ne crée ni ne modifie aucun compte OWNER/,
+      `refus attendu pour un compte ${role} existant`,
+    );
+    assert.equal(calls.create.length, 0, `aucune création pour un compte ${role} existant`);
+    assert.equal(calls.upsert.length, 0, `aucun upsert pour un compte ${role} existant`);
+  }
 });

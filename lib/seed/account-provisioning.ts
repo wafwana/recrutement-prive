@@ -1,19 +1,24 @@
 import { hashPassword, validatePassword } from "../password-crypto";
 
 /**
- * Provisionnement des comptes ADMIN et OWNER par le seed (prisma/seed.ts).
+ * Provisionnement du compte ADMIN par le seed (prisma/seed.ts) et garde de
+gouvernance OWNER.
  *
  * Règles de sécurité (chantier P0 n°1) :
  * - Aucun identifiant ADMIN par défaut n'existe dans le code : l'adresse et le
  *   mot de passe ADMIN proviennent uniquement des variables d'environnement
  *   DEMO_ADMIN_EMAIL et DEMO_ADMIN_PASSWORD.
  * - Si les deux variables sont absentes, le provisionnement ADMIN est
- *   explicitement refusé/ignoré (même comportement que le provisionnement
- *   OWNER) afin de permettre un seed limité à la taxonomie. Si une seule des
+ *   explicitement refusé/ignoré afin de permettre un seed limité à la
+ *   taxonomie. Si une seule des
  *   deux est définie, le seed échoue avant toute écriture.
  * - Le seed ne modifie jamais le mot de passe ni le rôle d'un compte déjà
  *   existant : il crée le compte ADMIN uniquement s'il n'existe pas encore.
- * - Le provisionnement OWNER conserve son comportement historique inchangé.
+ * - Le seed ne crée ni ne modifie jamais de compte OWNER, dans aucun cas :
+ *   la création du compte OWNER relève uniquement de l'OWNER humain via la
+ *   procédure officielle de la plateforme. Toute variable de
+ *   provisionnement OWNER présente dans l'environnement fait échouer le
+ *   seed explicitement, avant toute écriture.
  */
 
 export interface SeedAccountClient {
@@ -21,17 +26,12 @@ export interface SeedAccountClient {
     findUnique(args: {
       where: { email: string };
     }): Promise<{ email: string; role: string } | null>;
-    findFirst(args: {
-      where: { role: "OWNER" };
-    }): Promise<{ email: string; role: string } | null>;
     create(args: {
       data: { name: string; email: string; passwordHash: string; role: "ADMIN" };
     }): Promise<unknown>;
-    upsert(args: {
-      where: { email: string };
-      update: { name: string; passwordHash: string; role: "OWNER" };
-      create: { name: string; email: string; passwordHash: string; role: "OWNER" };
-    }): Promise<unknown>;
+    // Volontairement aucun upsert/update et aucune création OWNER : le seed
+    // ne peut que créer le compte ADMIN absent, jamais modifier un compte
+    // existant ni créer/modifier un compte OWNER.
   };
 }
 
@@ -47,9 +47,7 @@ export type AdminProvisioningResult =
   | { status: "created"; email: string }
   | { status: "existing"; email: string; role: string };
 
-export type OwnerProvisioningResult =
-  | { status: "skipped" }
-  | { status: "ensured"; email: string };
+export type OwnerProvisioningResult = { status: "skipped" };
 
 interface AdminSeedConfig {
   email: string;
@@ -137,35 +135,29 @@ export async function provisionSeedAdmin(
 }
 
 /**
- * Provisionnement OWNER : comportement historique du seed, inchangé.
- * Ignoré si OWNER_EMAIL/OWNER_PASSWORD sont absents ; refus de créer un
- * second OWNER ; sinon upsert du compte OWNER désigné par l'environnement.
+ * Garde de gouvernance OWNER : le seed ne crée ni ne modifie jamais de
+ * compte OWNER, même si aucun OWNER n'existe encore. Aucun compte OWNER
+ * provisoire, de secours ou automatique.
+ *
+ * Si une variable de provisionnement OWNER est présente, la tentative est
+ * interrompue explicitement avant toute écriture. Si elles sont absentes,
+ * aucune opération OWNER n'a lieu et le seed poursuit normalement.
+ * Cette fonction ne touche jamais la base de données.
  */
 export async function provisionSeedOwner(
-  client: SeedAccountClient,
+  _client: SeedAccountClient,
   env: SeedEnv,
   logger: SeedLogger = console,
-  hash: (password: string) => Promise<string> = hashPassword,
 ): Promise<OwnerProvisioningResult> {
-  const ownerEmail = env.OWNER_EMAIL?.trim().toLowerCase();
-  const ownerPassword = env.OWNER_PASSWORD;
-
-  if (!ownerEmail || !ownerPassword) {
-    logger.log("Owner seed skipped: set OWNER_EMAIL and OWNER_PASSWORD to provision the Owner account.");
-    return { status: "skipped" };
+  if (env.OWNER_EMAIL?.trim() || env.OWNER_PASSWORD) {
+    throw new Error(
+      "Seed OWNER refusé : le seed ne crée ni ne modifie aucun compte OWNER. " +
+        "La création du compte OWNER relève uniquement de l'OWNER humain via la procédure " +
+        "officielle de la plateforme. Retirez OWNER_EMAIL/OWNER_PASSWORD de l'environnement " +
+        "du seed. Aucune écriture n'a été effectuée.",
+    );
   }
 
-  const existingOwner = await client.user.findFirst({ where: { role: "OWNER" } });
-  if (existingOwner && existingOwner.email !== ownerEmail) {
-    throw new Error(`An OWNER already exists (${existingOwner.email}). Refusing to create a second OWNER.`);
-  }
-
-  const passwordHash = await hash(ownerPassword);
-  await client.user.upsert({
-    where: { email: ownerEmail },
-    update: { name: env.OWNER_NAME ?? "Owner Recrutement Privé", passwordHash, role: "OWNER" },
-    create: { name: env.OWNER_NAME ?? "Owner Recrutement Privé", email: ownerEmail, passwordHash, role: "OWNER" },
-  });
-  logger.log(`Owner ensured: ${ownerEmail}`);
-  return { status: "ensured", email: ownerEmail };
+  logger.log("Owner seed skipped: the seed never creates or modifies an OWNER account.");
+  return { status: "skipped" };
 }

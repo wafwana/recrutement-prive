@@ -32,8 +32,12 @@ async function main() {
   // Aucun identifiant ADMIN par défaut n'existe dans le code.
   readAdminSeedConfig(process.env);
 
-  await provisionSeedAdmin(prisma, process.env);
+  // Garde de gouvernance OWNER, avant toute écriture : le seed ne crée ni
+  // ne modifie jamais de compte OWNER. Si des variables de provisionnement
+  // OWNER sont présentes, le seed s'interrompt ici, sans rien écrire.
   await provisionSeedOwner(prisma, process.env);
+
+  await provisionSeedAdmin(prisma, process.env);
 
   await seedCategories();
   console.log("Taxonomy categories seeded.");
