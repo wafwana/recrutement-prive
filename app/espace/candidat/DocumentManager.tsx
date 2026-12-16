@@ -64,6 +64,18 @@ export default function DocumentManager({ documents }: { documents: Doc[] }) {
         {uploadState ? <p aria-live="polite" className="mt-2 text-xs text-[#c7a15a]">{uploadState}</p> : null}
 
         <div className="mt-4 grid gap-3">
+          <select
+            name="docType"
+            defaultValue="CV"
+            aria-label="Type de document"
+            className="w-full border border-white/10 bg-transparent px-4 py-2 text-xs text-white outline-none [&>option]:text-black"
+          >
+            <option value="CV">CV</option>
+            <option value="DIPLOME">Diplôme</option>
+            <option value="CERTIFICAT">Certificat</option>
+            <option value="IDENTITE">Pièce d’identité</option>
+            <option value="AUTRE">Autre document</option>
+          </select>
           <input
             name="name"
             placeholder="Intitulé du document (ex: CV 2025, Lettre de motivation)"
