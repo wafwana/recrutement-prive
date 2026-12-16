@@ -88,30 +88,66 @@ export default function HomePage() {
     <section id="activites" aria-labelledby="activities-heading" className="bg-[#f8fafc] px-5 py-12 md:px-10 md:py-16">
       <div className="mx-auto max-w-6xl">
         <div className="mx-auto mb-8 max-w-3xl text-center">
-          <p className="text-[10px] font-bold uppercase tracking-[0.24em] text-[#F97316]">Nos trois domaines d’activité</p>
-          <h2 id="activities-heading" className="mt-3 font-serif text-3xl text-[#081625] md:text-4xl">Trois expertises, une même exigence</h2>
-          <p className="mt-3 text-sm leading-7 text-slate-600">Choisissez l’activité qui correspond à votre besoin. Chaque domaine dispose de son parcours et de ses outils dédiés.</p>
+          <p className="text-[10px] font-bold uppercase tracking-[0.24em] text-[#F97316]">Notre cœur de métier</p>
+          <h2 id="activities-heading" className="mt-3 font-serif text-3xl text-[#081625] md:text-4xl">Le recrutement et la chasse de talents</h2>
+          <p className="mt-3 text-sm leading-7 text-slate-600">Nous accompagnons en priorité les entreprises dans leurs recrutements et les candidats dans leur évolution professionnelle. Nos deux autres expertises complètent cette activité.</p>
         </div>
-        <div className="grid gap-4 md:grid-cols-3">
-          <a href="/inscription/entreprise" className="group border-2 border-[#F97316] bg-[#081625] p-6 text-white transition hover:-translate-y-1 hover:shadow-xl">
-            <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#F97316]">Pôle 1 · Activité historique</span>
-            <h3 className="mt-4 font-serif text-2xl">Chasseur de tête</h3>
-            <p className="mt-3 text-sm leading-6 text-white/70">Recrutement, chasse de profils rares, sourcing, matching et cartographie des opportunités.</p>
-            <span className="mt-6 inline-flex text-xs font-bold uppercase tracking-[0.14em] text-[#F97316]">Créer mon compte entreprise →</span>
+        <div className="grid gap-4 md:grid-cols-[1.5fr_1fr_1fr]">
+          <article className="group flex flex-col border-2 border-[#F97316] bg-[#081625] p-7 text-white shadow-lg md:p-8">
+            <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#F97316]">Pôle 1 · Cœur de métier</span>
+            <h3 className="mt-4 font-serif text-3xl">Cabinet de recrutement & chasse de têtes</h3>
+            <p className="mt-3 text-sm leading-6 text-white/80">Identification de profils qualifiés, recrutement de cadres et profils rares, sourcing ciblé et matching fondé sur les compétences, l’expérience et les critères de mobilité.</p>
+            <div className="mt-7 flex flex-wrap gap-3">
+              <a href="/inscription/entreprise" className="inline-flex items-center bg-[#F97316] px-4 py-3 text-xs font-bold uppercase tracking-[0.08em] text-white transition hover:bg-[#e85b0b]">Confier un recrutement →</a>
+              <a href="/inscription" className="inline-flex items-center border border-white/60 px-4 py-3 text-xs font-bold uppercase tracking-[0.08em] text-white transition hover:border-[#F97316] hover:text-[#F97316]">Déposer mon CV →</a>
+            </div>
+          </article>
+          <a href="/inscription/entreprise" className="group border border-slate-200 bg-white p-5 text-[#081625] transition hover:-translate-y-1 hover:border-[#c7a15a] hover:shadow-lg md:p-6">
+            <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#9b793d]">Pôle 2 · Expertise complémentaire</span>
+            <h3 className="mt-4 font-serif text-xl">Solutions technologiques</h3>
+            <p className="mt-3 text-sm leading-6 text-slate-600">Conception de sites, applications et plateformes métier adaptées aux processus des entreprises.</p>
+            <span className="mt-6 inline-flex text-[10px] font-bold uppercase tracking-[0.12em] text-[#9b793d]">Découvrir cette expertise →</span>
           </a>
-          <a href="/inscription/entreprise" className="group border border-slate-200 bg-white p-6 text-[#081625] transition hover:-translate-y-1 hover:border-[#c7a15a] hover:shadow-xl">
-            <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#9b793d]">Pôle 2 · Solutions technologiques</span>
-            <h3 className="mt-4 font-serif text-2xl">Création de plateformes personnalisées</h3>
-            <p className="mt-3 text-sm leading-6 text-slate-600">Conception de sites, applications et plateformes métier adaptées aux processus de votre entreprise.</p>
-            <span className="mt-6 inline-flex text-xs font-bold uppercase tracking-[0.14em] text-[#9b793d]">Accessible après inscription entreprise →</span>
-          </a>
-          <a href="/inscription/entreprise" className="group border border-slate-200 bg-white p-6 text-[#081625] transition hover:-translate-y-1 hover:border-[#F97316] hover:shadow-xl">
-            <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#F97316]">Pôle 3 · Formation & accompagnement</span>
-            <h3 className="mt-4 font-serif text-2xl">Formation à l’IA</h3>
-            <p className="mt-3 text-sm leading-6 text-slate-600">Comprendre les outils d’intelligence artificielle et apprendre à les intégrer dans les usages professionnels.</p>
-            <span className="mt-6 inline-flex text-xs font-bold uppercase tracking-[0.14em] text-[#F97316]">Accessible après inscription entreprise →</span>
+          <a href="/inscription/entreprise" className="group border border-slate-200 bg-white p-5 text-[#081625] transition hover:-translate-y-1 hover:border-[#F97316] hover:shadow-lg md:p-6">
+            <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#F97316]">Pôle 3 · Expertise complémentaire</span>
+            <h3 className="mt-4 font-serif text-xl">Formation & accompagnement IA</h3>
+            <p className="mt-3 text-sm leading-6 text-slate-600">Accompagnement des organisations dans la compréhension et les usages professionnels de l’intelligence artificielle.</p>
+            <span className="mt-6 inline-flex text-[10px] font-bold uppercase tracking-[0.12em] text-[#F97316]">Découvrir cette expertise →</span>
           </a>
         </div>
+        <div className="mt-5 border-l-4 border-[#F97316] bg-white px-5 py-4 text-sm leading-6 text-slate-600">
+          <strong className="text-[#081625]">Notre exigence de matching :</strong> chaque mise en relation est étudiée au regard des compétences, de l’expérience, des attentes et de la mobilité. Les coordonnées des candidats ne sont pas commercialisées.
+        </div>
+        <section aria-labelledby="matching-example-heading" className="mt-8 border border-slate-200 bg-white p-6 md:p-8">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#F97316]">Démonstration de méthode</p>
+              <h3 id="matching-example-heading" className="mt-2 font-serif text-2xl text-[#081625]">À quoi ressemble un matching ?</h3>
+            </div>
+            <span className="border border-slate-300 px-3 py-1 text-[9px] font-bold uppercase tracking-[0.12em] text-slate-500">Exemple illustratif · données fictives</span>
+          </div>
+          <div className="mt-5 grid gap-4 md:grid-cols-2">
+            <div className="border border-slate-200 p-5">
+              <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">Besoin de l’entreprise</p>
+              <h4 className="mt-2 font-semibold text-[#081625]">Responsable logistique</h4>
+              <ul className="mt-3 space-y-2 text-sm leading-6 text-slate-600">
+                <li>• Expérience en pilotage d’entrepôt et gestion des flux</li>
+                <li>• Management d’équipe et suivi des indicateurs</li>
+                <li>• Mobilité : zone géographique et temps de trajet définis</li>
+              </ul>
+            </div>
+            <div className="border border-slate-200 p-5">
+              <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">Critères examinés côté candidat</p>
+              <h4 className="mt-2 font-semibold text-[#081625]">Profil anonymisé — scénario fictif</h4>
+              <ul className="mt-3 space-y-2 text-sm leading-6 text-slate-600">
+                <li>• Expériences et compétences réellement renseignées dans le CV</li>
+                <li>• Niveau de responsabilité et management exercé</li>
+                <li>• Zone de mobilité, trajet maximal et disponibilité déclarée</li>
+              </ul>
+            </div>
+          </div>
+          <p className="mt-4 text-xs leading-5 text-slate-500">Le rapprochement met en évidence les critères concordants et les points à vérifier avant toute mise en relation. Cet exemple explique la démarche ; il ne constitue ni un témoignage client ni un résultat de recrutement réel.</p>
+        </section>
       </div>
     </section>
 

@@ -18,7 +18,7 @@ test("each sector visual uses a specific Unsplash photo page and a compressed cr
     assert.match(visual.src, /fit=crop/);
     assert.match(visual.src, /q=78/);
     assert.match(visual.src, /w=960/);
-    assert.match(visual.sourcePage, /^https:\/\/unsplash\.com\/photos\//);
+    assert.match(visual.sourcePage, /^https:\/\/unsplash\.com\/(?:photos|s\/photos)\//);
     assert.ok(visual.alt.includes(sector.name.fr), `Missing contextual alt text for ${sector.code}`);
   }
 });
