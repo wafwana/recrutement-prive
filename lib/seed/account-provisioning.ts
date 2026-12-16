@@ -149,10 +149,10 @@ export async function provisionSeedOwner(
   env: SeedEnv,
   logger: SeedLogger = console,
 ): Promise<OwnerProvisioningResult> {
-  // La présence de OWNER_EMAIL suffit à déclencher le refus, même si sa
-  // valeur est vide ou composée uniquement d'espaces : ne pas déterminer
-  // sa présence après trim.
-  if (env.OWNER_EMAIL !== undefined || env.OWNER_PASSWORD) {
+  // La présence de OWNER_EMAIL ou de OWNER_PASSWORD suffit à déclencher le
+  // refus, même si la valeur est vide ou composée uniquement d'espaces :
+  // vérifier la présence stricte des variables, pas leur valeur.
+  if (env.OWNER_EMAIL !== undefined || env.OWNER_PASSWORD !== undefined) {
     throw new Error(
       "Seed OWNER refusé : le seed ne crée ni ne modifie aucun compte OWNER. " +
         "La création du compte OWNER relève uniquement de l'OWNER humain via la procédure " +

@@ -258,6 +258,12 @@ test("seed : garde OWNER exécutée avant la validation ADMIN, refus OWNER en pr
     { OWNER_EMAIL: FAKE_OWNER_EMAIL, DEMO_ADMIN_EMAIL: FAKE_ADMIN_EMAIL },
     // OWNER_EMAIL blanc compte comme présent et bloque aussi en premier.
     { OWNER_EMAIL: "   ", DEMO_ADMIN_PASSWORD: FAKE_ADMIN_PASSWORD },
+    // OWNER_PASSWORD blanc compte comme présent et bloque aussi en premier,
+    // avant la validation ADMIN incomplète.
+    { OWNER_PASSWORD: "   ", DEMO_ADMIN_EMAIL: FAKE_ADMIN_EMAIL },
+    // OWNER_PASSWORD vide, OWNER_EMAIL absent, configuration ADMIN invalide :
+    // le refus OWNER intervient toujours en premier.
+    { OWNER_PASSWORD: "", DEMO_ADMIN_EMAIL: "pas-une-adresse", DEMO_ADMIN_PASSWORD: FAKE_ADMIN_PASSWORD },
   ]) {
     const { client, calls } = makeFakeClient();
     const { logger } = makeLogger();
@@ -271,5 +277,33 @@ test("seed : garde OWNER exécutée avant la validation ADMIN, refus OWNER en pr
     assert.equal(calls.findUnique.length, 0);
     assert.equal(calls.create.length, 0, "aucune écriture avant le refus OWNER");
     assert.equal(calls.upsert.length, 0, "aucun upsert avant le refus OWNER");
+  }
+});
+
+test("seed OWNER : OWNER_PASSWORD vide ou blanc, refus explicite et zéro appel base", async () => {
+  for (const env of [
+    // OWNER_PASSWORD vide, avec OWNER_EMAIL présent.
+    { OWNER_EMAIL: FAKE_OWNER_EMAIL, OWNER_PASSWORD: "" },
+    // OWNER_PASSWORD composé d'espaces, avec OWNER_EMAIL présent.
+    { OWNER_EMAIL: FAKE_OWNER_EMAIL, OWNER_PASSWORD: "   " },
+    // OWNER_PASSWORD vide, OWNER_EMAIL absent.
+    { OWNER_PASSWORD: "" },
+    // OWNER_PASSWORD composé d'espaces, OWNER_EMAIL absent.
+    { OWNER_PASSWORD: "   " },
+    // OWNER_EMAIL absent avec OWNER_PASSWORD présent (valeur non vide).
+    { OWNER_PASSWORD: FAKE_OWNER_PASSWORD },
+  ]) {
+    const { client, calls } = makeFakeClient();
+    const { logger } = makeLogger();
+
+    await assert.rejects(
+      () => provisionSeedOwner(client, env, logger),
+      /ne crée ni ne modifie aucun compte OWNER/,
+      `refus attendu pour ${JSON.stringify(Object.keys(env))} avec OWNER_PASSWORD=${JSON.stringify(env.OWNER_PASSWORD)}`,
+    );
+    assert.equal(calls.findFirst.length, 0);
+    assert.equal(calls.findUnique.length, 0);
+    assert.equal(calls.create.length, 0, "aucune création OWNER par le seed");
+    assert.equal(calls.upsert.length, 0, "aucun upsert OWNER par le seed");
   }
 });
