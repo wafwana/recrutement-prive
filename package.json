@@ -26,6 +26,7 @@
     "test:enterprise-candidate-matches": "node --import tsx --test tests/enterprise-candidate-matches.test.ts",
     "test:cv-intelligence": "node --import tsx --test tests/cv-intelligence-fixtures.test.ts",
     "test:matching-unified": "node --import tsx --test tests/matching-unified.test.ts tests/explainable-matching.test.ts tests/france-switzerland-matching.test.ts tests/candidate-geography.test.ts",
+    "test:cv-profile-proposal": "node --import tsx --test tests/cv-profile-proposal.test.ts",
     "test:cv-folder-classification": "node --import tsx --test tests/cv-folder-classification.test.ts",
     "test:cv-rematch-batch-window": "node --import tsx --test tests/cv-rematch-batch-window.test.ts",
     "test:cron-schedule": "node --import tsx --test tests/cron-schedule.test.ts",

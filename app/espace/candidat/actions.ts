@@ -14,6 +14,7 @@ import { matchCandidateToJob } from "@/lib/matching/candidate-job";
 import { buildCandidateFolder } from "@/lib/cv/folders";
 import { mergeCandidatePreferences } from "@/lib/matching/candidate-geography";
 import { resolveTaxonomyCodes } from "@/lib/taxonomy/resolve";
+import { applyValidatedProposal, buildCvProfileProposal, parseCvProfileProposal } from "@/lib/cv/profile-proposal";
 
 const profileSchema = z.object({
   headline: z.string().trim().max(160).optional(),
@@ -300,30 +301,10 @@ export async function uploadCandidateDocument(formData: FormData) {
             .map((row) => row.code)
         : [];
 
-      const primaryCategoryId = primaryCategory
-        ? (await prisma.jobCategory.findUnique({ where: { code: primaryCategory.code }, select: { id: true } }))?.id ?? null
-        : profile.primaryCategoryId;
-
-      const validSubIds = resolvedSubCategoryCodes.length
-        ? (await prisma.jobCategory.findMany({
-            where: { code: { in: resolvedSubCategoryCodes }, isActive: true },
-            select: { id: true },
-          })).map((row) => row.id)
-        : Array.isArray(profile.subCategoryIds)
-          ? profile.subCategoryIds.filter((value): value is string => typeof value === "string")
-          : [];
-
-      await prisma.candidateProfile.update({
-        where: { id: profile.id },
-        data: {
-          skills: mergedSkills,
-          headline: profile.headline || cvAnalysis.headline,
-          bio: profile.bio || cvAnalysis.summary,
-          experienceYears: profile.experienceYears ?? cvAnalysis.experienceYears,
-          primaryCategoryId,
-          subCategoryIds: validSubIds,
-        },
-      });
+      // Aucune fusion automatique silencieuse : l'extraction devient une
+      // proposition que le candidat relit, corrige, valide ou rejette.
+      // Le profil n'est modifié qu'à la validation explicite.
+      const profileProposal = buildCvProfileProposal(cvAnalysis);
 
       const openJobs = await prisma.job.findMany({
         where: { status: "OPEN" },
@@ -377,6 +358,8 @@ export async function uploadCandidateDocument(formData: FormData) {
         ...analysis,
         alternativeCategoryCodes: [...new Set([...alternativeCategoryCodes, ...matchedAlternativeCategoryCodes])].slice(0, 5),
         suggestedMatches: automaticMatches,
+        profileProposal,
+        extractionStatus: "ANALYZED",
         analyzedAt: new Date().toISOString(),
       };
 
@@ -388,6 +371,19 @@ export async function uploadCandidateDocument(formData: FormData) {
         year: new Date().getFullYear(),
         documentKind: "CV",
       });
+      analyzedAt = new Date();
+      isPrimaryCv = true;
+    } else {
+      // CV sans texte extractible (scanné/image) : aucun OCR n'est
+      // disponible dans les dépendances actuelles, l'état différé est
+      // explicite plutôt qu'un échec silencieux. Le document reste le CV
+      // principal et l'analyse pourra être relancée.
+      storedAnalysis = {
+        extractionStatus: "DEFERRED_SCANNED",
+        analysisLimits: "Texte non extractible automatiquement (CV scanné ou image). Analyse différée : déposez une version texte/PDF natif ou complétez votre profil manuellement ; aucune information n'a été inventée ni intégrée au profil.",
+        profileProposal: null,
+        analyzedAt: new Date().toISOString(),
+      };
       analyzedAt = new Date();
       isPrimaryCv = true;
     }
@@ -442,4 +438,157 @@ export async function applyToJob(jobId: string, notes?: string) {
     // revalidatePath only works inside Next.js request lifecycle
   }
   return application;
+}
+
+const proposalDecisionSchema = z.object({
+  documentId: z.string().trim().min(1).max(120),
+  headline: z.string().trim().max(160).optional(),
+  skills: z.string().trim().max(3000).optional(),
+  experienceYears: z.coerce.number().int().min(0).max(60).optional(),
+});
+
+async function loadOwnCvProposal(documentId: string) {
+  const session = await auth();
+  if (!session?.user?.id || session.user.role !== "CANDIDAT") {
+    throw new Error("Vous devez être connecté en tant que candidat.");
+  }
+  const profile = await prisma.candidateProfile.findUnique({ where: { userId: session.user.id } });
+  if (!profile) throw new Error("Profil candidat introuvable.");
+  const document = await prisma.candidateDocument.findFirst({
+    where: { id: documentId, candidateId: profile.id, docType: "CV" },
+    select: { id: true, analysis: true },
+  });
+  if (!document) throw new Error("CV introuvable dans votre dossier.");
+  const proposal = parseCvProfileProposal(document.analysis);
+  if (!proposal) throw new Error("Aucune proposition d'intégration n'est associée à ce CV.");
+  if (proposal.status !== "PENDING_VALIDATION") {
+    throw new Error("Cette proposition a déjà été traitée.");
+  }
+  return { actorUserId: session.user.id, profile, document, proposal };
+}
+
+/**
+ * Validation explicite par le candidat de la proposition d'extraction CV,
+ * avec ses corrections éventuelles. C'est le seul chemin qui applique les
+ * informations extraites au profil.
+ */
+export async function validateCvProfileProposal(formData: FormData) {
+  const parsed = proposalDecisionSchema.safeParse({
+    documentId: String(formData.get("documentId") ?? ""),
+    headline: asOptional(formData.get("headline")),
+    skills: asOptional(formData.get("skills")),
+    experienceYears: asOptional(formData.get("experienceYears")),
+  });
+  if (!parsed.success) throw new Error("Corrections invalides.");
+  const { actorUserId, profile, document, proposal } = await loadOwnCvProposal(parsed.data.documentId);
+
+  const currentSkills = Array.isArray(profile.skills)
+    ? profile.skills.filter((value): value is string => typeof value === "string")
+    : [];
+  const merged = applyValidatedProposal(
+    {
+      headline: profile.headline,
+      bio: profile.bio,
+      location: profile.location,
+      country: profile.country,
+      skills: currentSkills,
+      experienceYears: profile.experienceYears,
+    },
+    proposal,
+    {
+      headline: parsed.data.headline ?? null,
+      skills: parsed.data.skills ? csv(parsed.data.skills) : undefined,
+      experienceYears: parsed.data.experienceYears ?? null,
+    },
+  );
+
+  let primaryCategoryId = profile.primaryCategoryId;
+  let subCategoryIds = Array.isArray(profile.subCategoryIds)
+    ? profile.subCategoryIds.filter((value): value is string => typeof value === "string")
+    : [];
+  if (proposal.primaryCategoryCode) {
+    const primary = await prisma.jobCategory.findFirst({
+      where: { code: proposal.primaryCategoryCode, isActive: true, parentId: null },
+      select: { id: true },
+    });
+    if (primary) {
+      primaryCategoryId = primary.id;
+      if (proposal.subCategoryCodes.length) {
+        const subs = await prisma.jobCategory.findMany({
+          where: { code: { in: proposal.subCategoryCodes }, isActive: true, parentId: primary.id },
+          select: { id: true },
+        });
+        if (subs.length) subCategoryIds = subs.map((row) => row.id);
+      }
+    }
+  }
+
+  const decidedAt = new Date();
+  await prisma.$transaction(async (tx) => {
+    await tx.candidateProfile.update({
+      where: { id: profile.id },
+      data: {
+        headline: merged.headline,
+        bio: merged.bio,
+        location: merged.location,
+        country: merged.country,
+        skills: merged.skills,
+        experienceYears: merged.experienceYears,
+        primaryCategoryId,
+        subCategoryIds,
+      },
+    });
+    const analysis = (document.analysis ?? {}) as Record<string, unknown>;
+    await tx.candidateDocument.update({
+      where: { id: document.id },
+      data: {
+        analysis: JSON.parse(JSON.stringify({
+          ...analysis,
+          profileProposal: { ...proposal, status: "VALIDATED", decidedAt: decidedAt.toISOString() },
+        })),
+      },
+    });
+    await tx.auditLog.create({
+      data: {
+        actorUserId,
+        actorRole: "CANDIDAT",
+        action: "CANDIDATE_CV_PROPOSAL_VALIDATED",
+        targetType: "CANDIDATE_DOCUMENT",
+        targetId: document.id,
+        details: { candidateId: profile.id, skillsCount: merged.skills.length },
+      },
+    });
+  });
+  try { revalidatePath("/espace/candidat"); } catch { /* test context */ }
+}
+
+/** Rejet explicite : le profil reste inchangé, la décision est tracée. */
+export async function rejectCvProfileProposal(formData: FormData) {
+  const documentId = String(formData.get("documentId") ?? "").trim();
+  if (!documentId) throw new Error("Document manquant.");
+  const { actorUserId, profile, document, proposal } = await loadOwnCvProposal(documentId);
+  const decidedAt = new Date();
+  await prisma.$transaction(async (tx) => {
+    const analysis = (document.analysis ?? {}) as Record<string, unknown>;
+    await tx.candidateDocument.update({
+      where: { id: document.id },
+      data: {
+        analysis: JSON.parse(JSON.stringify({
+          ...analysis,
+          profileProposal: { ...proposal, status: "REJECTED", decidedAt: decidedAt.toISOString() },
+        })),
+      },
+    });
+    await tx.auditLog.create({
+      data: {
+        actorUserId,
+        actorRole: "CANDIDAT",
+        action: "CANDIDATE_CV_PROPOSAL_REJECTED",
+        targetType: "CANDIDATE_DOCUMENT",
+        targetId: document.id,
+        details: { candidateId: profile.id },
+      },
+    });
+  });
+  try { revalidatePath("/espace/candidat"); } catch { /* test context */ }
 }
