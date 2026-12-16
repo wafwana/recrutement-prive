@@ -401,3 +401,119 @@ export const RP_TAXONOMY: TaxonomyNode[] = [
 ];
 
 export const RP_TOP_SECTORS = RP_TAXONOMY.map(({ code, name }) => ({ code, name }));
+
+/**
+ * Source unique de la taxonomie publique et des espaces connectés.
+ *
+ * Règles (Lot 4 Pôle 1) :
+ * - Les surfaces publiques (accueil, offres), les profils candidats et les
+ *   espaces professionnels échangent uniquement des CODES taxonomiques
+ *   (ex. "INDUSTRIE", "PRODUCTION"), jamais des identifiants de base de
+ *   données. La résolution code -> ligne JobCategory reste côté serveur.
+ * - Les libellés existent dans les 7 langues supportées ; tout repli est
+ *   explicite (français), jamais un libellé inventé.
+ */
+export const TAXONOMY_LOCALES = ["fr", "en", "es", "de", "it", "ar", "nl"] as const;
+export type TaxonomyLocale = (typeof TAXONOMY_LOCALES)[number];
+
+/**
+ * Secteurs visibles publiquement, dans un ordre stable et identique sur
+ * l'accueil et la page offres. Ce sont uniquement des codes de secteurs
+ * racines de RP_TAXONOMY (jamais une sous-catégorie comme AGRICULTURE,
+ * rattachée à AGROALIMENTAIRE).
+ */
+export const PUBLIC_SECTOR_CODES = [
+  "INDUSTRIE",
+  "LOGISTIQUE",
+  "COMMERCE",
+  "SERVICES",
+  "IT",
+  "BTP",
+  "AGROALIMENTAIRE",
+] as const;
+
+export function normalizeTaxonomyLocale(locale: string | null | undefined): TaxonomyLocale {
+  const candidate = (locale ?? "fr").toLowerCase().slice(0, 2);
+  return (TAXONOMY_LOCALES as readonly string[]).includes(candidate)
+    ? (candidate as TaxonomyLocale)
+    : "fr";
+}
+
+export function getTaxonomyLabel(name: Record<string, string>, locale: string | null | undefined): string {
+  const normalized = normalizeTaxonomyLocale(locale);
+  return name[normalized] ?? name.fr ?? Object.values(name)[0] ?? "";
+}
+
+export function getTaxonomyPositioning(locale: string | null | undefined): string {
+  return getTaxonomyLabel(RP_POSITIONING, locale);
+}
+
+export function findTaxonomySector(code: string | null | undefined): TaxonomyNode | null {
+  if (!code) return null;
+  return RP_TAXONOMY.find((sector) => sector.code === code) ?? null;
+}
+
+export function findTaxonomySubcategory(
+  sectorCode: string | null | undefined,
+  subcategoryCode: string | null | undefined,
+): TaxonomyNode["subcategories"][number] | null {
+  const sector = findTaxonomySector(sectorCode);
+  if (!sector || !subcategoryCode) return null;
+  return sector.subcategories.find((sub) => sub.code === subcategoryCode) ?? null;
+}
+
+export function isTaxonomySectorCode(code: string | null | undefined): boolean {
+  return findTaxonomySector(code) !== null;
+}
+
+/**
+ * Validation structurelle d'une sélection en codes. L'existence, l'activité
+ * et le rattachement parent/enfant sont vérifiés côté serveur contre
+ * JobCategory (voir lib/taxonomy/resolve.ts), fail-closed.
+ */
+export function validateTaxonomyCodeSelection(
+  sectorCode: string | null | undefined,
+  subcategoryCodes: readonly string[] = [],
+): { ok: true } | { ok: false; error: string } {
+  if (subcategoryCodes.length > 0 && !sectorCode) {
+    return { ok: false, error: "Sélectionner des sous-catégories requiert une catégorie principale." };
+  }
+  if (new Set(subcategoryCodes).size !== subcategoryCodes.length) {
+    return { ok: false, error: "Une ou plusieurs sous-catégories sélectionnées sont invalides." };
+  }
+  return { ok: true };
+}
+
+export type PublicSectorCard = {
+  code: string;
+  name: string;
+  positioning: string;
+  subcategories: Array<{ code: string; name: string }>;
+};
+
+/** Cartes secteurs publiques, identiques accueil/offres, libellés localisés. */
+export function getPublicSectors(locale: string | null | undefined): PublicSectorCard[] {
+  return PUBLIC_SECTOR_CODES.map((code) => findTaxonomySector(code))
+    .filter((sector): sector is TaxonomyNode => sector !== null)
+    .map((sector) => ({
+      code: sector.code,
+      name: getTaxonomyLabel(sector.name, locale),
+      positioning: getTaxonomyPositioning(locale),
+      subcategories: sector.subcategories.map((sub) => ({
+        code: sub.code,
+        name: getTaxonomyLabel(sub.name, locale),
+      })),
+    }));
+}
+
+/** Options secteur/sous-catégorie pour profils et espaces pro (codes seuls). */
+export function getTaxonomyOptions(locale: string | null | undefined) {
+  return RP_TAXONOMY.map((sector) => ({
+    code: sector.code,
+    name: getTaxonomyLabel(sector.name, locale),
+    subcategories: sector.subcategories.map((sub) => ({
+      code: sub.code,
+      name: getTaxonomyLabel(sub.name, locale),
+    })),
+  }));
+}

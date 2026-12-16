@@ -88,7 +88,12 @@ test("OWNER can open only their own personal candidate workspace without changin
 test("candidate-side matching uses candidate taxonomy and all open offers", () => {
   const page = read("app/espace/candidat/page.tsx");
   assert.match(page, /primaryCategoryCode: profile\?\.primaryCategory\?\.code/);
-  assert.match(page, /subCategoryCodes: Array\.isArray\(profile\?\.subCategoryIds\)/);
+  // Matching candidat : codes taxonomie résolus côté serveur (Lot 4 taxonomyCodesForIds
+  // via profileForForm), jamais les identifiants de base bruts subCategoryIds.
+  assert.match(page, /subCategoryCodes: profileForForm\?\.subCategoryCodes/);
+  assert.match(page, /taxonomyCodesForIds\(/);
+  assert.doesNotMatch(page, /subCategoryCodes: Array\.isArray\(profile\?\.subCategoryIds\)/);
+  assert.doesNotMatch(page, /subCategoryCodes:[^\n]*subCategoryIds/);
   assert.match(page, /jobCategory: \{ select: \{ code: true \} \}/);
   assert.match(page, /subCategory: \{ select: \{ code: true \} \}/);
   assert.match(page, /categoryCode: job\.jobCategory\?\.code/);

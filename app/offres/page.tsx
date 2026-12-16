@@ -1,14 +1,11 @@
 import Link from "next/link";
-import { RP_TAXONOMY } from "@/lib/taxonomy/rp-taxonomy";
+import { getPublicSectors } from "@/lib/taxonomy/rp-taxonomy";
 
 export const dynamic = "force-static";
 
-const PUBLIC_SECTOR_CODES = ["INDUSTRIE", "LOGISTIQUE", "COMMERCE", "SERVICES", "IT", "BTP"] as const;
-
 export default function OffersPage() {
-  const sectors = PUBLIC_SECTOR_CODES
-    .map((code) => RP_TAXONOMY.find((sector) => sector.code === code))
-    .filter((sector): sector is (typeof RP_TAXONOMY)[number] => Boolean(sector));
+  // Même liste publique unique que l'accueil (codes taxonomiques).
+  const sectors = getPublicSectors("fr");
 
   return (
     <main className="rp-site min-h-screen">
@@ -39,11 +36,11 @@ export default function OffersPage() {
           {sectors.map((sector) => (
             <article className="rp-card" key={sector.code}>
               <div className="rp-eyebrow">CATÉGORIE</div>
-              <h2 style={{ fontSize: "20px", margin: "8px 0 12px" }}>{sector.name.fr}</h2>
+              <h2 style={{ fontSize: "20px", margin: "8px 0 12px" }}>{sector.name}</h2>
               <div style={{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
                 {sector.subcategories.slice(0, 6).map((job) => (
                   <span key={job.code} style={{ border: "1px solid #e7e9ed", padding: "6px 8px", fontSize: "9px", color: "#667085" }}>
-                    {job.name.fr}
+                    {job.name}
                   </span>
                 ))}
               </div>

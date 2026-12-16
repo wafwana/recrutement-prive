@@ -63,15 +63,23 @@ async function runSourcedCandidateMatching(id: string, userId: string) {
 
   const jobs = await prisma.job.findMany({
     where: { status: "OPEN" },
-    select: { id: true, title: true, description: true, requiredSkills: true, requiredExperienceYears: true, company: { select: { id: true, name: true } } },
+    select: { id: true, title: true, description: true, location: true, requiredSkills: true, requiredExperienceYears: true, jobCategory: { select: { code: true } }, subCategory: { select: { code: true } }, company: { select: { id: true, name: true } } },
     orderBy: { updatedAt: "desc" },
     take: 100,
   });
 
   const ranked = jobs.map((job) => {
     const matching = matchCandidateToJob(
-      { headline: candidate.headline, bio: candidate.notes, skills: candidate.skills, experienceYears: candidate.experienceYears },
-      job,
+      { headline: candidate.headline, bio: candidate.notes, skills: candidate.skills, experienceYears: candidate.experienceYears, location: candidate.location },
+      {
+        title: job.title,
+        description: job.description,
+        location: job.location,
+        requiredSkills: job.requiredSkills,
+        requiredExperienceYears: job.requiredExperienceYears,
+        categoryCode: job.jobCategory?.code ?? null,
+        subCategoryCode: job.subCategory?.code ?? null,
+      },
     );
     return { jobId: job.id, title: job.title, companyId: job.company.id, companyName: job.company.name, ...matching };
   }).sort((a, b) => b.score - a.score);

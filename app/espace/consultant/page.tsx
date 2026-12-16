@@ -2,13 +2,14 @@ import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { requireConsultantAccess } from "@/lib/consultant-access";
 import { matchCandidateToJob } from "@/lib/matching";
+import { resolveSubCategoryCodes } from "@/lib/matching/taxonomy-codes";
 import ConsultantDashboard from "./ConsultantDashboard";
 import SourcingQueue from "./SourcingQueue";
 
 export default async function ConsultantPage() {
   const access = await requireConsultantAccess().catch(() => null);
   if (!access) redirect("/connexion");
-  const [applications, sourcedCandidates] = await Promise.all([
+  const [applications, sourcedCandidates, categories] = await Promise.all([
     prisma.application.findMany({
       select: {
         id: true,
@@ -50,6 +51,7 @@ export default async function ConsultantPage() {
       where: { createdByUserId: access.userId },
       orderBy: { updatedAt: "desc" }, take: 100,
     }),
+    prisma.jobCategory.findMany({ select: { id: true, code: true } }),
   ]);
   const serialised = applications.map((application) => ({
     id: application.id,
@@ -69,20 +71,38 @@ export default async function ConsultantPage() {
       title: application.job.title,
       company: application.job.company,
     },
-    matching: matchCandidateToJob(
-      {
-        headline: application.candidate.headline,
-        bio: application.candidate.bio,
-        skills: application.candidate.skills,
-        experienceYears: application.candidate.experienceYears,
-      },
-      {
-        title: application.job.title,
-        description: application.job.description,
-        requiredSkills: application.job.requiredSkills,
-        requiredExperienceYears: application.job.requiredExperienceYears,
-      }
-    ),
+    matching: (() => {
+      const result = matchCandidateToJob(
+        {
+          headline: application.candidate.headline,
+          bio: application.candidate.bio,
+          skills: application.candidate.skills,
+          experienceYears: application.candidate.experienceYears,
+          location: application.candidate.location,
+          country: application.candidate.country,
+          primaryCategoryCode: application.candidate.primaryCategory?.code ?? null,
+          subCategoryCodes: resolveSubCategoryCodes(application.candidate.subCategoryIds, categories),
+        },
+        {
+          title: application.job.title,
+          description: application.job.description,
+          location: application.job.location,
+          requiredSkills: application.job.requiredSkills,
+          requiredExperienceYears: application.job.requiredExperienceYears,
+          categoryCode: application.job.jobCategory?.code ?? null,
+          subCategoryCode: application.job.subCategory?.code ?? null,
+        }
+      );
+      return {
+        score: result.score,
+        skillMatches: result.skillMatches,
+        requiredSkills: result.requiredSkills,
+        experienceYears: result.experienceYears,
+        requiredExperienceYears: result.requiredExperienceYears,
+        reasons: result.reasons,
+        missingSkills: result.missingSkills,
+      };
+    })(),
   }));
   const serialisedSourced = sourcedCandidates.map((candidate) => ({
     id: candidate.id, source: candidate.source, sourceProfileUrl: candidate.sourceProfileUrl, name: candidate.name, headline: candidate.headline,
