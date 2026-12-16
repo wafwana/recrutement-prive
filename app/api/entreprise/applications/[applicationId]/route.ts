@@ -3,6 +3,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requireCompanyAccess } from "@/lib/company-access";
 import { isIdentityUnlocked } from "@/lib/mission-lock";
+import { decisionContent, notifyUserAsync } from "@/lib/notifications/service";
 
 const bodySchema = z.object({
   status: z.enum(["SUBMITTED", "REVIEWING", "INTERVIEW", "SHORTLISTED", "REJECTED", "HIRED"]),
@@ -130,6 +131,19 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ ap
       });
       return updated;
     });
+
+    if (existing.status !== parsed.data.status) {
+      const target = await prisma.application.findUnique({
+        where: { id: applicationId },
+        select: { userId: true, job: { select: { title: true } } },
+      });
+      const content = target ? decisionContent(target.job.title, parsed.data.status) : null;
+      if (target && content) {
+        notifyUserAsync(target.userId, "decision", content, {
+          dedupeKey: `decision:${applicationId}:${parsed.data.status}:${application.updatedAt.toISOString()}`,
+        });
+      }
+    }
 
     return NextResponse.json(application);
   } catch (error) {

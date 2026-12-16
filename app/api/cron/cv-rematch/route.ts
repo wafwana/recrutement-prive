@@ -451,5 +451,6 @@ export async function GET(request: Request) {
     await writeBatchOffset(candidateBatchKey, candidateOffset + candidateBatch.length, candidateSourceTotal);
   }
 
+  console.log(JSON.stringify({ event: "cron.cv-rematch", candidatesChecked: candidateBatch.length, candidateSourceTotal, openJobs: jobs.length, externalOffers: externalOffers.length, documentsUpdated: updated, intakeAnalyzed, intakeMatched, cvAnalyzed, cvAnalysisFailed }));
   return NextResponse.json({ ok: true, candidatesChecked: candidateBatch.length, candidateSourceTotal, openJobs: jobs.length, externalOffers: externalOffers.length, documentsUpdated: updated, intakeAnalyzed, intakeMatched, foldersReclassified, cvAnalyzed, cvAnalysisFailed });
 }
