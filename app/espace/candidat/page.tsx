@@ -60,7 +60,7 @@ export default async function CandidatPage({ searchParams }: Props) {
   const documents = profile
     ? await prisma.candidateDocument.findMany({
         where: { candidateId: profile.id },
-        select: { id: true, name: true, createdAt: true },
+        select: { id: true, name: true, createdAt: true, docType: true, analysis: true },
         orderBy: { createdAt: "desc" },
       })
     : [];
@@ -239,7 +239,7 @@ export default async function CandidatPage({ searchParams }: Props) {
       <div className="mt-10 grid gap-8 lg:grid-cols-[1.1fr_0.9fr]">
         <div className="space-y-8">
           <ProfileForm profile={profileForForm} categories={categories} />
-          <DocumentManager documents={documents} />
+          <DocumentManager documents={documents.map((doc) => ({ id: doc.id, name: doc.name, createdAt: doc.createdAt, docType: doc.docType, analysis: doc.analysis }))} />
         </div>
         <aside>
           <ApplicationsList applications={applications} />
