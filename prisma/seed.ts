@@ -1,5 +1,9 @@
 import { prisma } from "@/lib/prisma";
-import { hashPassword } from "@/lib/password";
+import {
+  provisionSeedAdmin,
+  provisionSeedOwner,
+  readAdminSeedConfig,
+} from "@/lib/seed/account-provisioning";
 import { RP_TAXONOMY } from "@/lib/taxonomy/rp-taxonomy";
 
 const DEFAULT_CATEGORIES = RP_TAXONOMY;
@@ -22,58 +26,17 @@ async function seedCategories() {
   }
 }
 
-async function ensureUser({
-  email,
-  password,
-  name,
-  role,
-}: {
-  email: string;
-  password: string;
-  name: string;
-  role: "ADMIN" | "OWNER";
-}) {
-  const passwordHash = await hashPassword(password);
-  await prisma.user.upsert({
-    where: { email },
-    update: { name, passwordHash, role },
-    create: { name, email, passwordHash, role },
-  });
-}
-
 async function main() {
-  const adminEmail = process.env.DEMO_ADMIN_EMAIL ?? "admin@recrutement-prive.fr";
-  const adminPassword = process.env.DEMO_ADMIN_PASSWORD ?? "ChangeMe-Admin-2026!";
-  await ensureUser({
-    email: adminEmail,
-    password: adminPassword,
-    name: "Administrateur",
-    role: "ADMIN",
-  });
+  // Validation de la configuration ADMIN avant toute écriture : une
+  // configuration incomplète fait échouer le seed sans rien modifier.
+  // Aucun identifiant ADMIN par défaut n'existe dans le code.
+  readAdminSeedConfig(process.env);
 
-  const ownerEmail = process.env.OWNER_EMAIL?.trim().toLowerCase();
-  const ownerPassword = process.env.OWNER_PASSWORD;
-
-  if (ownerEmail && ownerPassword) {
-    const existingOwner = await prisma.user.findFirst({ where: { role: "OWNER" } });
-    if (existingOwner && existingOwner.email !== ownerEmail) {
-      throw new Error(`An OWNER already exists (${existingOwner.email}). Refusing to create a second OWNER.`);
-    }
-
-    await ensureUser({
-      email: ownerEmail,
-      password: ownerPassword,
-      name: process.env.OWNER_NAME ?? "Owner Recrutement Privé",
-      role: "OWNER",
-    });
-    console.log(`Owner ensured: ${ownerEmail}`);
-  } else {
-    console.log("Owner seed skipped: set OWNER_EMAIL and OWNER_PASSWORD to provision the Owner account.");
-  }
+  await provisionSeedAdmin(prisma, process.env);
+  await provisionSeedOwner(prisma, process.env);
 
   await seedCategories();
   console.log("Taxonomy categories seeded.");
-  console.log(`Demo admin ensured: ${adminEmail}`);
 }
 
 main()
