@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  assertSeedGuards,
   provisionSeedAdmin,
   provisionSeedOwner,
   readAdminSeedConfig,
@@ -231,5 +232,44 @@ test("seed OWNER : variables présentes et adresse utilisée par un non-OWNER, r
     );
     assert.equal(calls.create.length, 0, `aucune création pour un compte ${role} existant`);
     assert.equal(calls.upsert.length, 0, `aucun upsert pour un compte ${role} existant`);
+  }
+});
+
+test("seed OWNER : OWNER_EMAIL vide ou blanc, refus explicite et zéro appel base", async () => {
+  for (const env of [{ OWNER_EMAIL: "" }, { OWNER_EMAIL: "   " }]) {
+    const { client, calls } = makeFakeClient();
+    const { logger } = makeLogger();
+
+    await assert.rejects(
+      () => provisionSeedOwner(client, env, logger),
+      /ne crée ni ne modifie aucun compte OWNER/,
+      `refus attendu pour OWNER_EMAIL=${JSON.stringify(env.OWNER_EMAIL)}`,
+    );
+    assert.equal(calls.findFirst.length, 0);
+    assert.equal(calls.findUnique.length, 0);
+    assert.equal(calls.create.length, 0, "aucune création OWNER par le seed");
+    assert.equal(calls.upsert.length, 0, "aucun upsert OWNER par le seed");
+  }
+});
+
+test("seed : garde OWNER exécutée avant la validation ADMIN, refus OWNER en premier", async () => {
+  for (const env of [
+    // Tentative OWNER et configuration ADMIN incomplète simultanées.
+    { OWNER_EMAIL: FAKE_OWNER_EMAIL, DEMO_ADMIN_EMAIL: FAKE_ADMIN_EMAIL },
+    // OWNER_EMAIL blanc compte comme présent et bloque aussi en premier.
+    { OWNER_EMAIL: "   ", DEMO_ADMIN_PASSWORD: FAKE_ADMIN_PASSWORD },
+  ]) {
+    const { client, calls } = makeFakeClient();
+    const { logger } = makeLogger();
+
+    await assert.rejects(
+      () => assertSeedGuards(client, env, logger),
+      /relève uniquement de l'OWNER humain/,
+      "l'erreur levée doit être le refus OWNER, pas l'erreur de configuration ADMIN",
+    );
+    assert.equal(calls.findFirst.length, 0);
+    assert.equal(calls.findUnique.length, 0);
+    assert.equal(calls.create.length, 0, "aucune écriture avant le refus OWNER");
+    assert.equal(calls.upsert.length, 0, "aucun upsert avant le refus OWNER");
   }
 });

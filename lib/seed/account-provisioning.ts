@@ -149,7 +149,10 @@ export async function provisionSeedOwner(
   env: SeedEnv,
   logger: SeedLogger = console,
 ): Promise<OwnerProvisioningResult> {
-  if (env.OWNER_EMAIL?.trim() || env.OWNER_PASSWORD) {
+  // La présence de OWNER_EMAIL suffit à déclencher le refus, même si sa
+  // valeur est vide ou composée uniquement d'espaces : ne pas déterminer
+  // sa présence après trim.
+  if (env.OWNER_EMAIL !== undefined || env.OWNER_PASSWORD) {
     throw new Error(
       "Seed OWNER refusé : le seed ne crée ni ne modifie aucun compte OWNER. " +
         "La création du compte OWNER relève uniquement de l'OWNER humain via la procédure " +
@@ -160,4 +163,20 @@ export async function provisionSeedOwner(
 
   logger.log("Owner seed skipped: the seed never creates or modifies an OWNER account.");
   return { status: "skipped" };
+}
+
+/**
+ * Gardes du seed, dans l'ordre obligatoire, avant toute écriture :
+ * 1. garde de gouvernance OWNER (toute tentative de provisionnement OWNER
+ *    est explicitement bloquée en premier) ;
+ * 2. validation de la configuration ADMIN (une configuration incomplète
+ *    fait échouer le seed sans rien modifier).
+ */
+export async function assertSeedGuards(
+  client: SeedAccountClient,
+  env: SeedEnv,
+  logger: SeedLogger = console,
+): Promise<void> {
+  await provisionSeedOwner(client, env, logger);
+  readAdminSeedConfig(env);
 }

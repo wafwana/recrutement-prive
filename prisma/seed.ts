@@ -1,8 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import {
+  assertSeedGuards,
   provisionSeedAdmin,
-  provisionSeedOwner,
-  readAdminSeedConfig,
 } from "@/lib/seed/account-provisioning";
 import { RP_TAXONOMY } from "@/lib/taxonomy/rp-taxonomy";
 
@@ -27,15 +26,12 @@ async function seedCategories() {
 }
 
 async function main() {
-  // Validation de la configuration ADMIN avant toute écriture : une
-  // configuration incomplète fait échouer le seed sans rien modifier.
-  // Aucun identifiant ADMIN par défaut n'existe dans le code.
-  readAdminSeedConfig(process.env);
-
-  // Garde de gouvernance OWNER, avant toute écriture : le seed ne crée ni
-  // ne modifie jamais de compte OWNER. Si des variables de provisionnement
-  // OWNER sont présentes, le seed s'interrompt ici, sans rien écrire.
-  await provisionSeedOwner(prisma, process.env);
+  // Gardes avant toute écriture, dans cet ordre : d'abord la garde de
+  // gouvernance OWNER (le seed ne crée ni ne modifie jamais de compte
+  // OWNER ; toute tentative est explicitement bloquée en premier), puis
+  // la validation de la configuration ADMIN (aucun identifiant ADMIN par
+  // défaut n'existe dans le code).
+  await assertSeedGuards(prisma, process.env);
 
   await provisionSeedAdmin(prisma, process.env);
 
