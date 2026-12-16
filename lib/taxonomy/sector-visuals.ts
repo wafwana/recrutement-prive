@@ -11,6 +11,7 @@ type PhotoFamily =
   | "finance"
   | "technology"
   | "agriculture"
+  | "foodProcessing"
   | "construction"
   | "laboratory"
   | "energy"
