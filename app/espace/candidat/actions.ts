@@ -13,6 +13,7 @@ import { detectDocumentFormat, MIME_BY_FORMAT, resolveCandidateDocType } from "@
 import { matchCandidateToJob } from "@/lib/matching/candidate-job";
 import { buildCandidateFolder } from "@/lib/cv/folders";
 import { mergeCandidatePreferences } from "@/lib/matching/candidate-geography";
+import { resolveTaxonomyCodes } from "@/lib/taxonomy/resolve";
 
 const profileSchema = z.object({
   headline: z.string().trim().max(160).optional(),
@@ -24,7 +25,7 @@ const profileSchema = z.object({
   preferences: z.string().trim().max(1000).optional(),
   skills: z.string().trim().max(1500).optional(),
   experienceYears: z.coerce.number().int().min(0).max(60).optional(),
-  primaryCategoryId: z.string().trim().optional(),
+  primaryCategoryCode: z.string().trim().optional(),
 });
 
 function asOptional(value: FormDataEntryValue | null) {
@@ -49,12 +50,12 @@ export async function saveCandidateProfile(formData: FormData) {
     preferences: asOptional(formData.get("preferences")),
     skills: asOptional(formData.get("skills")),
     experienceYears: asOptional(formData.get("experienceYears")),
-    primaryCategoryId: asOptional(formData.get("primaryCategoryId")),
+    primaryCategoryCode: asOptional(formData.get("primaryCategoryCode")),
   });
 
   if (!parsed.success) throw new Error("Données du profil invalides");
 
-  const subCategoryIds = formData.getAll("subCategoryIds").map(String).filter(Boolean);
+  const subCategoryCodes = formData.getAll("subCategoryCodes").map(String).filter(Boolean);
   const geoDestinations = String(formData.get("geoDestinations") ?? "").split(/\r?\n/).map((value) => value.trim()).filter(Boolean);
   if (geoDestinations.length > 20 || geoDestinations.some((value) => value.length > 120)) {
     throw new Error("Limitez les zones géographiques à 20 entrées de 120 caractères maximum.");
@@ -85,32 +86,10 @@ export async function saveCandidateProfile(formData: FormData) {
     relocation: relocation as "NO" | "MAYBE" | "YES" | "INTERNATIONAL",
   };
 
-  if (parsed.data.primaryCategoryId) {
-    const parentCat = await prisma.jobCategory.findUnique({
-      where: { id: parsed.data.primaryCategoryId },
-      select: { id: true, isActive: true, parentId: true },
-    });
-    if (!parentCat || !parentCat.isActive || parentCat.parentId !== null) {
-      throw new Error("La catégorie métier sélectionnée est invalide ou inactive.");
-    }
-  }
-
-  if (subCategoryIds.length > 0) {
-    if (!parsed.data.primaryCategoryId) {
-      throw new Error("Sélectionner des sous-catégories requiert une catégorie principale.");
-    }
-    const validSubCats = await prisma.jobCategory.findMany({
-      where: {
-        id: { in: subCategoryIds },
-        isActive: true,
-        parentId: parsed.data.primaryCategoryId,
-      },
-      select: { id: true },
-    });
-    if (validSubCats.length !== subCategoryIds.length) {
-      throw new Error("Une ou plusieurs sous-catégories sélectionnées sont invalides.");
-    }
-  }
+  const taxonomy = await resolveTaxonomyCodes(parsed.data.primaryCategoryCode, subCategoryCodes);
+  if (!taxonomy.ok) throw new Error(taxonomy.error);
+  const primaryCategoryId = taxonomy.value.primaryCategoryId;
+  const subCategoryIds = taxonomy.value.subCategoryIds;
 
   const storedPreferences = mergeCandidatePreferences(csv(parsed.data.preferences), geography);
 
@@ -131,7 +110,7 @@ export async function saveCandidateProfile(formData: FormData) {
       preferences: storedPreferences,
       skills: csv(parsed.data.skills),
       experienceYears: parsed.data.experienceYears,
-      primaryCategoryId: parsed.data.primaryCategoryId || undefined,
+      primaryCategoryId: primaryCategoryId || undefined,
       subCategoryIds: subCategoryIds.length ? subCategoryIds : [],
     },
     update: {
@@ -144,7 +123,7 @@ export async function saveCandidateProfile(formData: FormData) {
       preferences: storedPreferences,
       skills: csv(parsed.data.skills),
       experienceYears: parsed.data.experienceYears ?? null,
-      primaryCategoryId: parsed.data.primaryCategoryId || null,
+      primaryCategoryId,
       subCategoryIds: subCategoryIds.length ? subCategoryIds : [],
     },
   });

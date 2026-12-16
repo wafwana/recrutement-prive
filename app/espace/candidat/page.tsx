@@ -9,6 +9,8 @@ import CandidateJobApplication from "./CandidateJobApplication";
 import CandidateJobMatches from "./CandidateJobMatches";
 import { matchCandidateToJob } from "@/lib/matching/candidate-job";
 import { parseCandidateGeographyPreferences } from "@/lib/matching/candidate-geography";
+import { getTaxonomyOptions } from "@/lib/taxonomy/rp-taxonomy";
+import { taxonomyCodesForIds } from "@/lib/taxonomy/resolve";
 
 type Props = {
   searchParams: Promise<{ jobId?: string }>;
@@ -27,14 +29,20 @@ export default async function CandidatPage({ searchParams }: Props) {
 
   const { jobId } = await searchParams;
 
-  const [profile, categories] = await Promise.all([
-    prisma.candidateProfile.findUnique({ where: { userId: session.user.id }, include: { primaryCategory: { select: { code: true } } } }),
-    prisma.jobCategory.findMany({
-      where: { isActive: true },
-      select: { id: true, code: true, name: true, parentId: true, sortOrder: true },
-      orderBy: [{ parentId: "asc" }, { sortOrder: "asc" }],
-    }),
-  ]);
+  const profile = await prisma.candidateProfile.findUnique({ where: { userId: session.user.id }, include: { primaryCategory: { select: { code: true } } } });
+  // Taxonomie : source unique, codes uniquement vers le formulaire.
+  const categories = getTaxonomyOptions("fr");
+  const profileForForm = profile
+    ? {
+        ...profile,
+        primaryCategoryCode: profile.primaryCategory?.code ?? null,
+        subCategoryCodes: await taxonomyCodesForIds(
+          Array.isArray(profile.subCategoryIds)
+            ? profile.subCategoryIds.filter((value): value is string => typeof value === "string")
+            : [],
+        ),
+      }
+    : null;
 
   const applications = profile
     ? await prisma.application.findMany({
@@ -229,7 +237,7 @@ export default async function CandidatPage({ searchParams }: Props) {
 
       <div className="mt-10 grid gap-8 lg:grid-cols-[1.1fr_0.9fr]">
         <div className="space-y-8">
-          <ProfileForm profile={profile} categories={categories} />
+          <ProfileForm profile={profileForForm} categories={categories} />
           <DocumentManager documents={documents} />
         </div>
         <aside>

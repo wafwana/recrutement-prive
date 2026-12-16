@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requireCompanyAccess } from "@/lib/company-access";
+import { resolveTaxonomyCodes } from "@/lib/taxonomy/resolve";
 
 const MAX_ATTACHMENT_SIZE = 10 * 1024 * 1024;
 const ALLOWED_ATTACHMENT_TYPES = new Set([
@@ -13,35 +14,20 @@ const ALLOWED_ATTACHMENT_TYPES = new Set([
 ]);
 const ALLOWED_ATTACHMENT_EXTENSIONS = new Set([".pdf", ".doc", ".docx"]);
 
-const jobSchema = z.object({ companyId: z.string().optional(), title: z.string().trim().min(2).max(160), location: z.string().trim().max(160).optional(), description: z.string().trim().max(10000).optional(), missionType: z.string().trim().max(100).optional(), requiredSkills: z.string().trim().max(1500).optional(), requiredExperienceYears: z.coerce.number().int().min(0).max(60).optional(), status: z.enum(["DRAFT", "OPEN", "PAUSED", "CLOSED", "ARCHIVED"]).default("DRAFT"), jobCategoryId: z.string().trim().optional(), subCategoryId: z.string().trim().optional() });
-const updateJobSchema = z.object({ companyId: z.string().optional(), jobId: z.string().min(1), title: z.string().trim().min(2).max(160), location: z.string().trim().max(160).optional(), description: z.string().trim().max(10000).optional(), missionType: z.string().trim().max(100).optional(), requiredSkills: z.string().trim().max(1500).optional(), requiredExperienceYears: z.coerce.number().int().min(0).max(60).optional(), status: z.enum(["DRAFT", "OPEN", "PAUSED", "CLOSED", "ARCHIVED"]), jobCategoryId: z.string().trim().optional(), subCategoryId: z.string().trim().optional() });
+const jobSchema = z.object({ companyId: z.string().optional(), title: z.string().trim().min(2).max(160), location: z.string().trim().max(160).optional(), description: z.string().trim().max(10000).optional(), missionType: z.string().trim().max(100).optional(), requiredSkills: z.string().trim().max(1500).optional(), requiredExperienceYears: z.coerce.number().int().min(0).max(60).optional(), status: z.enum(["DRAFT", "OPEN", "PAUSED", "CLOSED", "ARCHIVED"]).default("DRAFT"), jobCategoryCode: z.string().trim().optional(), subCategoryCode: z.string().trim().optional() });
+const updateJobSchema = z.object({ companyId: z.string().optional(), jobId: z.string().min(1), title: z.string().trim().min(2).max(160), location: z.string().trim().max(160).optional(), description: z.string().trim().max(10000).optional(), missionType: z.string().trim().max(100).optional(), requiredSkills: z.string().trim().max(1500).optional(), requiredExperienceYears: z.coerce.number().int().min(0).max(60).optional(), status: z.enum(["DRAFT", "OPEN", "PAUSED", "CLOSED", "ARCHIVED"]), jobCategoryCode: z.string().trim().optional(), subCategoryCode: z.string().trim().optional() });
 const companyProfileSchema = z.object({ companyId: z.string().optional(), name: z.string().trim().min(2).max(180).optional(), siren: z.string().regex(/^\d{9}$/).optional(), siret: z.string().regex(/^\d{14}$/).optional(), legalForm: z.string().trim().max(120).optional(), apeCode: z.string().trim().max(20).optional(), address: z.string().trim().max(300).optional(), description: z.string().trim().max(2000).optional(), website: z.string().trim().url().or(z.literal("")).optional(), country: z.string().trim().min(2).max(120).optional(), phonePrefix: z.string().trim().max(12).optional(), phone: z.string().trim().max(40).optional() });
 function text(value: FormDataEntryValue | null) { const result = String(value ?? "").trim(); return result || undefined; }
 function csv(value: string | undefined) { return value ? value.split(",").map((item) => item.trim()).filter(Boolean) : []; }
 
-async function validateJobTaxonomy(jobCategoryId?: string, subCategoryId?: string) {
-  if (jobCategoryId) {
-    const parentCategory = await prisma.jobCategory.findUnique({
-      where: { id: jobCategoryId },
-      select: { id: true, isActive: true, parentId: true },
-    });
-    if (!parentCategory || !parentCategory.isActive || parentCategory.parentId !== null) {
-      throw new Error("La catégorie métier sélectionnée est invalide ou inactive.");
-    }
-  }
-
-  if (subCategoryId) {
-    if (!jobCategoryId) {
-      throw new Error("Une sous-catégorie requiert une catégorie métier principale.");
-    }
-    const subCategory = await prisma.jobCategory.findUnique({
-      where: { id: subCategoryId },
-      select: { id: true, isActive: true, parentId: true },
-    });
-    if (!subCategory || !subCategory.isActive || subCategory.parentId !== jobCategoryId) {
-      throw new Error("La sous-catégorie sélectionnée n'appartient pas à la catégorie principale.");
-    }
-  }
+// Codes taxonomiques uniquement ; résolution serveur vers les IDs internes.
+async function validateJobTaxonomy(jobCategoryCode?: string, subCategoryCode?: string) {
+  const taxonomy = await resolveTaxonomyCodes(jobCategoryCode, subCategoryCode ? [subCategoryCode] : []);
+  if (!taxonomy.ok) throw new Error(taxonomy.error);
+  return {
+    jobCategoryId: taxonomy.value.primaryCategoryId,
+    subCategoryId: taxonomy.value.subCategoryIds[0] ?? null,
+  };
 }
 
 function getAttachment(formData: FormData) {
@@ -97,14 +83,14 @@ export async function updateCompanyContact(formData: FormData) {
 }
 
 export async function createCompanyJob(formData: FormData) {
-  const parsed = jobSchema.safeParse({ companyId: text(formData.get("companyId")), title: text(formData.get("title")), location: text(formData.get("location")), description: text(formData.get("description")), missionType: text(formData.get("missionType")), requiredSkills: text(formData.get("requiredSkills")), requiredExperienceYears: text(formData.get("requiredExperienceYears")), status: text(formData.get("status")) ?? "DRAFT", jobCategoryId: text(formData.get("jobCategoryId")), subCategoryId: text(formData.get("subCategoryId")) });
+  const parsed = jobSchema.safeParse({ companyId: text(formData.get("companyId")), title: text(formData.get("title")), location: text(formData.get("location")), description: text(formData.get("description")), missionType: text(formData.get("missionType")), requiredSkills: text(formData.get("requiredSkills")), requiredExperienceYears: text(formData.get("requiredExperienceYears")), status: text(formData.get("status")) ?? "DRAFT", jobCategoryCode: text(formData.get("jobCategoryCode")), subCategoryCode: text(formData.get("subCategoryCode")) });
   if (!parsed.success) throw new Error("Les données de l'offre sont invalides.");
   const access = await requireCompanyAccess(parsed.data.companyId);
-  await validateJobTaxonomy(parsed.data.jobCategoryId, parsed.data.subCategoryId);
+  const taxonomyIds = await validateJobTaxonomy(parsed.data.jobCategoryCode, parsed.data.subCategoryCode);
   const attachment = getAttachment(formData);
   const attachmentData = attachment ? Buffer.from(await attachment.arrayBuffer()) : undefined;
   await prisma.$transaction(async (tx) => {
-    const job = await tx.job.create({ data: { companyId: access.companyId, title: parsed.data.title, location: parsed.data.location, description: parsed.data.description, missionType: parsed.data.missionType, requiredSkills: csv(parsed.data.requiredSkills), requiredExperienceYears: parsed.data.requiredExperienceYears, jobCategoryId: parsed.data.jobCategoryId || null, subCategoryId: parsed.data.subCategoryId || null, ...(attachment ? { attachmentName: attachment.name, attachmentMimeType: attachment.type || "application/octet-stream", attachmentData } : {}), status: parsed.data.status } });
+    const job = await tx.job.create({ data: { companyId: access.companyId, title: parsed.data.title, location: parsed.data.location, description: parsed.data.description, missionType: parsed.data.missionType, requiredSkills: csv(parsed.data.requiredSkills), requiredExperienceYears: parsed.data.requiredExperienceYears, jobCategoryId: taxonomyIds.jobCategoryId, subCategoryId: taxonomyIds.subCategoryId, ...(attachment ? { attachmentName: attachment.name, attachmentMimeType: attachment.type || "application/octet-stream", attachmentData } : {}), status: parsed.data.status } });
     await tx.recruitmentHistory.create({ data: { jobId: job.id, actorUserId: access.userId, action: "JOB_CREATED", toStatus: job.status, details: attachment ? { attachmentName: attachment.name, attachmentSize: attachment.size } : undefined } });
   });
   revalidatePath("/espace/entreprise");
@@ -121,8 +107,8 @@ export async function updateCompanyJob(formData: FormData) {
     requiredSkills: text(formData.get("requiredSkills")),
     requiredExperienceYears: text(formData.get("requiredExperienceYears")),
     status: text(formData.get("status")),
-    jobCategoryId: text(formData.get("jobCategoryId")),
-    subCategoryId: text(formData.get("subCategoryId")),
+    jobCategoryCode: text(formData.get("jobCategoryCode")),
+    subCategoryCode: text(formData.get("subCategoryCode")),
   });
   if (!parsed.success) throw new Error("Les données de la mission sont invalides.");
   const access = await requireCompanyAccess(parsed.data.companyId);
@@ -132,10 +118,10 @@ export async function updateCompanyJob(formData: FormData) {
   });
   if (!existing) throw new Error("Mission introuvable.");
 
-  const taxonomyProvided = formData.has("jobCategoryId") || formData.has("subCategoryId");
-  if (taxonomyProvided) {
-    await validateJobTaxonomy(parsed.data.jobCategoryId, parsed.data.subCategoryId);
-  }
+  const taxonomyProvided = formData.has("jobCategoryCode") || formData.has("subCategoryCode");
+  const taxonomyIds = taxonomyProvided
+    ? await validateJobTaxonomy(parsed.data.jobCategoryCode, parsed.data.subCategoryCode)
+    : null;
 
   await prisma.$transaction(async (tx) => {
     const updated = await tx.job.update({
@@ -147,7 +133,7 @@ export async function updateCompanyJob(formData: FormData) {
         missionType: parsed.data.missionType || null,
         requiredSkills: csv(parsed.data.requiredSkills),
         requiredExperienceYears: parsed.data.requiredExperienceYears ?? null,
-        ...(taxonomyProvided ? { jobCategoryId: parsed.data.jobCategoryId || null, subCategoryId: parsed.data.subCategoryId || null } : {}),
+        ...(taxonomyIds ? { jobCategoryId: taxonomyIds.jobCategoryId, subCategoryId: taxonomyIds.subCategoryId } : {}),
         status: parsed.data.status,
       },
     });
