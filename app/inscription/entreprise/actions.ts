@@ -5,6 +5,7 @@ import { hashPassword } from "@/lib/password-crypto";
 import { validatePassword } from "@/lib/password-policy";
 import { lookupCompanyBySiren, lookupCompanyBySiret } from "@/lib/company/public-registry";
 import { z } from "zod";
+import { notifyUserAsync, registrationCompanyContent } from "@/lib/notifications/service";
 
 const registerCompanySchema = z.object({
   companyName: z.string().trim().min(2, "Le nom de l'entreprise doit comporter au moins 2 caractères.").max(120),
@@ -129,7 +130,7 @@ export async function registerCompany(formData: FormData) {
     const fullPhone = phoneInput ? (phoneInput.startsWith("+") ? phoneInput : `${phonePrefix} ${phoneInput}`) : null;
 
     // Transaction atomique : création du compte, de l'entreprise et de son adhésion (OWNER de l'entreprise)
-    await prisma.$transaction(async (tx) => {
+    const createdCompanyUser = await prisma.$transaction(async (tx) => {
       const concurrentUser = await tx.user.findUnique({ where: { email } });
       if (concurrentUser) {
         throw new Error("EMAIL_ALREADY_EXISTS");
@@ -180,6 +181,7 @@ export async function registerCompany(formData: FormData) {
       return user;
     });
 
+    notifyUserAsync(createdCompanyUser.id, "inscription", registrationCompanyContent(), { dedupeKey: `inscription:company:${createdCompanyUser.id}` });
     return { ok: true, email };
   } catch (error) {
     if (error instanceof Error) {

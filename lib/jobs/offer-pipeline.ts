@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { analyzeExternalOffer } from "@/lib/sourcing/offer-analyzer";
 import { matchCandidateToJob } from "@/lib/matching/candidate-job";
 import { translateJobOfferToFrench } from "@/lib/jobs/translation";
+import { matchingContent, notifyUserAsync } from "@/lib/notifications/service";
 
 export type QualificationResult = {
   success: boolean;
@@ -362,6 +363,18 @@ export async function qualifyAndMatchExternalOffer(
       },
     },
   });
+
+  // Notification matching : candidats inscrits uniquement (jamais les signaux
+  // publics sans consentement), score élevé, plafond 1/jour via le service.
+  const platformUserIdByCandidateId = new Map(candidates.map((candidate) => [candidate.id, candidate.userId]));
+  for (const match of matches.filter((entry) => entry.candidateType === "PLATFORM_CANDIDATE" && entry.score >= 60).slice(0, 5)) {
+    const userId = platformUserIdByCandidateId.get(match.candidateId);
+    if (userId) {
+      notifyUserAsync(userId, "matching", matchingContent(), {
+        dedupeKey: `matching:${offer.id}:${userId}`,
+      });
+    }
+  }
 
   return {
     success: true,

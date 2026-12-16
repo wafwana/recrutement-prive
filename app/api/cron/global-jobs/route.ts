@@ -1,11 +1,12 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getConfiguredSourcesAsync } from "@/lib/sourcing/global";
-import { ingestGlobalJobs, refreshProactiveCandidatePool } from "@/lib/sourcing/ingest";
+import { ingestFranceTravailJobs, ingestGlobalJobs, refreshProactiveCandidatePool } from "@/lib/sourcing/ingest";
 import { readBatchOffset, writeBatchOffset } from "@/lib/sourcing/batch-state";
 import { selectNextSource } from "@/lib/sourcing/source-rotation";
 
 export async function GET(request: Request) {
+  const startedAt = Date.now();
   const authHeader = request.headers.get("authorization");
   if (!process.env.CRON_SECRET || authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
     return NextResponse.json({ error: "Non autorisé." }, { status: 401 });
@@ -15,7 +16,21 @@ export async function GET(request: Request) {
   if (!owner) return NextResponse.json({ error: "OWNER actif introuvable." }, { status: 503 });
 
   const sources = await getConfiguredSourcesAsync("RP_GLOBAL_JOB_SOURCES");
-  if (!sources.length) return NextResponse.json({ ok: true, sourceCount: 0, offers: 0, results: [], message: "Aucune source d’offres configurée." });
+
+  // Source française structurée : France Travail si identifiants serveur
+  // configurés (inactif sinon, aucun scraping). Borné à 10 offres par run.
+  let franceTravail: Awaited<ReturnType<typeof ingestFranceTravailJobs>> | { configured: true; error: string } | null = null;
+  try {
+    franceTravail = await ingestFranceTravailJobs(owner.id, { maxItems: 10 });
+  } catch (error) {
+    franceTravail = { configured: true, error: error instanceof Error ? error.message : "Erreur inconnue" };
+    console.warn(JSON.stringify({ event: "cron.global-jobs.france-travail.failed", error: error instanceof Error ? error.name : "UnknownError" }));
+  }
+
+  if (!sources.length) {
+    console.log(JSON.stringify({ event: "cron.global-jobs", sourceCount: 0, franceTravailConfigured: franceTravail?.configured ?? false, durationMs: Date.now() - startedAt }));
+    return NextResponse.json({ ok: true, sourceCount: 0, offers: 0, results: [], franceTravail, message: "Aucune source d’offres configurée." });
+  }
   const results = [];
   const sourceRotationKey = "sourcing:global-jobs-source-rotation";
   const sourceOffset = await readBatchOffset(sourceRotationKey, sources.length);
@@ -46,5 +61,15 @@ export async function GET(request: Request) {
     console.warn("[global-jobs] Proactive candidate pool refresh failed", error);
   }
 
-  return NextResponse.json({ results, proactive, sourceRotation: { sourceCount: rotation.total, selectedIndex: rotation.index, nextOffset: rotation.nextOffset, checkpointSaved: sourceCursorSaved }, batchLimitPerSourceRun: 2 });
+  console.log(JSON.stringify({
+    event: "cron.global-jobs",
+    sourceCount: sources.length,
+    franceTravailConfigured: franceTravail?.configured ?? false,
+    results: results.map((entry) => "error" in entry
+      ? { sourceUrl: entry.sourceUrl, error: true }
+      : { sourceUrl: entry.sourceUrl, fetched: entry.fetched, created: entry.created, updated: entry.updated, duplicatesSkipped: entry.duplicatesSkipped, qualified: entry.qualified, matched: entry.matched, expired: entry.expired }),
+    proactiveCandidates: proactive?.candidatesEvaluated ?? null,
+    durationMs: Date.now() - startedAt,
+  }));
+  return NextResponse.json({ results, franceTravail, proactive, sourceRotation: { sourceCount: rotation.total, selectedIndex: rotation.index, nextOffset: rotation.nextOffset, checkpointSaved: sourceCursorSaved }, batchLimitPerSourceRun: 2 });
 }

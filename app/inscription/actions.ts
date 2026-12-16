@@ -6,6 +6,7 @@ import { validatePassword } from "@/lib/password-policy";
 import { z } from "zod";
 import { validateUploadedDocument } from "@/lib/security/file-validation";
 import { requireFileScanInProduction, scanBufferWithClamAV } from "@/lib/security/file-scan";
+import { notifyUserAsync, registrationCandidateContent } from "@/lib/notifications/service";
 
 const registerSchema = z.object({
   name: z.string().trim().min(2, "Le nom doit comporter au moins 2 caractères.").max(100),
@@ -104,6 +105,7 @@ export async function registerCandidate(formData: FormData) {
       return user;
     });
 
+    notifyUserAsync(created.id, "inscription", registrationCandidateContent(), { dedupeKey: `inscription:candidate:${created.id}` });
     return { ok: true, email: created.email };
   } catch (error) {
     console.error("[registerCandidate] error:", error instanceof Error ? error.name : "UnknownError");
