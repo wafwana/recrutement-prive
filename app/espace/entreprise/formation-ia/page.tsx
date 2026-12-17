@@ -20,6 +20,12 @@ export default async function CompanyFormationPage({ searchParams }: { searchPar
           Décrivez votre besoin : le cabinet qualifie la demande, puis vous propose un parcours. Aucun programme,
           tarif ou engagement n&apos;est fixé avant cette qualification.
         </p>
+        <p className="mt-5 text-sm text-white/55">
+          Missions, sessions et salariés inscrits :{" "}
+          <a className="text-[#F97316] underline" href={`/espace/entreprise/formation-ia/missions?companyId=${encodeURIComponent(access.companyId)}`}>
+            ouvrir vos missions de formation
+          </a>.
+        </p>
         <section className="mt-8 border border-white/10 bg-[#0b1725] p-6" aria-label="Nouvelle demande">
           <TrainingRequestForm companyId={access.companyId} />
         </section>

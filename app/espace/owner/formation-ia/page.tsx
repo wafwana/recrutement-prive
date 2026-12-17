@@ -17,6 +17,10 @@ export default async function OwnerFormationPage() {
           Demandes entreprises à qualifier et candidatures formateurs à vérifier. Les transitions sont fermées,
           journalisées, et réservées à l&apos;OWNER. Aucune validation ne vaut reconnaissance officielle.
         </p>
+        <p className="mt-5 text-sm text-white/55">
+          Profils formateurs, justificatifs, missions et sessions :{" "}
+          <a className="text-[#F97316] underline" href="/espace/owner/formation-ia/fondations">ouvrir les fondations Pôle 3</a>.
+        </p>
         <section className="mt-8" aria-label="Demandes Pôle 3">
           <OwnerFormationBoard initial={records} />
         </section>
