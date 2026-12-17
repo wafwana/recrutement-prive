@@ -16,7 +16,6 @@ const workspaces: Record<WorkspaceRole, WorkspaceDefinition> = {
     descriptionKey: "ws_candidate_description",
     links: [
       { href: "/espace/candidat", labelKey: "ws_candidate_profile_documents" },
-      { href: "/espace/candidat/offres", labelKey: "ws_candidate_offers" },
       { href: "/espace/candidat/candidatures", labelKey: "ws_candidate_applications" },
       { href: "/espace/messages", labelKey: "ws_messages" },
       { href: "/espace/parametres", labelKey: "ws_account_settings" },
