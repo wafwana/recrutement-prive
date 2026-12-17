@@ -1,0 +1,86 @@
+import { NextResponse } from "next/server";
+import { prisma } from "@/lib/prisma";
+import { findCompanyDuplicates, normalizeCompanyName } from "@/lib/apport-affaires/business";
+import { parseSourcingRows } from "@/lib/apport-affaires/crm";
+import { auditPole4, requireOwnerActor, withPole4 } from "@/lib/apport-affaires/server";
+
+// Sourcing commercial gouverné : import OWNER (lignes JSON ou CSV) dans le
+// réseau Pôle 4, provenance obligatoire, NON_VERIFIE par défaut, anti-doublons
+// nom/SIREN, aucune coordonnée inventée, aucun outreach automatique.
+
+export async function GET(request: Request) {
+  return withPole4(async () => {
+    const actor = await requireOwnerActor();
+    if (actor instanceof NextResponse) return actor;
+    const params = new URL(request.url).searchParams;
+    const q = (params.get("q") || "").trim().slice(0, 200);
+    const kind = params.get("kind") || undefined;
+    const country = params.get("country") || undefined;
+    const sector = params.get("sector") || undefined;
+    const companies = await prisma.businessNetworkCompany.findMany({
+      where: {
+        status: "ACTIF",
+        ...(kind ? { kind } : {}),
+        ...(country ? { country: { contains: country, mode: "insensitive" as const } } : {}),
+        ...(sector ? { sector: { contains: sector, mode: "insensitive" as const } } : {}),
+        ...(q ? { OR: [
+          { name: { contains: q, mode: "insensitive" as const } },
+          { normalizedName: { contains: normalizeCompanyName(q) } },
+          { siren: { contains: q.replace(/\D/g, "") || q } },
+        ] } : {}),
+      },
+      orderBy: { createdAt: "desc" }, take: 200,
+      select: {
+        id: true, name: true, kind: true, sector: true, country: true, city: true,
+        siren: true, sourceType: true, sourceRef: true, sourceCollectedAt: true,
+        verificationStatus: true, createdAt: true,
+      },
+    });
+    return NextResponse.json({ available: true, companies });
+  });
+}
+
+export async function POST(request: Request) {
+  return withPole4(async () => {
+    const actor = await requireOwnerActor();
+    if (actor instanceof NextResponse) return actor;
+    const body = await request.json().catch(() => null) as Record<string, unknown> | null;
+    const parsed = parseSourcingRows(body);
+    if (!parsed) {
+      return NextResponse.json(
+        { error: "Import invalide : provenance (sourceRef) obligatoire et lignes ou CSV requis. Aucune coordonnée inventée." },
+        { status: 400 },
+      );
+    }
+    const existing = await prisma.businessNetworkCompany.findMany({
+      where: { status: "ACTIF" }, select: { id: true, name: true, normalizedName: true, siren: true }, take: 2000,
+    });
+    let created = 0;
+    let duplicates = 0;
+    for (const row of parsed.rows) {
+      if (findCompanyDuplicates({ name: row.name, siren: row.siren }, existing).length) {
+        duplicates += 1;
+        continue;
+      }
+      const company = await prisma.businessNetworkCompany.create({
+        data: {
+          name: row.name, normalizedName: normalizeCompanyName(row.name), siren: row.siren,
+          kind: row.kind, sector: row.sector, country: row.country, city: row.city,
+          website: row.website, sizeBand: row.sizeBand,
+          sourceType: parsed.sourceType, sourceRef: parsed.sourceRef,
+          sourceCollectedAt: new Date(), verificationStatus: "NON_VERIFIE",
+          createdByUserId: actor.userId,
+        },
+        select: { id: true, name: true, normalizedName: true, siren: true },
+      });
+      existing.push(company);
+      created += 1;
+    }
+    await auditPole4(actor, "POLE4_SOURCING_IMPORT", "BusinessNetworkCompany", "import",
+      { created, duplicates, rejected: parsed.rejected, sourceType: parsed.sourceType });
+    return NextResponse.json(
+      { available: true, created, duplicates, rejected: parsed.rejected },
+      { status: 201 },
+    );
+  });
+}

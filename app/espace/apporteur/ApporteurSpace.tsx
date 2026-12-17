@@ -19,6 +19,7 @@ export default function ApporteurSpace({ data }: { data: { profile: Row | null; 
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [assistantAnswer, setAssistantAnswer] = useState<string | null>(null);
   const profile = data.profile;
 
   const forecast = data.commissions.filter((c) => ["PREVUE", "A_VALIDER"].includes(c.status));
@@ -215,6 +216,28 @@ export default function ApporteurSpace({ data }: { data: { profile: Row | null; 
           </div>
         </>
       )}
+      <section aria-labelledby="assistant-apporteur" className="mt-10 border border-white/15 bg-[#111] p-6">
+        <h2 id="assistant-apporteur" className="font-serif text-2xl">Assistant commercial</h2>
+        <p className="mt-2 text-sm leading-6 text-white/60">
+          Réponses locales sur vos seuls dossiers et commissions. Vous êtes notifié par email
+          (sans montant ni coordonnée) quand votre profil, un dossier ou une commission évolue.
+        </p>
+        <form className="mt-4 flex flex-wrap gap-3" onSubmit={async (e) => {
+          e.preventDefault();
+          const body = Object.fromEntries(new FormData(e.currentTarget).entries());
+          const r = await fetch("/api/apport/assistant", {
+            method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body),
+          }).catch(() => null);
+          const payload = r ? await r.json().catch(() => ({})) : {};
+          setAssistantAnswer(payload.answer || payload.error || "Assistant indisponible.");
+        }}>
+          <input name="message" required maxLength={500} aria-label="Question à l'assistant commercial"
+            className="w-full max-w-xl border border-white/15 bg-[#0b0f14] px-3 py-2.5 text-sm text-white"
+            placeholder="Ex. Où en sont mes commissions ?" />
+          <button type="submit" className={btnCls}>Demander</button>
+        </form>
+        {assistantAnswer && <p role="status" className="mt-4 border-l-4 border-[#F97316] bg-white/5 px-4 py-3 text-sm leading-6">{assistantAnswer}</p>}
+      </section>
     </section>
   );
 }

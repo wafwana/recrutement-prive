@@ -25,7 +25,8 @@ export type NotificationCategory =
   | "matching"
   | "presentation"
   | "decision"
-  | "message";
+  | "message"
+  | "apport";
 
 export const NOTIFICATION_CATEGORIES: NotificationCategory[] = [
   "inscription",
@@ -34,6 +35,7 @@ export const NOTIFICATION_CATEGORIES: NotificationCategory[] = [
   "presentation",
   "decision",
   "message",
+  "apport",
 ];
 
 /** Plafonds anti-spam par destinataire : [max envois, fenêtre ms]. */
@@ -44,6 +46,7 @@ const RATE_LIMITS: Record<NotificationCategory, { max: number; windowMs: number 
   presentation: { max: 10, windowMs: 24 * 60 * 60 * 1000 },
   decision: { max: 10, windowMs: 24 * 60 * 60 * 1000 },
   message: { max: 4, windowMs: 60 * 60 * 1000 },
+  apport: { max: 10, windowMs: 24 * 60 * 60 * 1000 },
 };
 
 export type NotificationPreferences = Partial<Record<NotificationCategory, boolean>>;
@@ -396,4 +399,20 @@ export async function notifyPresentationCreated(presentationId: string): Promise
 
 export function notifyPresentationCreatedAsync(presentationId: string): void {
   void notifyPresentationCreated(presentationId).catch(() => undefined);
+}
+
+// Pôle 4 apport d'affaires : aucun montant détaillé, aucune coordonnée,
+// aucune identité de l'autre partie dans l'email.
+export function apportContent(event: string, reference?: string): NotificationContent {
+  const ref = reference ? ` (dossier ${reference})` : "";
+  return {
+    subject: `Recrutement Privé — apport d'affaires : ${event}`,
+    heading: "Votre espace apporteur évolue",
+    paragraphs: [
+      `Événement : ${event}${ref}.`,
+      "Connectez-vous à votre espace apporteur pour le détail. Aucune coordonnée ni aucun montant détaillé ne transite par email.",
+    ],
+    ctaLabel: "Accéder à mon espace apporteur",
+    ctaPath: "/espace/apporteur",
+  };
 }
