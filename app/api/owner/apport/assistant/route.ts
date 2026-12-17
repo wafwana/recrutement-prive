@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { rankBusinessMatches } from "@/lib/apport-affaires/business";
 import { commercialAssistantAnswer } from "@/lib/apport-affaires/crm";
 import { aggregateBusinessByCountry } from "@/lib/apport-affaires/ecosystem";
-import { requireOwnerActor, withPole4 } from "@/lib/apport-affaires/server";
+import { requireOwnerActor, withPole4, pole4RateGuard, readPole4Json } from "@/lib/apport-affaires/server";
 
 // Assistant commercial local OWNER : réponses déterministes sur compteurs
 // réels, aucun fournisseur IA, message ni journalisé ni conservé.
@@ -12,7 +12,8 @@ export async function POST(request: Request) {
   return withPole4(async () => {
     const actor = await requireOwnerActor();
     if (actor instanceof NextResponse) return actor;
-    const body = await request.json().catch(() => null) as Record<string, unknown> | null;
+    const limited = pole4RateGuard(actor, "assistant"); if (limited) return limited;
+    const body = await readPole4Json(request) as Record<string, unknown> | null;
     const message = typeof body?.message === "string" ? body.message.trim().slice(0, 500) : "";
     if (!message) return NextResponse.json({ error: "Message requis." }, { status: 400 });
     const now = new Date();

@@ -6,6 +6,7 @@ import {
 } from "@/lib/apport-affaires/business";
 import {
   auditPole4, newOpportunityReference, opportunitySelect, requireOwnerActor, withPole4,
+  pole4RateGuard, readPole4Json,
 } from "@/lib/apport-affaires/server";
 import { apportContent, notifyUserAsync } from "@/lib/notifications/service";
 
@@ -65,7 +66,8 @@ export async function POST(request: Request) {
   return withPole4(async () => {
     const actor = await requireOwnerActor();
     if (actor instanceof NextResponse) return actor;
-    const body = await request.json().catch(() => null) as Record<string, unknown> | null;
+    const limited = pole4RateGuard(actor, "write"); if (limited) return limited;
+    const body = await readPole4Json(request) as Record<string, unknown> | null;
     const input = parseOpportunityInput(body);
     if (!input) return NextResponse.json({ error: "Opportunité incomplète ou invalide." }, { status: 400 });
     const networkCompanyId = typeof body?.networkCompanyId === "string" && body.networkCompanyId ? body.networkCompanyId : null;
@@ -109,7 +111,8 @@ export async function PATCH(request: Request) {
   return withPole4(async () => {
     const actor = await requireOwnerActor();
     if (actor instanceof NextResponse) return actor;
-    const body = await request.json().catch(() => null) as Record<string, unknown> | null;
+    const limited = pole4RateGuard(actor, "write"); if (limited) return limited;
+    const body = await readPole4Json(request) as Record<string, unknown> | null;
     const id = typeof body?.id === "string" ? body.id : "";
     const opportunity = await prisma.businessOpportunity.findUnique({ where: { id } });
     if (!opportunity) return NextResponse.json({ error: "Opportunité introuvable." }, { status: 404 });
