@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import {
   BUSINESS_DOMAINS, STATUS_LABELS, STATUS_TRANSITIONS, commissionAmount,
 } from "@/lib/apport-affaires/business";
+import BusinessWorldMap from "./BusinessWorldMap";
 
 // Cockpit OWNER Pôle 4 orienté revenus et actions du jour : opportunités
 // chaudes, relances dues, négociations, commissions à valider/encaisser,
@@ -15,6 +16,9 @@ type Data = {
   opportunities: Row[]; companies: Row[]; contacts: Row[]; commissions: Row[];
   contracts: Row[]; invoices: Row[]; payments: Row[]; referrers: Row[];
   matches: Row[]; exchanges: Row[]; indicators: any; suggestedMatches: Row[];
+  mapData: { zones: any[]; unlocatedOpportunities: number; unlocatedCompanies: number };
+  assistantBrief: { level: string; title: string; detail: string }[];
+  sectorOptions: { code: string; name: string }[];
 };
 
 const inputCls = "w-full border border-white/15 bg-[#0b0f14] px-3 py-2.5 text-sm text-white placeholder:text-white/35 focus:outline-none focus:ring-2 focus:ring-[#F97316]";
@@ -90,6 +94,9 @@ export default function OwnerApportCockpit({ data }: { data: Data }) {
         contractuel, facturé et encaissé ne sont jamais mélangés. Aucun contact n&apos;est automatique :
         chaque mise en relation passe par votre validation.
       </p>
+      <datalist id="pole4-sectors">
+        {data.sectorOptions.map((sector) => <option key={sector.code} value={sector.name} />)}
+      </datalist>
       {message && <p role="status" className="mt-5 border-l-4 border-emerald-400 bg-emerald-400/10 px-4 py-3 text-sm">{message}</p>}
       {error && <p role="alert" className="mt-5 border-l-4 border-red-400 bg-red-400/10 px-4 py-3 text-sm">{error}</p>}
 
@@ -190,6 +197,41 @@ export default function OwnerApportCockpit({ data }: { data: Data }) {
             {hotOpportunities.map((o) => `${o.reference} (${STATUS_LABELS[o.status] || o.status})`).join(" · ")}
           </p>
         )}
+      </section>
+
+      <section aria-labelledby="assistant-commercial" className="mt-10 border border-white/15 bg-[#111] p-6">
+        <h2 id="assistant-commercial" className="font-serif text-2xl">Assistant commercial</h2>
+        <p className="mt-2 text-sm leading-6 text-white/60">
+          Priorités calculées localement à partir de vos compteurs, sans fournisseur IA ni donnée
+          personnelle. Il ne contacte personne et n&apos;envoie rien : chaque mise en relation reste
+          votre décision tracée.
+        </p>
+        {data.assistantBrief.length === 0 ? (
+          <p className="mt-4 text-sm text-white/60">Aucune priorité détectée : pipeline propre, rien en retard.</p>
+        ) : (
+          <ol className="mt-4 grid gap-3 md:grid-cols-2">
+            {data.assistantBrief.map((priority) => (
+              <li key={priority.title} className={`border p-4 text-sm ${priority.level === "HAUTE" ? "border-[#F97316]/60 bg-[#F97316]/5" : "border-white/15"}`}>
+                <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#F97316]">Priorité {priority.level.toLowerCase()}</p>
+                <strong className="mt-1 block">{priority.title}</strong>
+                <span className="mt-1 block text-white/60">{priority.detail}</span>
+              </li>
+            ))}
+          </ol>
+        )}
+      </section>
+
+      <section aria-labelledby="carte-mondiale" className="mt-10 border border-white/15 bg-[#111] p-6">
+        <h2 id="carte-mondiale" className="font-serif text-2xl">Carte mondiale d&apos;implantation</h2>
+        <p className="mt-2 text-sm leading-6 text-white/60">
+          Même moteur cartographique et géographique que le Pôle 1, données Pôle 4 uniquement :
+          opportunités, entreprises du réseau et partenaires par pays et zones, centroïdes pays
+          seulement, aucune coordonnée personnelle.
+        </p>
+        <div className="mt-4">
+          <BusinessWorldMap zones={data.mapData.zones}
+            unlocated={data.mapData.unlocatedOpportunities + data.mapData.unlocatedCompanies} />
+        </div>
       </section>
 
       <section aria-labelledby="matching" className="mt-10 border border-white/15 bg-[#111] p-6">
@@ -358,7 +400,7 @@ export default function OwnerApportCockpit({ data }: { data: Data }) {
                   </select></div>
               </div>
               <div className="grid grid-cols-2 gap-3">
-                <div><label className={labelCls} htmlFor="opp-sector">Secteur</label><input id="opp-sector" name="sector" className={inputCls} /></div>
+                <div><label className={labelCls} htmlFor="opp-sector">Secteur</label><input id="opp-sector" name="sector" list="pole4-sectors" className={inputCls} /></div>
                 <div><label className={labelCls} htmlFor="opp-country">Pays</label><input id="opp-country" name="country" className={inputCls} placeholder="France" /></div>
               </div>
               <div><label className={labelCls} htmlFor="opp-keywords">Mots-clés (matching)</label>
@@ -417,7 +459,7 @@ export default function OwnerApportCockpit({ data }: { data: Data }) {
                   </select></div>
               </div>
               <div className="grid grid-cols-2 gap-3">
-                <div><label className={labelCls} htmlFor="net-sector">Secteur</label><input id="net-sector" name="sector" className={inputCls} /></div>
+                <div><label className={labelCls} htmlFor="net-sector">Secteur</label><input id="net-sector" name="sector" list="pole4-sectors" className={inputCls} /></div>
                 <div><label className={labelCls} htmlFor="net-country">Pays</label><input id="net-country" name="country" className={inputCls} /></div>
               </div>
               <div><label className={labelCls} htmlFor="net-source">Provenance</label>
@@ -427,6 +469,29 @@ export default function OwnerApportCockpit({ data }: { data: Data }) {
                 Créer même si un doublon probable est signalé
               </label>
               <button type="submit" disabled={busy} className={btnCls}>Ajouter au réseau</button>
+            </form>
+            <form className="mt-6 grid gap-3 border-t border-white/10 pt-5" onSubmit={(e) => {
+              e.preventDefault();
+              call("/api/owner/apport/network", "POST",
+                { ...formBody(e), sourceType: "SOURCING", verificationStatus: "NON_VERIFIE" },
+                "Piste de sourcing ajoutée au réseau, à vérifier avant tout contact.");
+            }}>
+              <h3 className="font-serif text-lg">Sourcing commercial</h3>
+              <p className="text-xs leading-5 text-white/55">
+                Entreprise repérée par sourcing : provenance obligatoire, statut « non vérifié »
+                par défaut, anti-doublons appliqué, aucune coordonnée inventée ni contact automatique.
+              </p>
+              <div><label className={labelCls} htmlFor="src-name">Entreprise repérée</label>
+                <input id="src-name" name="name" required className={inputCls} /></div>
+              <div className="grid grid-cols-2 gap-3">
+                <div><label className={labelCls} htmlFor="src-sector">Secteur</label>
+                  <input id="src-sector" name="sector" list="pole4-sectors" className={inputCls} /></div>
+                <div><label className={labelCls} htmlFor="src-country">Pays</label>
+                  <input id="src-country" name="country" className={inputCls} /></div>
+              </div>
+              <div><label className={labelCls} htmlFor="src-source">Provenance (source, date, lien public)</label>
+                <input id="src-source" name="sourceRef" required className={inputCls} placeholder="Annuaire public, salon, recommandation…" /></div>
+              <button type="submit" disabled={busy} className={ghostCls}>Ajouter la piste à vérifier</button>
             </form>
             <form className="mt-6 grid gap-3 border-t border-white/10 pt-5" onSubmit={(e) => {
               e.preventDefault();

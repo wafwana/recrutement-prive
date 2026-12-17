@@ -113,3 +113,28 @@ de sécurité globale finale : revue d'ensemble des permissions des quatre
 pôles, durcissement des en-têtes et des limites de débit sur les nouvelles
 routes, scan antivirus des futurs dépôts documentaires Pôle 4 via le service
 existant, et vérification production des parcours sensibles.
+
+## Écosystème intelligent : passerelles sur les moteurs du Pôle 1 (directive OWNER 17/12/2026 15h55)
+Construites dans ce lot, sans mélanger données ni permissions :
+- **Carte mondiale d'implantation** dans le cockpit : même moteur Leaflet et
+  même résolution pays (`lib/geo/country-location`) que la carte CRM Pôle 1,
+  données Pôle 4 uniquement (opportunités besoins/offres, entreprises,
+  partenaires par pays/zones, centroïdes pays, liste accessible en repli).
+- **Taxonomie commune** : les secteurs Pôle 4 réutilisent `RP_TAXONOMY`
+  (suggestions dans les formulaires, rattachement secteur → code), aucune
+  taxonomie parallèle.
+- **Matching** : moteur déterministe expliqué propre au commercial, même
+  principe que le matching Pôle 1 (score, raisons, écarts, décision humaine).
+- **Sourcing commercial** : intake dans le réseau avec provenance obligatoire,
+  statut non vérifié par défaut, anti-doublons, aucune coordonnée inventée ni
+  contact automatique.
+- **Assistant commercial local** : priorités déterministes depuis les
+  compteurs du cockpit, sans fournisseur IA ni donnée personnelle.
+- **Notifications et audit** : socle existant (`OwnerNotification`, `AuditLog`).
+
+À enchaîner en lots suivants : sourcing automatisé gouverné branché sur les
+connecteurs existants, assistant conversationnel Pôle 4 sur le moteur
+d'assistant du socle avec garde-fous, passerelles taxonomie/matching
+transverses Pôle 1 ↔ Pôle 4 (ex. entreprise cliente recrutement → besoin
+commercial, avec consentement), carte publique agrégée anonymisée si l'OWNER
+le décide, notifications e-mail apporteurs.

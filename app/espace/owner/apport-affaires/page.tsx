@@ -3,6 +3,7 @@ import { auth, getActiveSessionContext } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { computeBusinessIndicators, isPole4TableMissing, rankBusinessMatches } from "@/lib/apport-affaires/business";
 import { auditPole4, opportunitySelect } from "@/lib/apport-affaires/server";
+import { aggregateBusinessByCountry, businessSectorOptions, commercialAssistantBrief } from "@/lib/apport-affaires/ecosystem";
 import OwnerApportCockpit from "./OwnerApportCockpit";
 
 export const dynamic = "force-dynamic";
@@ -80,7 +81,26 @@ export default async function OwnerApportPage() {
       m.sourceOpportunityId === pair.source.id && m.targetOpportunityId === pair.target.id),
   }));
 
+  // Passerelles écosystème Pôle 1 : carte mondiale (même moteur géographique),
+  // taxonomie des secteurs commune, assistant commercial local à garde-fous.
+  const mapData = aggregateBusinessByCountry(data.opportunities, data.companies);
+  const now = new Date();
+  const assistantBrief = commercialAssistantBrief({
+    overdueCount: data.opportunities.filter((o) => o.outcome === "EN_COURS" && o.nextActionAt && o.nextActionAt < now).length,
+    toQualifyCount: data.opportunities.filter((o) => o.qualification === "A_QUALIFIER" && o.outcome === "EN_COURS").length,
+    negotiationsCount: indicators.counts.inNegotiation,
+    commissionsToValidate: data.commissions.filter((c) => c.status === "A_VALIDER"),
+    referrersPendingCount: data.referrers.filter((r) => r.status === "EN_ATTENTE_VALIDATION").length,
+    suggestedMatchesCount: suggestedMatches.filter((m) => !m.alreadyDecided).length,
+    opportunitiesCount: data.opportunities.length,
+    companiesCount: data.companies.length,
+    unlocatedCount: mapData.unlocatedOpportunities + mapData.unlocatedCompanies,
+  });
+
   // Sérialisation explicite (dates → ISO) pour le composant client.
-  const serialized = JSON.parse(JSON.stringify({ ...data, indicators, suggestedMatches }));
+  const serialized = JSON.parse(JSON.stringify({
+    ...data, indicators, suggestedMatches, mapData, assistantBrief,
+    sectorOptions: businessSectorOptions(),
+  }));
   return <OwnerApportCockpit data={serialized} />;
 }

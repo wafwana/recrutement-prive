@@ -8,6 +8,10 @@ import {
   parseCommissionInput, parseContactInput, parseNetworkCompanyInput,
   parseOpportunityInput, rankBusinessMatches, scoreBusinessMatch,
 } from "../lib/apport-affaires/business";
+import {
+  aggregateBusinessByCountry, businessSectorOptions, commercialAssistantBrief,
+  matchSectorToTaxonomy,
+} from "../lib/apport-affaires/ecosystem";
 
 const read = (path: string) => fs.readFileSync(path, "utf8");
 
@@ -199,4 +203,45 @@ test("présentation publique : niveau Pôle 1, ordre 1-2-3-4, HERO préservé, s
   assert.match(cockpit, /Encaissé net/);
   const ownerHome = read("app/espace/owner/page.tsx");
   assert.match(ownerHome, /\/espace\/owner\/apport-affaires/);
+});
+
+test("passerelles écosystème : carte mondiale, taxonomie commune, assistant local", () => {
+  const map = aggregateBusinessByCountry(
+    [
+      { country: "France", kind: "BESOIN", domain: "B", potentialAmount: 10000, potentialCurrency: "EUR", outcome: "EN_COURS" },
+      { country: "FR", kind: "OFFRE", domain: "C", potentialAmount: 5000, potentialCurrency: "EUR", outcome: "EN_COURS" },
+      { country: "Belgique", kind: "BESOIN", domain: "A", potentialAmount: null, outcome: "EN_COURS" },
+      { country: "Pays imaginaire", kind: "BESOIN", domain: "A", outcome: "EN_COURS" },
+    ],
+    [
+      { country: "France", kind: "PARTENAIRE" },
+      { country: null, kind: "CLIENT" },
+    ],
+  );
+  const france = map.zones.find((z) => z.countryCode === "FR");
+  assert.ok(france);
+  assert.equal(france.opportunities, 2);
+  assert.equal(france.needs, 1);
+  assert.equal(france.offers, 1);
+  assert.equal(france.partners, 1);
+  assert.equal(france.potentialEur, 15000);
+  assert.equal(map.unlocatedOpportunities, 1);
+  assert.equal(map.unlocatedCompanies, 1);
+  assert.ok(businessSectorOptions().length >= 10);
+  assert.equal(matchSectorToTaxonomy("Industrie")?.code, "INDUSTRIE");
+  assert.equal(matchSectorToTaxonomy("secteur inventé xyz"), null);
+  const brief = commercialAssistantBrief({
+    overdueCount: 2, toQualifyCount: 1, negotiationsCount: 1,
+    commissionsToValidate: [{ type: "FORFAITAIRE", amount: 1000 }],
+    referrersPendingCount: 1, suggestedMatchesCount: 3,
+    opportunitiesCount: 5, companiesCount: 2, unlocatedCount: 1,
+  });
+  assert.equal(brief[0].level, "HAUTE");
+  assert.match(brief.map((b) => b.title).join(" "), /relance/);
+  assert.match(brief.map((b) => b.detail).join(" "), /Aucun envoi automatique|votre geste/);
+  const cockpit = read("app/espace/owner/apport-affaires/OwnerApportCockpit.tsx");
+  assert.match(cockpit, /Carte mondiale d/);
+  assert.match(cockpit, /Assistant commercial/);
+  assert.match(cockpit, /Sourcing commercial/);
+  assert.match(cockpit, /pole4-sectors/);
 });
