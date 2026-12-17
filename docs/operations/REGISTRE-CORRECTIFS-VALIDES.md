@@ -167,3 +167,9 @@ Règles :
 - Conséquences : identifiants stables, historique, liens vers exigences/tickets/PR/tests, prévention des doublons, procédure de correction et retest jusqu'à validation réelle.
 - Référence : PR #326 ; issue de pilotage #325.
 - Vérification documentaire : à confirmer après fusion ; ne pas considérer cette entrée comme livrée avant cette preuve.
+
+## Pôle 2 — Demande entreprise qualifiée et propositions visibles (17/12/2026)
+
+- État : construit localement, PR à publier, non fusionné, production non vérifiée.
+- Périmètre : qualification indicative en listes fermées sur la demande entreprise existante, notification OWNER et audit à la soumission, propositions approuvées visibles côté entreprise sans chiffrage interne, statuts client en français, guide entreprise. Aucun tarif, délai ni clause inventés ; conditions par devis, décision OWNER.
+- Preuves locales : `test:pole-2-client-request`, typecheck et build à confirmer dans la PR.
