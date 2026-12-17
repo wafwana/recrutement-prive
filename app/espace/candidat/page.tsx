@@ -11,6 +11,8 @@ import { matchCandidateToJob } from "@/lib/matching/candidate-job";
 import { parseCandidateGeographyPreferences } from "@/lib/matching/candidate-geography";
 import { getTaxonomyOptions } from "@/lib/taxonomy/rp-taxonomy";
 import { taxonomyCodesForIds } from "@/lib/taxonomy/resolve";
+import { listDismissedOffers } from "@/lib/candidate/job-search";
+import { systemSettingJobFeedbackStore } from "@/lib/candidate/job-feedback-store";
 
 type Props = {
   searchParams: Promise<{ jobId?: string }>;
@@ -124,8 +126,20 @@ export default async function CandidatPage({ searchParams }: Props) {
     subCategoryCodes: profileForForm?.subCategoryCodes ?? [],
   };
 
+  // Feedback matching : les offres écartées par le candidat sont masquées
+  // des recommandations (réaffichage possible depuis la recherche d'offres).
+  const dismissedOffers =
+    session.user.role === "CANDIDAT"
+      ? await listDismissedOffers(systemSettingJobFeedbackStore, {
+          userId: session.user.id,
+          role: session.user.role,
+        }).catch(() => [])
+      : [];
+  const dismissedJobIds = new Set(dismissedOffers.map((entry) => entry.jobId));
+
   const candidateMatches = profile
     ? openJobs
+        .filter((job) => !dismissedJobIds.has(job.id))
         .map((job) => {
           const match = matchCandidateToJob(candidateForMatching, {
             requiredSkills: job.requiredSkills,

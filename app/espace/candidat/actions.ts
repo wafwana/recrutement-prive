@@ -15,6 +15,8 @@ import { buildCandidateFolder } from "@/lib/cv/folders";
 import { mergeCandidatePreferences } from "@/lib/matching/candidate-geography";
 import { resolveTaxonomyCodes } from "@/lib/taxonomy/resolve";
 import { applyValidatedProposal, buildCvProfileProposal, parseCvProfileProposal } from "@/lib/cv/profile-proposal";
+import { dismissOffer, restoreOffer } from "@/lib/candidate/job-search";
+import { systemSettingJobFeedbackStore } from "@/lib/candidate/job-feedback-store";
 
 const profileSchema = z.object({
   headline: z.string().trim().max(160).optional(),
@@ -591,4 +593,85 @@ export async function rejectCvProfileProposal(formData: FormData) {
     });
   });
   try { revalidatePath("/espace/candidat"); } catch { /* test context */ }
+}
+
+/**
+ * Feedback matching : le candidat écarte une offre recommandée avec un motif
+ * (liste fermée + commentaire optionnel borné). Réversible, sans décision
+ * automatique ; le motif reste interne au cabinet et n'est jamais transmis
+ * à l'entreprise. La clé de persistance dérive uniquement de la session.
+ */
+export async function dismissRecommendedJob(formData: FormData) {
+  const session = await auth();
+  if (!session?.user?.id || session.user.role !== "CANDIDAT") {
+    throw new Error("Accès réservé au candidat connecté.");
+  }
+  const jobId = String(formData.get("jobId") ?? "").trim();
+  const job = await prisma.job.findFirst({
+    where: { id: jobId, status: "OPEN" },
+    select: { id: true },
+  });
+  if (!job) throw new Error("Cette offre n'est plus ouverte.");
+
+  const dismissed = await dismissOffer(
+    systemSettingJobFeedbackStore,
+    { userId: session.user.id, role: session.user.role },
+    {
+      jobId,
+      reason: String(formData.get("reason") ?? ""),
+      comment: String(formData.get("comment") ?? ""),
+    },
+  );
+  const entry = dismissed.find((item) => item.jobId === jobId);
+  try {
+    await prisma.auditLog.create({
+      data: {
+        actorUserId: session.user.id,
+        actorRole: "CANDIDAT",
+        action: "CANDIDATE_JOB_FEEDBACK_DISMISSED",
+        targetType: "JOB",
+        targetId: jobId,
+        // Motif codé uniquement : le commentaire libre n'est pas journalisé.
+        details: { reason: entry?.reason ?? null },
+      },
+    });
+  } catch {
+    // L'audit ne doit pas faire échouer le choix du candidat.
+  }
+  try {
+    revalidatePath("/espace/candidat");
+    revalidatePath("/espace/candidat/offres");
+  } catch { /* test context */ }
+}
+
+/** Réaffiche une offre précédemment écartée dans les recommandations. */
+export async function restoreDismissedJob(formData: FormData) {
+  const session = await auth();
+  if (!session?.user?.id || session.user.role !== "CANDIDAT") {
+    throw new Error("Accès réservé au candidat connecté.");
+  }
+  const jobId = String(formData.get("jobId") ?? "").trim();
+  await restoreOffer(
+    systemSettingJobFeedbackStore,
+    { userId: session.user.id, role: session.user.role },
+    { jobId },
+  );
+  try {
+    await prisma.auditLog.create({
+      data: {
+        actorUserId: session.user.id,
+        actorRole: "CANDIDAT",
+        action: "CANDIDATE_JOB_FEEDBACK_RESTORED",
+        targetType: "JOB",
+        targetId: jobId,
+        details: {},
+      },
+    });
+  } catch {
+    // L'audit ne doit pas faire échouer le choix du candidat.
+  }
+  try {
+    revalidatePath("/espace/candidat");
+    revalidatePath("/espace/candidat/offres");
+  } catch { /* test context */ }
 }

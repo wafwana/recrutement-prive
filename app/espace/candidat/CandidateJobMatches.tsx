@@ -23,8 +23,14 @@ export default function CandidateJobMatches({ matches }: { matches: Match[] }) {
           <p className="text-[10px] uppercase tracking-[0.25em] text-[#c7a15a]">Matching candidat</p>
           <h2 className="mt-2 font-serif text-2xl text-white">Les offres qui correspondent à votre profil.</h2>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-white/45">
-            Le classement est calculé à partir de votre profil actuel, critère par critère. Les correspondances partielles restent visibles avec leurs écarts expliqués : aucun score n'est masqué. Vous pouvez ouvrir une offre puis candidater directement.
+            Le classement est calculé à partir de votre profil actuel, critère par critère. Les correspondances partielles restent visibles avec leurs écarts expliqués : aucun score n'est masqué. Vous pouvez ouvrir une offre puis candidater directement, ou écarter une recommandation qui ne vous convient pas.
           </p>
+          <Link
+            href="/espace/candidat/offres"
+            className="mt-3 inline-block border border-[#c7a15a]/50 px-4 py-2.5 text-[9px] font-semibold uppercase tracking-[0.16em] text-[#c7a15a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f1ce8b]"
+          >
+            Rechercher parmi toutes les offres →
+          </Link>
         </div>
         <span className="text-[10px] uppercase tracking-[0.16em] text-white/30">{matches.filter((match) => match.score >= DISPLAY_THRESHOLD).length} recommandation{matches.filter((match) => match.score >= DISPLAY_THRESHOLD).length > 1 ? "s" : ""} · {matches.filter((match) => match.score < DISPLAY_THRESHOLD).length} correspondance{matches.filter((match) => match.score < DISPLAY_THRESHOLD).length > 1 ? "s" : ""} partielle{matches.filter((match) => match.score < DISPLAY_THRESHOLD).length > 1 ? "s" : ""}</span>
       </div>
