@@ -18,6 +18,7 @@ const workspaces: Record<WorkspaceRole, WorkspaceDefinition> = {
       { href: "/espace/candidat", labelKey: "ws_candidate_profile_documents" },
       { href: "/espace/candidat/candidatures", labelKey: "ws_candidate_applications" },
       { href: "/espace/messages", labelKey: "ws_messages" },
+      { href: "/espace/parametres", labelKey: "ws_account_settings" },
     ],
   },
   ENTREPRISE: {
@@ -29,6 +30,7 @@ const workspaces: Record<WorkspaceRole, WorkspaceDefinition> = {
       { href: "/espace/entreprise#candidatures", labelKey: "ws_enterprise_applications" },
       { href: "/espace/entreprise#presentations-confidentielles", labelKey: "ws_enterprise_presentations" },
       { href: "/espace/messages", labelKey: "ws_messages" },
+      { href: "/espace/parametres", labelKey: "ws_account_settings" },
     ],
   },
   CONSULTANT: {
