@@ -111,6 +111,8 @@ model User {
   outreachContacts OutreachContact[] @relation("CandidateOutreach")
   receivedTransfers InternalTransfer[] @relation("TransferredToCollaborator")
   grantedTransfers InternalTransfer[] @relation("TransferredByOwner")
+  referrerProfile ReferrerProfile?
+  businessOpportunitiesOwned BusinessOpportunity[] @relation("BusinessOpportunityCommercialOwner")
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
@@ -1380,4 +1382,285 @@ model TechProjectTask {
   updatedAt      DateTime   @updatedAt
   @@index([techProjectId, status])
   @@index([assigneeUserId])
+}
+
+// ==========================================
+// PÔLE 4 : APPORT D'AFFAIRES, DÉVELOPPEMENT COMMERCIAL,
+// INVESTISSEMENTS ET RENTABILISATION
+// Modèle additif isolé : aucune table Pôle 1/2/3 modifiée hors relations
+// inverses sur User. Aucun nouveau rôle : l'apporteur externe est un profil
+// complémentaire (ReferrerProfile) rattaché au compte existant, validé par
+// l'OWNER. Les affaires personnelles de l'OWNER (ownerKind = OWNER) sont
+// distinguées des affaires d'apporteurs externes (ownerKind = EXTERNE).
+// Listes fermées en String + contraintes CHECK dans la migration, comme le
+// Pôle 2 (TechProspect). Aucun taux de commission par défaut.
+// ==========================================
+
+model ReferrerProfile {
+  id               String   @id @default(cuid())
+  userId           String   @unique
+  displayCode      String   @unique
+  status           String   @default("EN_ATTENTE_VALIDATION") // EN_ATTENTE_VALIDATION, VALIDE, SUSPENDU, REFUSE
+  activity         String
+  presentation     String?
+  sectors          Json?
+  zones            String?
+  validatedByUserId String?
+  validatedAt      DateTime?
+  decisionNote     String?
+  user             User     @relation(fields: [userId], references: [id], onDelete: Restrict)
+  opportunities    BusinessOpportunity[]
+  commissions      BusinessCommission[]
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@index([status, createdAt])
+}
+
+model BusinessNetworkCompany {
+  id                 String   @id @default(cuid())
+  name               String
+  normalizedName     String
+  legalName          String?
+  siren              String?
+  siret              String?
+  kind               String   @default("CLIENT") // CLIENT, FOURNISSEUR, PARTENAIRE, PRESTATAIRE, INVESTISSEUR, REPRENEUR, AUTRE
+  sector             String?
+  country            String?
+  city               String?
+  website            String?
+  sizeBand           String?
+  status             String   @default("ACTIF") // ACTIF, ARCHIVE
+  sourceType         String   // provenance obligatoire : DECLARATION, SOURCING, RESEAU_OWNER, APPORTEUR, PARTENAIRE, PUBLIC
+  sourceRef          String?
+  sourceCollectedAt  DateTime?
+  verificationStatus String   @default("NON_VERIFIE") // NON_VERIFIE, DECLARE, VERIFIE
+  verifiedAt         DateTime?
+  notes              String?
+  createdByUserId    String
+  contacts           BusinessContact[]
+  opportunities      BusinessOpportunity[]
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  @@index([normalizedName])
+  @@index([siren])
+  @@index([kind, sector, country])
+  @@index([status, createdAt])
+}
+
+model BusinessContact {
+  id                 String   @id @default(cuid())
+  networkCompanyId   String
+  fullName           String
+  roleTitle          String?
+  email              String?
+  phone              String?
+  consentStatus      String   @default("INCONNU") // INCONNU, AUTORISE, REFUSE
+  sourceType         String
+  sourceRef          String?
+  sourceCollectedAt  DateTime?
+  verificationStatus String   @default("NON_VERIFIE") // NON_VERIFIE, DECLARE, VERIFIE
+  verifiedAt         DateTime?
+  notes              String?
+  createdByUserId    String
+  networkCompany     BusinessNetworkCompany @relation(fields: [networkCompanyId], references: [id], onDelete: Restrict)
+  opportunities      BusinessOpportunity[]
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  @@index([networkCompanyId])
+  @@index([email])
+}
+
+model BusinessOpportunity {
+  id                 String   @id @default(cuid())
+  reference          String   @unique
+  title              String
+  kind               String   // BESOIN, OFFRE
+  domain             String   // A, B, C, D, E, F, G (sept domaines du cahier Pôle 4)
+  sector             String?
+  country            String?
+  partnershipType    String?  // DISTRIBUTION, FOURNITURE, PARTENARIAT, INVESTISSEMENT, CESSION, REPRISE, PRESTATION, AUTRE
+  description        String
+  needOrOffer        String?
+  keywords           Json?
+  origin             String   // OWNER_PERSONNEL, APPORTEUR_EXTERNE, ENTREPRISE, SOURCING, PARTENAIRE
+  ownerKind          String   // OWNER, EXTERNE
+  ownerUserId        String
+  referrerProfileId  String?
+  networkCompanyId   String?
+  contactId          String?
+  companyNameSnapshot String?
+  qualification      String   @default("A_QUALIFIER") // A_QUALIFIER, EN_QUALIFICATION, QUALIFIE, NON_QUALIFIE
+  potentialAmount    Float?
+  potentialCurrency  String   @default("EUR")
+  potentialBasis     String   @default("DECLARE") // CONSTATE, DECLARE, ESTIME, OBJECTIF
+  status             String   @default("DECLARATION") // RECHERCHE, DECLARATION, QUALIFICATION, VERIFICATION, MATCHING, PROPOSITION, MISE_EN_RELATION, NEGOCIATION, CONTRAT, REALISATION, FACTURATION, PAIEMENT, CLOTURE
+  outcome            String   @default("EN_COURS") // EN_COURS, EN_ATTENTE, CONCLUE, PERDUE, ABANDONNEE, LITIGIEUSE
+  resultNote         String?
+  nextAction         String?
+  nextActionAt       DateTime?
+  diagnosticSummary  String?
+  diagnosticBasis    String?  // CONSTATE, DECLARE, ESTIME, OBJECTIF
+  sourceType         String
+  sourceRef          String?
+  sourceCollectedAt  DateTime?
+  verificationStatus String   @default("NON_VERIFIE") // NON_VERIFIE, DECLARE, VERIFIE
+  verifiedAt         DateTime?
+  createdByUserId    String
+  closedAt           DateTime?
+  commercialOwner    User     @relation("BusinessOpportunityCommercialOwner", fields: [ownerUserId], references: [id], onDelete: Restrict)
+  referrerProfile    ReferrerProfile? @relation(fields: [referrerProfileId], references: [id], onDelete: Restrict)
+  networkCompany     BusinessNetworkCompany? @relation(fields: [networkCompanyId], references: [id], onDelete: Restrict)
+  contact            BusinessContact? @relation(fields: [contactId], references: [id], onDelete: Restrict)
+  exchanges          BusinessExchange[]
+  commissions        BusinessCommission[]
+  contracts          BusinessContract[]
+  invoices           BusinessInvoice[]
+  payments           BusinessPayment[]
+  matchesAsSource    BusinessMatch[] @relation("BusinessMatchSource")
+  matchesAsTarget    BusinessMatch[] @relation("BusinessMatchTarget")
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  @@index([ownerKind, status, createdAt])
+  @@index([ownerUserId, status])
+  @@index([domain, sector, country])
+  @@index([outcome, nextActionAt])
+  @@index([referrerProfileId])
+  @@index([networkCompanyId])
+}
+
+model BusinessExchange {
+  id            String   @id @default(cuid())
+  opportunityId String
+  kind          String   // ECHANGE, TACHE, RELANCE, RDV, APPEL, EMAIL_AUTORISE, NOTE
+  title         String
+  body          String?
+  status        String   @default("A_FAIRE") // A_FAIRE, FAIT, ANNULE
+  dueAt         DateTime?
+  doneAt        DateTime?
+  visibility    String   @default("OWNER_ONLY") // OWNER_ONLY, PARTAGE_APPORTEUR
+  actorUserId   String
+  opportunity   BusinessOpportunity @relation(fields: [opportunityId], references: [id], onDelete: Restrict)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([opportunityId, createdAt])
+  @@index([status, dueAt])
+}
+
+model BusinessCommission {
+  id                String   @id @default(cuid())
+  opportunityId     String
+  beneficiaryKind   String   // OWNER, APPORTEUR, PARTENAIRE, CONSEIL
+  beneficiaryUserId String?
+  referrerProfileId String?
+  type              String   // FORFAITAIRE, PROPORTIONNELLE
+  amount            Float?
+  ratePercent       Float?
+  baseAmount        Float?
+  baseDescription   String?
+  trigger           String
+  contractRef       String?
+  currency          String   @default("EUR")
+  status            String   @default("PREVUE") // PREVUE, A_VALIDER, VALIDEE, FACTUREE, ENCAISSEE, REVERSEE, LITIGIEUSE, ANNULEE
+  dueAt             DateTime?
+  validatedByUserId String?
+  validatedAt       DateTime?
+  decisionNote      String?
+  opportunity       BusinessOpportunity @relation(fields: [opportunityId], references: [id], onDelete: Restrict)
+  referrerProfile   ReferrerProfile? @relation(fields: [referrerProfileId], references: [id], onDelete: Restrict)
+  invoices          BusinessInvoice[]
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@index([opportunityId, status])
+  @@index([beneficiaryKind, status])
+  @@index([referrerProfileId, status])
+}
+
+model BusinessContract {
+  id            String   @id @default(cuid())
+  opportunityId String
+  title         String
+  reference     String?
+  parties       String?
+  amount        Float?
+  currency      String   @default("EUR")
+  status        String   @default("BROUILLON") // BROUILLON, EN_NEGOCIATION, SIGNE, EN_COURS, TERMINE, RESILIE, LITIGIEUX
+  signedAt      DateTime?
+  documentRef   String?
+  opportunity   BusinessOpportunity @relation(fields: [opportunityId], references: [id], onDelete: Restrict)
+  invoices      BusinessInvoice[]
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([opportunityId, status])
+}
+
+model BusinessInvoice {
+  id            String   @id @default(cuid())
+  opportunityId String
+  contractId    String?
+  commissionId  String?
+  reference     String
+  kind          String   @default("HONORAIRES") // HONORAIRES, COMMISSION, AUTRE
+  amountHt      Float
+  amountTtc     Float?
+  currency      String   @default("EUR")
+  status        String   @default("BROUILLON") // BROUILLON, EMISE, EN_ATTENTE_PAIEMENT, PAYEE, PARTIELLEMENT_PAYEE, EN_RETARD, ANNULEE, LITIGIEUSE
+  issuedAt      DateTime?
+  dueAt         DateTime?
+  opportunity   BusinessOpportunity @relation(fields: [opportunityId], references: [id], onDelete: Restrict)
+  contract      BusinessContract? @relation(fields: [contractId], references: [id], onDelete: Restrict)
+  commission    BusinessCommission? @relation(fields: [commissionId], references: [id], onDelete: Restrict)
+  payments      BusinessPayment[]
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([opportunityId, status])
+  @@index([status, dueAt])
+}
+
+model BusinessPayment {
+  id            String   @id @default(cuid())
+  opportunityId String
+  invoiceId     String?
+  direction     String   // ENCAISSEMENT, REVERSEMENT
+  amount        Float
+  currency      String   @default("EUR")
+  status        String   @default("PREVU") // PREVU, ENCAISSE, REVERSE, ECHOUE, ANNULE
+  method        String?
+  reference     String?
+  dueAt         DateTime?
+  paidAt        DateTime?
+  opportunity   BusinessOpportunity @relation(fields: [opportunityId], references: [id], onDelete: Restrict)
+  invoice       BusinessInvoice? @relation(fields: [invoiceId], references: [id], onDelete: Restrict)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([opportunityId, status])
+  @@index([direction, status])
+}
+
+model BusinessMatch {
+  id                  String   @id @default(cuid())
+  sourceOpportunityId String
+  targetOpportunityId String
+  score               Int
+  reasons             Json
+  gaps                Json
+  status              String   @default("PROPOSE") // PROPOSE, VALIDE_OWNER, REFUSE_OWNER
+  validatedByUserId   String?
+  validatedAt         DateTime?
+  decisionNote        String?
+  sourceOpportunity   BusinessOpportunity @relation("BusinessMatchSource", fields: [sourceOpportunityId], references: [id], onDelete: Restrict)
+  targetOpportunity   BusinessOpportunity @relation("BusinessMatchTarget", fields: [targetOpportunityId], references: [id], onDelete: Restrict)
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  @@unique([sourceOpportunityId, targetOpportunityId])
+  @@index([status, score])
 }

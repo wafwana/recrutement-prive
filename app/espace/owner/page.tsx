@@ -83,6 +83,15 @@ export default async function OwnerPage() {
         <Link href="/espace/owner/solutions-tech" className="mt-5 inline-flex min-h-11 shrink-0 items-center border border-[#c7a15a] px-5 py-3 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#f1ce8b] hover:bg-[#c7a15a]/10 md:mt-0">Ouvrir le Pôle 2 →</Link>
       </section>
 
+      <section aria-label="Cockpit personnel du Pôle 4" className="mt-6 border-2 border-[#F97316] bg-[#081625] p-6 shadow-lg md:flex md:items-center md:justify-between md:gap-8">
+        <div>
+          <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#F97316]">Pilier commercial · Pôle 4</p>
+          <h2 className="mt-2 font-serif text-3xl text-white">Apport d’affaires & revenus</h2>
+          <p className="mt-2 max-w-3xl text-sm leading-6 text-white/70">Au même niveau que le Pôle 1 : vos affaires personnelles et celles des apporteurs, actions du jour, relances, négociations, matching commercial expliqué, commissions à valider et à encaisser, indicateurs prévisionnel / contractuel / facturé / encaissé séparés.</p>
+        </div>
+        <Link href="/espace/owner/apport-affaires" className="mt-5 inline-flex min-h-11 shrink-0 items-center bg-[#F97316] px-5 py-3 text-[10px] font-bold uppercase tracking-[0.16em] text-white hover:bg-[#e85b0b] focus:outline-none focus:ring-2 focus:ring-white md:mt-0">Ouvrir le cockpit Pôle 4 →</Link>
+      </section>
+
       {owner && <div className="mt-6 border border-[#c7a15a]/20 bg-[#111] px-5 py-4 text-xs text-white/45">Compte Owner actif : <span className="text-white/75">{owner.name || "Owner Recrutement Privé"}</span> · {owner.email}</div>}
 
 
