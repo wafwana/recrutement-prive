@@ -541,6 +541,7 @@ export default function OwnerApportCockpit({ data }: { data: Data }) {
           {selected && (
             <section aria-labelledby="finance" className="border border-white/15 bg-[#111] p-6">
               <h2 id="finance" className="font-serif text-2xl">Finances du dossier {selected.reference}</h2>
+              <p className="mt-2 text-xs text-white/55">Comptes bancaires et comptabilité : mêmes que le Pôle 1, écritures Pôle 4 distinguées par domaine. <a className="underline" href="/api/owner/apport/comptabilite?format=csv">Exporter la comptabilité Pôle 4 (CSV)</a></p>
               <ul className="mt-3 space-y-2 text-sm">
                 {data.commissions.filter((c) => c.opportunityId === selected.id).map((c) => (
                   <li key={c.id} className="border border-white/10 p-3">

@@ -192,3 +192,9 @@ Règles :
 - Corps JSON borné 64 Ko et limites généreuses par compte sur écritures/assistant Pôle 4, via le limiteur du socle ; antivirus existant inchangé, aucun nouveau garde-fou métier bloquant.
 - Accueil : pôles présentés dans l'ordre 1-2-3-4, Pôles 1 et 4 mis en avant à égalité même si le 4 est en dernier.
 - Preuves locales : `test:pole-4-securite-globale`, typecheck et build à confirmer dans la PR. Fusion, migration et production OWNER.
+
+## Pôle 4 — Comptabilité et banque par passerelle Pôle 1 (17/12/2026)
+
+- Mêmes comptes bancaires que le Pôle 1 (configuration existante FR/BE, IBAN masqué), aucun nouveau compte ; comptabilité existante réutilisée, écritures Pôle 4 distinguées par pôle et domaine, export CSV.
+- Preuves locales : `test:pole-4-comptabilite`, typecheck et build à confirmer dans la PR. Fusion et production OWNER.
+- Facturation Pôle 4 par la même passerelle Pôle 1, adaptée apporteur : mentions, commission/honoraires, bénéficiaire apporteur, échéances, aucun taux par défaut.
