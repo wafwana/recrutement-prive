@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { computeBusinessIndicators, isPole4TableMissing, rankBusinessMatches } from "@/lib/apport-affaires/business";
 import { auditPole4, opportunitySelect } from "@/lib/apport-affaires/server";
 import { aggregateBusinessByCountry, businessSectorOptions, commercialAssistantBrief } from "@/lib/apport-affaires/ecosystem";
+import { computeProfitability } from "@/lib/apport-affaires/parcours";
 import OwnerApportCockpit from "./OwnerApportCockpit";
 
 export const dynamic = "force-dynamic";
@@ -99,7 +100,7 @@ export default async function OwnerApportPage() {
 
   // Sérialisation explicite (dates → ISO) pour le composant client.
   const serialized = JSON.parse(JSON.stringify({
-    ...data, indicators, suggestedMatches, mapData, assistantBrief,
+    ...data, indicators, profitability: computeProfitability({ opportunities: data.opportunities, commissions: data.commissions, contracts: data.contracts, invoices: data.invoices, payments: data.payments }), suggestedMatches, mapData, assistantBrief,
     sectorOptions: businessSectorOptions(),
   }));
   return <OwnerApportCockpit data={serialized} />;

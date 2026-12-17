@@ -180,3 +180,9 @@ Règles :
 - Périmètre : modèle additif isolé (réseau anti-doublons, opportunités cycle fermé, échanges/relances, commissions sans taux par défaut, contrats/factures/paiements, matching expliqué validé OWNER), cockpit OWNER revenus/actions du jour, espace apporteur cloisonné en profil complémentaire sans nouveau rôle, présentation publique au niveau du Pôle 1 (pôles séquentiels 1-2-3-4, HERO préservé), protection 503 fail-closed si code avant migration.
 - Ordre : fusion OWNER → migration production OWNER avant déploiement → déploiement OWNER → vérification. Détail : `docs/pole4-apport-affaires.md`.
 - Preuves locales : `test:pole-4-apport-affaires`, typecheck, build et `prisma validate` à confirmer dans la PR.
+
+## Pôle 4 — Parcours acteurs et finance complète (17/12/2026)
+
+- État : construit localement sur branche empilée #469, PR à publier, non fusionné, aucune migration nouvelle, production non vérifiée.
+- Périmètre : parcours entreprise/fournisseur/investisseur/partenaire des 7 domaines A-G (demande qualifiée guidée, domaine D réglementé aux habilités), propositions anonymisées visibles uniquement après validation OWNER avec réponse tracée, transitions fermées négociations/contrats/factures/paiements/litiges, commissions/honoraires sans taux par défaut, rentabilité par domaine et pays (prévisionnel/contractuel/facturé/encaissé/net séparés, retards/litiges).
+- Preuves locales : `test:pole-4-parcours`, typecheck et build à confirmer dans la PR.
