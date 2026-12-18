@@ -111,8 +111,8 @@ model User {
   outreachContacts OutreachContact[] @relation("CandidateOutreach")
   receivedTransfers InternalTransfer[] @relation("TransferredToCollaborator")
   grantedTransfers InternalTransfer[] @relation("TransferredByOwner")
-  referrerProfile ReferrerProfile?
-  businessOpportunitiesOwned BusinessOpportunity[] @relation("BusinessOpportunityCommercialOwner")
+  trainerProfile TrainerProfile?
+  trainingLearnerLinks TrainingLearner[]
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
@@ -318,6 +318,8 @@ model Company {
   recruitmentInvoices RecruitmentInvoice[]
   outreachContacts OutreachContact[]
   contactMeetings ContactMeeting[]
+  trainingMissions TrainingMission[]
+  trainingLearners TrainingLearner[]
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
@@ -1384,283 +1386,179 @@ model TechProjectTask {
   @@index([assigneeUserId])
 }
 
-// ==========================================
-// PÔLE 4 : APPORT D'AFFAIRES, DÉVELOPPEMENT COMMERCIAL,
-// INVESTISSEMENTS ET RENTABILISATION
-// Modèle additif isolé : aucune table Pôle 1/2/3 modifiée hors relations
-// inverses sur User. Aucun nouveau rôle : l'apporteur externe est un profil
-// complémentaire (ReferrerProfile) rattaché au compte existant, validé par
-// l'OWNER. Les affaires personnelles de l'OWNER (ownerKind = OWNER) sont
-// distinguées des affaires d'apporteurs externes (ownerKind = EXTERNE).
-// Listes fermées en String + contraintes CHECK dans la migration, comme le
-// Pôle 2 (TechProspect). Aucun taux de commission par défaut.
-// ==========================================
+// ─── Pôle 3 — Fondations formateur (décision OWNER 17/12/2026) ─────────────
+// Profil complémentaire rattaché au compte existant : aucun nouveau rôle,
+// aucune modification des tables Pôle 1/2 (relations inverses Prisma
+// uniquement), clés étrangères Restrict. Migration préparée en PR, jamais
+// appliquée sans l'OWNER ; le code répond « indisponible » (fail-closed)
+// tant que ces tables sont absentes. Statuts en listes fermées côté code
+// (lib/formation/foundations.ts) et contraintes CHECK dans la migration.
+model TrainerProfile {
+  id String @id @default(cuid())
+  userId String @unique
+  // Raccordement à la candidature formateur #464 (enregistrement SystemSetting).
+  applicationRecordId String?
+  // Code anonymisé présenté aux entreprises : jamais le nom ni l'e-mail.
+  displayCode String @unique
+  category String // INDEPENDANT | ORGANISME | EXPERT_CERTIFIE | INTERNE (cadrage)
+  verificationStatus String @default("EN_ATTENTE_VERIFICATION") // EN_ATTENTE_VERIFICATION | VERIFIE | SUSPENDU | REFUSE
+  presentation String
+  expertise String
+  zones String
+  modality String // PRESENTIEL | DISTANCIEL | HYBRIDE | A_DEFINIR
+  languages String?
+  publicHeadline String?
+  verifiedAt DateTime?
+  verifiedByUserId String?
+  // Note interne OWNER : jamais sérialisée vers formateur ou entreprise.
+  internalNote String?
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+  documents TrainerDocument[]
+  availabilities TrainerAvailability[]
+  missions TrainingMission[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
-model ReferrerProfile {
-  id               String   @id @default(cuid())
-  userId           String   @unique
-  displayCode      String   @unique
-  status           String   @default("EN_ATTENTE_VALIDATION") // EN_ATTENTE_VALIDATION, VALIDE, SUSPENDU, REFUSE
-  activity         String
-  presentation     String?
-  sectors          Json?
-  zones            String?
-  validatedByUserId String?
-  validatedAt      DateTime?
-  decisionNote     String?
-  user             User     @relation(fields: [userId], references: [id], onDelete: Restrict)
-  opportunities    BusinessOpportunity[]
-  commissions      BusinessCommission[]
-  createdAt        DateTime @default(now())
-  updatedAt        DateTime @updatedAt
-
-  @@index([status, createdAt])
+  @@index([verificationStatus, category])
 }
 
-model BusinessNetworkCompany {
-  id                 String   @id @default(cuid())
-  name               String
-  normalizedName     String
-  legalName          String?
-  siren              String?
-  siret              String?
-  kind               String   @default("CLIENT") // CLIENT, FOURNISSEUR, PARTENAIRE, PRESTATAIRE, INVESTISSEUR, REPRENEUR, AUTRE
-  sector             String?
-  country            String?
-  city               String?
-  website            String?
-  sizeBand           String?
-  status             String   @default("ACTIF") // ACTIF, ARCHIVE
-  sourceType         String   // provenance obligatoire : DECLARATION, SOURCING, RESEAU_OWNER, APPORTEUR, PARTENAIRE, PUBLIC
-  sourceRef          String?
-  sourceCollectedAt  DateTime?
-  verificationStatus String   @default("NON_VERIFIE") // NON_VERIFIE, DECLARE, VERIFIE
-  verifiedAt         DateTime?
-  notes              String?
-  createdByUserId    String
-  contacts           BusinessContact[]
-  opportunities      BusinessOpportunity[]
-  createdAt          DateTime @default(now())
-  updatedAt          DateTime @updatedAt
+model TrainerDocument {
+  id String @id @default(cuid())
+  trainerProfileId String
+  kind String // IDENTITE | DIPLOME | CERTIFICATION | DECLARATION_ACTIVITE | ASSURANCE | AUTRE
+  name String
+  mimeType String
+  size Int
+  sha256 String
+  fileData Bytes
+  // Seuls les fichiers scannés « clean » (fail-closed) sont enregistrés.
+  scanStatus String @default("CLEAN")
+  reviewStatus String @default("EN_ATTENTE") // EN_ATTENTE | ACCEPTE | REFUSE
+  reviewedAt DateTime?
+  reviewedByUserId String?
+  trainerProfile TrainerProfile @relation(fields: [trainerProfileId], references: [id], onDelete: Restrict)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
-  @@index([normalizedName])
-  @@index([siren])
-  @@index([kind, sector, country])
-  @@index([status, createdAt])
+  @@index([trainerProfileId, reviewStatus])
 }
 
-model BusinessContact {
-  id                 String   @id @default(cuid())
-  networkCompanyId   String
-  fullName           String
-  roleTitle          String?
-  email              String?
-  phone              String?
-  consentStatus      String   @default("INCONNU") // INCONNU, AUTORISE, REFUSE
-  sourceType         String
-  sourceRef          String?
-  sourceCollectedAt  DateTime?
-  verificationStatus String   @default("NON_VERIFIE") // NON_VERIFIE, DECLARE, VERIFIE
-  verifiedAt         DateTime?
-  notes              String?
-  createdByUserId    String
-  networkCompany     BusinessNetworkCompany @relation(fields: [networkCompanyId], references: [id], onDelete: Restrict)
-  opportunities      BusinessOpportunity[]
-  createdAt          DateTime @default(now())
-  updatedAt          DateTime @updatedAt
+model TrainerAvailability {
+  id String @id @default(cuid())
+  trainerProfileId String
+  startsAt DateTime
+  endsAt DateTime
+  kind String @default("DISPONIBLE") // DISPONIBLE | INDISPONIBLE
+  // Note privée du formateur : jamais exposée aux entreprises.
+  note String?
+  trainerProfile TrainerProfile @relation(fields: [trainerProfileId], references: [id], onDelete: Restrict)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
-  @@index([networkCompanyId])
-  @@index([email])
+  @@index([trainerProfileId, startsAt])
 }
 
-model BusinessOpportunity {
-  id                 String   @id @default(cuid())
-  reference          String   @unique
-  title              String
-  kind               String   // BESOIN, OFFRE
-  domain             String   // A, B, C, D, E, F, G (sept domaines du cahier Pôle 4)
-  sector             String?
-  country            String?
-  partnershipType    String?  // DISTRIBUTION, FOURNITURE, PARTENARIAT, INVESTISSEMENT, CESSION, REPRISE, PRESTATION, AUTRE
-  description        String
-  needOrOffer        String?
-  keywords           Json?
-  origin             String   // OWNER_PERSONNEL, APPORTEUR_EXTERNE, ENTREPRISE, SOURCING, PARTENAIRE
-  ownerKind          String   // OWNER, EXTERNE
-  ownerUserId        String
-  referrerProfileId  String?
-  networkCompanyId   String?
-  contactId          String?
-  companyNameSnapshot String?
-  qualification      String   @default("A_QUALIFIER") // A_QUALIFIER, EN_QUALIFICATION, QUALIFIE, NON_QUALIFIE
-  potentialAmount    Float?
-  potentialCurrency  String   @default("EUR")
-  potentialBasis     String   @default("DECLARE") // CONSTATE, DECLARE, ESTIME, OBJECTIF
-  status             String   @default("DECLARATION") // RECHERCHE, DECLARATION, QUALIFICATION, VERIFICATION, MATCHING, PROPOSITION, MISE_EN_RELATION, NEGOCIATION, CONTRAT, REALISATION, FACTURATION, PAIEMENT, CLOTURE
-  outcome            String   @default("EN_COURS") // EN_COURS, EN_ATTENTE, CONCLUE, PERDUE, ABANDONNEE, LITIGIEUSE
-  resultNote         String?
-  nextAction         String?
-  nextActionAt       DateTime?
-  diagnosticSummary  String?
-  diagnosticBasis    String?  // CONSTATE, DECLARE, ESTIME, OBJECTIF
-  sourceType         String
-  sourceRef          String?
-  sourceCollectedAt  DateTime?
-  verificationStatus String   @default("NON_VERIFIE") // NON_VERIFIE, DECLARE, VERIFIE
-  verifiedAt         DateTime?
-  createdByUserId    String
-  closedAt           DateTime?
-  commercialOwner    User     @relation("BusinessOpportunityCommercialOwner", fields: [ownerUserId], references: [id], onDelete: Restrict)
-  referrerProfile    ReferrerProfile? @relation(fields: [referrerProfileId], references: [id], onDelete: Restrict)
-  networkCompany     BusinessNetworkCompany? @relation(fields: [networkCompanyId], references: [id], onDelete: Restrict)
-  contact            BusinessContact? @relation(fields: [contactId], references: [id], onDelete: Restrict)
-  exchanges          BusinessExchange[]
-  commissions        BusinessCommission[]
-  contracts          BusinessContract[]
-  invoices           BusinessInvoice[]
-  payments           BusinessPayment[]
-  matchesAsSource    BusinessMatch[] @relation("BusinessMatchSource")
-  matchesAsTarget    BusinessMatch[] @relation("BusinessMatchTarget")
-  createdAt          DateTime @default(now())
-  updatedAt          DateTime @updatedAt
+model TrainingMission {
+  id String @id @default(cuid())
+  companyId String
+  // Demande entreprise qualifiée #464 à l'origine de la mission, si connue.
+  requestRecordId String?
+  trainerProfileId String?
+  family String
+  format String
+  modality String
+  level String
+  headcount Int
+  objectives String
+  status String @default("A_ASSIGNER") // A_ASSIGNER | ASSIGNEE | PLANIFIEE | EN_COURS | TERMINEE | ANNULEE
+  assignedAt DateTime?
+  assignedByUserId String?
+  createdByUserId String
+  company Company @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  trainerProfile TrainerProfile? @relation(fields: [trainerProfileId], references: [id], onDelete: Restrict)
+  sessions TrainingSession[]
+  learners TrainingLearner[]
+  evaluations TrainingEvaluation[]
+  certificates TrainingCertificate[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
-  @@index([ownerKind, status, createdAt])
-  @@index([ownerUserId, status])
-  @@index([domain, sector, country])
-  @@index([outcome, nextActionAt])
-  @@index([referrerProfileId])
-  @@index([networkCompanyId])
+  @@index([companyId, status])
+  @@index([trainerProfileId, status])
 }
 
-model BusinessExchange {
-  id            String   @id @default(cuid())
-  opportunityId String
-  kind          String   // ECHANGE, TACHE, RELANCE, RDV, APPEL, EMAIL_AUTORISE, NOTE
-  title         String
-  body          String?
-  status        String   @default("A_FAIRE") // A_FAIRE, FAIT, ANNULE
-  dueAt         DateTime?
-  doneAt        DateTime?
-  visibility    String   @default("OWNER_ONLY") // OWNER_ONLY, PARTAGE_APPORTEUR
-  actorUserId   String
-  opportunity   BusinessOpportunity @relation(fields: [opportunityId], references: [id], onDelete: Restrict)
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+model TrainingSession {
+  id String @id @default(cuid())
+  missionId String
+  title String
+  startsAt DateTime
+  endsAt DateTime
+  modality String
+  location String?
+  status String @default("PLANIFIEE") // PLANIFIEE | REALISEE | ANNULEE
+  mission TrainingMission @relation(fields: [missionId], references: [id], onDelete: Restrict)
+  evaluations TrainingEvaluation[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
-  @@index([opportunityId, createdAt])
-  @@index([status, dueAt])
+  @@index([missionId, startsAt])
 }
 
-model BusinessCommission {
-  id                String   @id @default(cuid())
-  opportunityId     String
-  beneficiaryKind   String   // OWNER, APPORTEUR, PARTENAIRE, CONSEIL
-  beneficiaryUserId String?
-  referrerProfileId String?
-  type              String   // FORFAITAIRE, PROPORTIONNELLE
-  amount            Float?
-  ratePercent       Float?
-  baseAmount        Float?
-  baseDescription   String?
-  trigger           String
-  contractRef       String?
-  currency          String   @default("EUR")
-  status            String   @default("PREVUE") // PREVUE, A_VALIDER, VALIDEE, FACTUREE, ENCAISSEE, REVERSEE, LITIGIEUSE, ANNULEE
-  dueAt             DateTime?
-  validatedByUserId String?
-  validatedAt       DateTime?
-  decisionNote      String?
-  opportunity       BusinessOpportunity @relation(fields: [opportunityId], references: [id], onDelete: Restrict)
-  referrerProfile   ReferrerProfile? @relation(fields: [referrerProfileId], references: [id], onDelete: Restrict)
-  invoices          BusinessInvoice[]
-  createdAt         DateTime @default(now())
-  updatedAt         DateTime @updatedAt
+model TrainingLearner {
+  id String @id @default(cuid())
+  missionId String
+  // Isolation entreprise dénormalisée : toujours égale à mission.companyId,
+  // revérifiée côté serveur à chaque écriture et lecture.
+  companyId String
+  // Compte salarié existant, optionnel : ouvre l'espace salarié isolé.
+  userId String?
+  displayName String
+  email String?
+  mission TrainingMission @relation(fields: [missionId], references: [id], onDelete: Restrict)
+  company Company @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  user User? @relation(fields: [userId], references: [id], onDelete: Restrict)
+  evaluations TrainingEvaluation[]
+  certificates TrainingCertificate[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
-  @@index([opportunityId, status])
-  @@index([beneficiaryKind, status])
-  @@index([referrerProfileId, status])
+  @@unique([missionId, userId])
+  @@index([companyId, missionId])
+  @@index([userId])
 }
 
-model BusinessContract {
-  id            String   @id @default(cuid())
-  opportunityId String
-  title         String
-  reference     String?
-  parties       String?
-  amount        Float?
-  currency      String   @default("EUR")
-  status        String   @default("BROUILLON") // BROUILLON, EN_NEGOCIATION, SIGNE, EN_COURS, TERMINE, RESILIE, LITIGIEUX
-  signedAt      DateTime?
-  documentRef   String?
-  opportunity   BusinessOpportunity @relation(fields: [opportunityId], references: [id], onDelete: Restrict)
-  invoices      BusinessInvoice[]
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+model TrainingEvaluation {
+  id String @id @default(cuid())
+  missionId String
+  sessionId String?
+  learnerId String?
+  authorKind String // ENTREPRISE | SALARIE | FORMATEUR | OWNER
+  authorUserId String
+  rating Int?
+  comment String?
+  mission TrainingMission @relation(fields: [missionId], references: [id], onDelete: Restrict)
+  session TrainingSession? @relation(fields: [sessionId], references: [id], onDelete: Restrict)
+  learner TrainingLearner? @relation(fields: [learnerId], references: [id], onDelete: Restrict)
+  createdAt DateTime @default(now())
 
-  @@index([opportunityId, status])
+  @@index([missionId, createdAt])
 }
 
-model BusinessInvoice {
-  id            String   @id @default(cuid())
-  opportunityId String
-  contractId    String?
-  commissionId  String?
-  reference     String
-  kind          String   @default("HONORAIRES") // HONORAIRES, COMMISSION, AUTRE
-  amountHt      Float
-  amountTtc     Float?
-  currency      String   @default("EUR")
-  status        String   @default("BROUILLON") // BROUILLON, EMISE, EN_ATTENTE_PAIEMENT, PAYEE, PARTIELLEMENT_PAYEE, EN_RETARD, ANNULEE, LITIGIEUSE
-  issuedAt      DateTime?
-  dueAt         DateTime?
-  opportunity   BusinessOpportunity @relation(fields: [opportunityId], references: [id], onDelete: Restrict)
-  contract      BusinessContract? @relation(fields: [contractId], references: [id], onDelete: Restrict)
-  commission    BusinessCommission? @relation(fields: [commissionId], references: [id], onDelete: Restrict)
-  payments      BusinessPayment[]
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+model TrainingCertificate {
+  id String @id @default(cuid())
+  missionId String
+  learnerId String
+  reference String @unique
+  // Attestation de participation uniquement : aucune certification officielle.
+  status String @default("EMISE") // EMISE | REVOQUEE
+  issuedAt DateTime @default(now())
+  issuedByUserId String
+  revokedAt DateTime?
+  mission TrainingMission @relation(fields: [missionId], references: [id], onDelete: Restrict)
+  learner TrainingLearner @relation(fields: [learnerId], references: [id], onDelete: Restrict)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
-  @@index([opportunityId, status])
-  @@index([status, dueAt])
-}
-
-model BusinessPayment {
-  id            String   @id @default(cuid())
-  opportunityId String
-  invoiceId     String?
-  direction     String   // ENCAISSEMENT, REVERSEMENT
-  amount        Float
-  currency      String   @default("EUR")
-  status        String   @default("PREVU") // PREVU, ENCAISSE, REVERSE, ECHOUE, ANNULE
-  method        String?
-  reference     String?
-  dueAt         DateTime?
-  paidAt        DateTime?
-  opportunity   BusinessOpportunity @relation(fields: [opportunityId], references: [id], onDelete: Restrict)
-  invoice       BusinessInvoice? @relation(fields: [invoiceId], references: [id], onDelete: Restrict)
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
-
-  @@index([opportunityId, status])
-  @@index([direction, status])
-}
-
-model BusinessMatch {
-  id                  String   @id @default(cuid())
-  sourceOpportunityId String
-  targetOpportunityId String
-  score               Int
-  reasons             Json
-  gaps                Json
-  status              String   @default("PROPOSE") // PROPOSE, VALIDE_OWNER, REFUSE_OWNER
-  validatedByUserId   String?
-  validatedAt         DateTime?
-  decisionNote        String?
-  sourceOpportunity   BusinessOpportunity @relation("BusinessMatchSource", fields: [sourceOpportunityId], references: [id], onDelete: Restrict)
-  targetOpportunity   BusinessOpportunity @relation("BusinessMatchTarget", fields: [targetOpportunityId], references: [id], onDelete: Restrict)
-  createdAt           DateTime @default(now())
-  updatedAt           DateTime @updatedAt
-
-  @@unique([sourceOpportunityId, targetOpportunityId])
-  @@index([status, score])
+  @@unique([missionId, learnerId])
+  @@index([learnerId])
 }

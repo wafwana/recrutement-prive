@@ -61,9 +61,9 @@ export default function HomePage() {
         <div className="mx-auto mb-8 max-w-3xl text-center">
           <p className="text-[10px] font-bold uppercase tracking-[0.24em] text-[#F97316]">Notre cœur de métier</p>
           <h2 id="activities-heading" className="mt-3 font-serif text-3xl text-[#081625] md:text-4xl">Le recrutement et la chasse de talents</h2>
-          <p className="mt-3 text-sm leading-7 text-slate-600">Deux piliers au même niveau d'exigence : le recrutement et l'apport d'affaires. Les solutions technologiques et la formation IA les appuient au quotidien.</p>
+          <p className="mt-3 text-sm leading-7 text-slate-600">Nous accompagnons en priorité les entreprises dans leurs recrutements et les candidats dans leur évolution professionnelle. Nos deux autres expertises complètent cette activité.</p>
         </div>
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid gap-4 md:grid-cols-[1.5fr_1fr_1fr]">
           <article className="group flex flex-col border-2 border-[#F97316] bg-[#081625] p-7 text-white shadow-lg md:p-8">
             <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#F97316]">Pôle 1 · Cœur de métier</span>
             <h3 className="mt-4 font-serif text-3xl">Cabinet de recrutement & chasse de têtes</h3>
@@ -85,15 +85,6 @@ export default function HomePage() {
             <p className="mt-3 text-sm leading-6 text-slate-600">Accompagnement des organisations dans la compréhension et les usages professionnels de l’intelligence artificielle.</p>
             <span className="mt-6 inline-flex text-[10px] font-bold uppercase tracking-[0.12em] text-[#F97316]">Découvrir cette expertise →</span>
           </a>
-          <article className="group flex flex-col border-2 border-[#F97316] bg-[#081625] p-7 text-white shadow-lg md:p-8">
-            <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#F97316]">Pôle 4 · Pilier commercial</span>
-            <h3 className="mt-4 font-serif text-3xl">Apport d’affaires & développement commercial</h3>
-            <p className="mt-3 text-sm leading-6 text-white/80">Prospection B2B, fournisseurs et import-export, partenariats, investissements et rentabilité : besoins et offres rapprochés par un matching expliqué, validé par un humain, puis suivis jusqu’au contrat et au paiement.</p>
-            <div className="mt-7 flex flex-wrap gap-3">
-              <a href="/apport-affaires" className="inline-flex items-center bg-[#F97316] px-4 py-3 text-xs font-bold uppercase tracking-[0.08em] text-white transition hover:bg-[#e85b0b] focus:outline-none focus:ring-2 focus:ring-white">Présenter un besoin →</a>
-              <a href="/inscription" className="inline-flex items-center border border-white/60 px-4 py-3 text-xs font-bold uppercase tracking-[0.08em] text-white transition hover:border-[#F97316] hover:text-[#F97316] focus:outline-none focus:ring-2 focus:ring-white">Devenir apporteur →</a>
-            </div>
-          </article>
         </div>
         <div className="mt-5 border-l-4 border-[#F97316] bg-white px-5 py-4 text-sm leading-6 text-slate-600">
           <strong className="text-[#081625]">Notre exigence de matching :</strong> chaque mise en relation est étudiée au regard des compétences, de l’expérience, des attentes et de la mobilité. Les coordonnées des candidats ne sont pas commercialisées.
@@ -193,30 +184,11 @@ export default function HomePage() {
         </div>
         <div>
           <p className="text-sm leading-7 text-slate-600">Des formations et un accompagnement progressif pour comprendre les usages de l’IA, choisir les outils adaptés, gagner en efficacité et intégrer ces solutions dans les activités professionnelles. Le programme est défini selon le niveau et les objectifs de chaque organisation. L’accès à cette offre se fait depuis votre compte entreprise, après inscription.</p>
-          <a href="/inscription/entreprise" className="mt-6 inline-flex border border-[#F97316] px-5 py-3 text-[10px] font-bold uppercase tracking-[0.16em] text-[#c94f0a] transition hover:bg-[#F97316] hover:text-white">Créer mon compte entreprise →</a>
+          <a href="/formation-ia" className="mt-6 inline-flex border border-[#F97316] px-5 py-3 text-[10px] font-bold uppercase tracking-[0.16em] text-[#c94f0a] transition hover:bg-[#F97316] hover:text-white">Découvrir la formation IA →</a>
         </div>
       </div>
     </section>
-    <section id="apport-affaires" aria-labelledby="business-development-heading" className="bg-[#081625] px-5 py-16 text-white md:px-10">
-      <div className="mx-auto grid max-w-6xl gap-8 md:grid-cols-[1.2fr_1fr] md:items-center">
-        <div>
-          <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#F97316]">Pôle 4 · Apport d’affaires & développement commercial</p>
-          <h2 id="business-development-heading" className="mt-3 font-serif text-3xl md:text-4xl">Vos prochaines affaires, rapprochées et suivies jusqu’au paiement</h2>
-          <p className="mt-4 text-sm leading-7 text-white/75">Sept domaines pilotés par le cabinet : prospection B2B, produits et fournisseurs import-export, partenariats, investissements et cessions, entreprises en difficulté, optimisation des coûts et des stocks, logiciels et IA. Chaque besoin et chaque offre sont qualifiés, rapprochés avec un matching expliqué — raisons et écarts à l’appui — et aucune mise en relation n’a lieu sans validation humaine. Conditions financières contractualisées avant chaque opération ; les opérations réglementées sont traitées avec les professionnels habilités requis.</p>
-          <div className="mt-6 flex flex-wrap gap-3">
-            <a href="/apport-affaires" className="inline-flex min-h-11 items-center bg-[#F97316] px-5 py-3 text-[10px] font-bold uppercase tracking-[0.16em] text-white transition hover:bg-[#e85b0b] focus:outline-none focus:ring-2 focus:ring-white">Découvrir le Pôle 4 →</a>
-            <a href="/inscription/entreprise" className="inline-flex min-h-11 items-center border border-white/60 px-5 py-3 text-[10px] font-bold uppercase tracking-[0.16em] text-white transition hover:border-[#F97316] hover:text-[#F97316] focus:outline-none focus:ring-2 focus:ring-white">Présenter un besoin d’entreprise →</a>
-            <a href="/inscription" className="inline-flex min-h-11 items-center border border-white/60 px-5 py-3 text-[10px] font-bold uppercase tracking-[0.16em] text-white transition hover:border-[#F97316] hover:text-[#F97316] focus:outline-none focus:ring-2 focus:ring-white">Devenir apporteur →</a>
-          </div>
-        </div>
-        <ul className="grid gap-3 text-sm" aria-label="Domaines du Pôle 4">
-          {["A · Prospection B2B", "B · Produits, fournisseurs & import-export", "C · Apport d’affaires & partenariats", "D · Investissements, acquisitions & cessions", "E · Entreprises en difficulté & rentabilité", "F · Optimisation des coûts & des stocks", "G · Logiciels, transformation numérique & IA"].map((domain) => (
-            <li key={domain} className="border border-white/15 bg-white/5 px-4 py-3">{domain}</li>
-          ))}
-        </ul>
-      </div>
-    </section>
-    <section id="contact" className="mx-auto w-[min(1180px,calc(100%-40px))] py-16 md:w-[min(1180px,calc(100%-72px))] md:py-20" aria-label="Demande de contact pour les quatre pôles"><PublicLeadForm /></section>
+    <section id="contact" className="mx-auto w-[min(1180px,calc(100%-40px))] py-16 md:w-[min(1180px,calc(100%-72px))] md:py-20" aria-label="Demande de contact pour les trois activités"><PublicLeadForm /></section>
     <section className="rp-final-cta"><div className="rp-final-icon" aria-hidden="true">●●●</div><div><strong>{t("final_cta_title")}</strong><span>{t("final_cta_text")}</span></div><ArrowButton href="#contact" outline>{t("final_cta_button")} &nbsp; →</ArrowButton></section>
     <footer className="rp-footer"><div className="rp-footer-brand"><a href="#accueil" className="rp-brand"><span className="rp-logo">RP</span><span className="rp-brand-copy"><strong>RECRUTEMENT PRIVÉ</strong><small>EXPERT RECRUTEMENT</small></span></a><p>{t("footer_tagline_line_1")}<br />{t("footer_tagline_line_2")}</p><div className="rp-socials"><span>in</span><span>𝕏</span><span>◎</span><span>▶</span></div></div><div><h3>{t("footer_navigation")}</h3>{nav.map(([key, href]) => <a key={key} href={href}>{t(key)}</a>)}</div><div><h3>{t("footer_useful_links")}</h3><a href="/offres">{t("footer_jobs")}</a><a href="#candidats">{t("footer_training")}</a><a href="/espace/entreprise">{t("footer_company_space")}</a><a href="/espace">{t("footer_candidate_space")}</a><a href="/mentions-legales">{t("footer_legal")}</a><a href="/politique-confidentialite">{t("footer_privacy")}</a><a href="#accueil">{t("footer_sitemap")}</a></div><div><h3>{t("footer_contact")}</h3><a href="mailto:contact@recrutement-prive.com">✉ &nbsp; contact@recrutement-prive.com</a><span>⌖ &nbsp; Saint-Amand-les-Eaux, France</span></div><div className="rp-copyright">© 2026 Recrutement Privé. {t("footer_rights")}</div></footer>
   </main>;
