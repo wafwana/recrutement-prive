@@ -193,3 +193,9 @@ Règles :
 - État : construit localement sur branche empilée #469, PR à publier, non fusionné, aucune migration nouvelle, production non vérifiée.
 - Périmètre : parcours entreprise/fournisseur/investisseur/partenaire des 7 domaines A-G (demande qualifiée guidée, domaine D réglementé aux habilités), propositions anonymisées visibles uniquement après validation OWNER avec réponse tracée, transitions fermées négociations/contrats/factures/paiements/litiges, commissions/honoraires sans taux par défaut, rentabilité par domaine et pays (prévisionnel/contractuel/facturé/encaissé/net séparés, retards/litiges).
 - Preuves locales : `test:pole-4-parcours`, typecheck et build à confirmer dans la PR.
+
+## Pôle 4 — Sécurité globale finale et interface des quatre pôles (17/12/2026)
+
+- Corps JSON borné 64 Ko et limites généreuses par compte sur écritures/assistant Pôle 4, via le limiteur du socle ; antivirus existant inchangé, aucun nouveau garde-fou métier bloquant.
+- Accueil : pôles présentés dans l'ordre 1-2-3-4, Pôles 1 et 4 mis en avant à égalité même si le 4 est en dernier.
+- Preuves locales : `test:pole-4-securite-globale`, typecheck et build à confirmer dans la PR. Fusion, migration et production OWNER.

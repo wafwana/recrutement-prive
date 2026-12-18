@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { findCompanyDuplicates, normalizeCompanyName } from "@/lib/apport-affaires/business";
 import { parseSourcingRows } from "@/lib/apport-affaires/crm";
-import { auditPole4, requireOwnerActor, withPole4 } from "@/lib/apport-affaires/server";
+import { auditPole4, requireOwnerActor, withPole4, pole4RateGuard, readPole4Json } from "@/lib/apport-affaires/server";
 
 // Sourcing commercial gouverné : import OWNER (lignes JSON ou CSV) dans le
 // réseau Pôle 4, provenance obligatoire, NON_VERIFIE par défaut, anti-doublons
@@ -44,7 +44,8 @@ export async function POST(request: Request) {
   return withPole4(async () => {
     const actor = await requireOwnerActor();
     if (actor instanceof NextResponse) return actor;
-    const body = await request.json().catch(() => null) as Record<string, unknown> | null;
+    const limited = pole4RateGuard(actor, "write"); if (limited) return limited;
+    const body = await readPole4Json(request) as Record<string, unknown> | null;
     const parsed = parseSourcingRows(body);
     if (!parsed) {
       return NextResponse.json(

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { buildAgenda, diagnosticProgress, parseDiagnosticState } from "@/lib/apport-affaires/crm";
-import { auditPole4, requireOwnerActor, withPole4 } from "@/lib/apport-affaires/server";
+import { auditPole4, requireOwnerActor, withPole4, pole4RateGuard, readPole4Json } from "@/lib/apport-affaires/server";
 
 // CRM Pôle 4 : agenda relances/tâches classé par échéance et diagnostic
 // entreprise outillé en 10 étapes (constaté/déclaré/estimé/objectif par
@@ -40,7 +40,8 @@ export async function PATCH(request: Request) {
   return withPole4(async () => {
     const actor = await requireOwnerActor();
     if (actor instanceof NextResponse) return actor;
-    const body = await request.json().catch(() => null) as Record<string, unknown> | null;
+    const limited = pole4RateGuard(actor, "write"); if (limited) return limited;
+    const body = await readPole4Json(request) as Record<string, unknown> | null;
 
     if (body?.action === "diagnostic") {
       const opportunityId = typeof body.opportunityId === "string" ? body.opportunityId : "";
