@@ -3,6 +3,7 @@ import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { readFile } from "node:fs/promises";
 import { createHash, randomBytes } from "node:crypto";
+import { createServer, type Server } from "node:net";
 import { hashPassword, hashToken } from "@/lib/password-crypto";
 import { prisma } from "@/lib/prisma";
 import { ingestAnalyzedCvIntakes } from "@/lib/sourcing/ingest";
@@ -47,6 +48,29 @@ async function waitForServer(child: ReturnType<typeof spawn>, getOutput: () => s
   throw new Error(`Next.js server did not become ready within 60 seconds.\n${getOutput()}`);
 }
 
+// The production server (next start) requires a ClamAV scan for CV intake
+// and fails closed when no scanner is configured. When the environment does
+// not provide a real scanner, run a minimal local INSTREAM responder that
+// reports the synthetic fixture as clean, mirroring tests/file-scan.test.ts.
+async function startFakeClamAv(): Promise<{ server: Server; port: number }> {
+  const server = createServer((socket) => {
+    let received = Buffer.alloc(0);
+    socket.on("data", (chunk) => {
+      received = Buffer.concat([received, chunk]);
+      if (received.length >= 4 && received.subarray(-4).equals(Buffer.alloc(4))) {
+        socket.end("stream: OK\0");
+      }
+    });
+  });
+  await new Promise<void>((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(0, "127.0.0.1", resolve);
+  });
+  const address = server.address();
+  if (!address || typeof address === "string") throw new Error("Fake ClamAV server did not bind a TCP port");
+  return { server, port: address.port };
+}
+
 async function main() {
   const suffix = Date.now().toString();
   const email = `e2e.owner.http.${suffix}@example.test`;
@@ -61,6 +85,7 @@ async function main() {
   let testCompanyId: string | null = null;
   let testJobId: string | null = null;
   let child: ReturnType<typeof spawn> | null = null;
+  let clamAvServer: Server | null = null;
   let serverOutput = "";
   const jar = new Map<string, string>();
   const adminJar = new Map<string, string>();
@@ -105,6 +130,14 @@ async function main() {
     });
     consultantId = consultant.id;
 
+    const clamAvEnv: Record<string, string> = {};
+    if (!process.env.CLAMAV_HOST?.trim()) {
+      const fakeClamAv = await startFakeClamAv();
+      clamAvServer = fakeClamAv.server;
+      clamAvEnv.CLAMAV_HOST = "127.0.0.1";
+      clamAvEnv.CLAMAV_PORT = String(fakeClamAv.port);
+    }
+
     child = spawn(process.execPath, [
       "node_modules/next/dist/bin/next",
       "start",
@@ -113,6 +146,7 @@ async function main() {
     ], {
       env: {
         ...process.env,
+        ...clamAvEnv,
         PORT: String(PORT),
         HOSTNAME: "127.0.0.1",
         AUTH_SECRET: process.env.AUTH_SECRET || "ci-http-e2e-secret-32-characters-minimum",
@@ -594,6 +628,9 @@ async function main() {
     if (child && child.exitCode === null) {
       child.kill("SIGTERM");
       await Promise.race([once(child, "exit"), new Promise((resolve) => setTimeout(resolve, 3000))]);
+    }
+    if (clamAvServer) {
+      await new Promise<void>((resolve) => clamAvServer?.close(() => resolve()));
     }
     for (const key of AI_ENV_KEYS) {
       const original = originalAiEnv[key];
