@@ -69,6 +69,20 @@ async function searchPublicCompanies(identifier: string): Promise<{ results: Rec
   return { results, sourceUrl };
 }
 
+// Recherche libre (nom, SIREN, mot-clé) sur le même registre public :
+// passerelle sourcing entreprises, provenance et date conservées.
+export async function searchPublicCompaniesByQuery(
+  rawQuery: string, limit = 10,
+): Promise<PublicCompanyIdentity[]> {
+  const query = rawQuery.trim().slice(0, 120);
+  if (query.length < 2) return [];
+  const { results, sourceUrl } = await searchPublicCompanies(query);
+  return results
+    .map((result) => toCompanyIdentity(result, sourceUrl))
+    .filter((identity) => Boolean(identity.name))
+    .slice(0, Math.max(1, Math.min(25, limit)));
+}
+
 export async function lookupCompanyBySiret(rawSiret: string): Promise<PublicCompanyIdentity | null> {
   const siret = normalizeSiret(rawSiret);
   if (!/^\d{14}$/.test(siret)) return null;

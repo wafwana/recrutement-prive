@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { scoreBusinessMatch } from "@/lib/apport-affaires/business";
+import { scoreBusinessMatchTaxonomy } from "@/lib/apport-affaires/passerelles";
 import { auditPole4, requireOwnerActor, withPole4, pole4RateGuard, readPole4Json } from "@/lib/apport-affaires/server";
 
 // Matching commercial : proposition déterministe expliquée, validation humaine
@@ -24,7 +24,7 @@ export async function POST(request: Request) {
       prisma.businessOpportunity.findUnique({ where: { id: targetId } }),
     ]);
     if (!source || !target) return NextResponse.json({ error: "Opportunité introuvable." }, { status: 404 });
-    const scored = scoreBusinessMatch(source, target);
+    const scored = scoreBusinessMatchTaxonomy(source, target);
     if (!scored.eligible && decision === "VALIDE_OWNER") {
       return NextResponse.json(
         { error: "Rapprochement non éligible au seuil de matching : qualifiez d'abord les dossiers.", gaps: scored.gaps },

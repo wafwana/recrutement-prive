@@ -74,7 +74,8 @@
     "test:pole-4-ecosysteme": "node --import tsx --test tests/pole-4-ecosysteme.test.ts",
     "test:pole-4-parcours": "node --import tsx --test tests/pole-4-parcours.test.ts",
     "test:pole-4-securite-globale": "node --import tsx --test tests/pole-4-securite-globale.test.ts",
-    "test:pole-4-comptabilite": "node --import tsx --test tests/pole-4-comptabilite.test.ts"
+    "test:pole-4-comptabilite": "node --import tsx --test tests/pole-4-comptabilite.test.ts",
+    "test:pole-4-passerelles": "node --import tsx --test tests/pole-4-passerelles.test.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
