@@ -147,3 +147,10 @@ le décide, notifications e-mail apporteurs.
 - **Assistant commercial local** : OWNER et apporteur (compteurs cloisonnés), intentions fermées, refus des coordonnées, aucun fournisseur IA, message non conservé.
 - **Notifications** : catégorie `apport` du service existant (préférences, désinscription, anti-spam, déduplication) vers l'apporteur sur profil/dossier/commission, sans montant ni coordonnée.
 - **Carte mondiale** : filtre par continent en plus de la liste accessible par pays.
+
+## Parcours acteurs et finance complète (lot empilé écosystème)
+
+- `/espace/entreprise/apport-affaires` : entreprise, fournisseur, investisseur ou partenaire présente une demande qualifiée dans les 7 domaines A-G (questions guidées par domaine, domaine D avec cadre réglementé), suit ses seuls dossiers, contrats et factures.
+- Propositions : uniquement les rapprochements validés par l'OWNER, contrepartie anonymisée (domaine, secteur, pays, score, raisons, écarts), acceptation/refus tracés, aucun contact direct ni coordonnée.
+- Finance OWNER : transitions fermées contrats (négociation → signé → en cours → terminé/résilié/litige), factures (émise → attente/partielle/payée/retard/litige), paiements (prévu → encaissé/reversé/échoué), commissions/honoraires sans taux par défaut.
+- Rentabilité cockpit : par domaine et par pays, prévisionnel/contractuel/facturé/encaissé/reversé/net séparés, négociations, conversion, retards et litiges.
