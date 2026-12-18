@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { canTransitionCommission, parseCommissionInput } from "@/lib/apport-affaires/business";
-import { canTransitionFinance } from "@/lib/apport-affaires/parcours";
 import { auditPole4, requireOwnerActor, withPole4 } from "@/lib/apport-affaires/server";
 import { apportContent, notifyUserAsync } from "@/lib/notifications/service";
 
@@ -124,34 +123,13 @@ export async function POST(request: Request) {
   });
 }
 
-// Arbitrage OWNER : commissions, contrats, factures, paiements et litiges,
-// transitions fermées, validation tracée. Aucun taux par défaut.
+// Arbitrage OWNER des commissions : transitions fermées, validation tracée.
 export async function PATCH(request: Request) {
   return withPole4(async () => {
     const actor = await requireOwnerActor();
     if (actor instanceof NextResponse) return actor;
     const body = await request.json().catch(() => null) as Record<string, unknown> | null;
     const id = typeof body?.id === "string" ? body.id : "";
-    const entity = typeof body?.entity === "string" ? body.entity : "commission";
-    const toStatus = typeof body?.to === "string" ? body.to : "";
-    if (entity !== "commission") {
-      const delegate = entity === "contract" ? prisma.businessContract
-        : entity === "invoice" ? prisma.businessInvoice
-        : entity === "payment" ? prisma.businessPayment : null;
-      if (!delegate) return NextResponse.json({ error: "Entité financière inconnue." }, { status: 400 });
-      const current = await (delegate as any).findUnique({ where: { id } });
-      if (!current) return NextResponse.json({ error: "Élément financier introuvable." }, { status: 404 });
-      if (!canTransitionFinance(entity, current.status, toStatus)) {
-        return NextResponse.json({ error: `Transition interdite : ${current.status} → ${toStatus || "?"}.` }, { status: 409 });
-      }
-      const data: Record<string, unknown> = { status: toStatus };
-      if (entity === "contract" && toStatus === "SIGNE" && !current.signedAt) data.signedAt = new Date();
-      if (entity === "invoice" && toStatus === "EMISE" && !current.issuedAt) data.issuedAt = new Date();
-      if (entity === "payment" && ["ENCAISSE", "REVERSE"].includes(toStatus) && !current.paidAt) data.paidAt = new Date();
-      const updated = await (delegate as any).update({ where: { id }, data });
-      await auditPole4(actor, "POLE4_FINANCE_TRANSITION", entity, id, { from: current.status, to: toStatus });
-      return NextResponse.json({ available: true, [entity]: updated });
-    }
     const commission = await prisma.businessCommission.findUnique({ where: { id } });
     if (!commission) return NextResponse.json({ error: "Commission introuvable." }, { status: 404 });
     const to = typeof body?.to === "string" ? body.to : "";
