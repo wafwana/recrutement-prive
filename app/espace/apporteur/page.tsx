@@ -4,7 +4,6 @@ import { prisma } from "@/lib/prisma";
 import { isPole4TableMissing } from "@/lib/apport-affaires/business";
 import { auditPole4, opportunitySelect } from "@/lib/apport-affaires/server";
 import ApporteurSpace from "./ApporteurSpace";
-import Pole4Guide from "@/app/apport-affaires/Pole4Guide";
 
 export const dynamic = "force-dynamic";
 
@@ -80,5 +79,5 @@ export default async function ApporteurPage() {
     );
   }
 
-  return (<><ApporteurSpace data={JSON.parse(JSON.stringify(data))} /><Pole4Guide audience="APPORTEUR" /></>);
+  return <ApporteurSpace data={JSON.parse(JSON.stringify(data))} />;
 }
