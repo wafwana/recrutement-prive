@@ -7,6 +7,7 @@ import ContextBackButton from "@/components/navigation/ContextBackButton";
 import OwnerWorkspaceNavigation from "@/components/owner/OwnerWorkspaceNavigation";
 import RoleWorkspaceNavigation from "@/components/workspace/RoleWorkspaceNavigation";
 import WorkspaceAssistant from "@/components/workspace/WorkspaceAssistant";
+import InesAssistant from "@/components/owner/InesAssistant";
 import { getUserPermissions, type Permission } from "@/lib/auth/permissions";
 import ReturnToSiteLink from "@/components/navigation/ReturnToSiteLink";
 
@@ -50,7 +51,7 @@ export default async function EspaceLayout({ children }: { children: ReactNode }
       {workspaceRole ? <RoleWorkspaceNavigation role={workspaceRole} techSolutionsAllowed={consultantPermissions.includes("TECH_SOLUTIONS_MANAGE")} /> : null}
       <ContextBackButton />
       {children}
-      {assistantRole ? <WorkspaceAssistant role={assistantRole} /> : null}
+      {role === "OWNER" ? <InesAssistant /> : assistantRole ? <WorkspaceAssistant role={assistantRole} /> : null}
     </main>
   );
 }

@@ -8,6 +8,8 @@ const sections = [
         Le service Recrutement Privé est l’éditeur du présent site et organise les traitements
         nécessaires à son fonctionnement. Pour toute question ou demande relative à vos données,
         vous pouvez écrire à <a className="text-[#f97316] underline" href="mailto:contact@recrutement-prive.com">contact@recrutement-prive.com</a>.
+        Le responsable de traitement est WAFWANA WA KALAMBA, entrepreneur individuel
+        (SIREN 521 880 005), 13, résidence des Cascades, 59230 Saint-Amand-les-Eaux.
         Les coordonnées juridiques complètes de l’éditeur sont à consulter dans les mentions légales.
       </p>
     ),
@@ -145,8 +147,9 @@ export default function PolitiqueConfidentialitePage() {
         <div className="mt-8 border border-[#f97316]/25 bg-[#f97316]/5 p-4 text-sm leading-6 text-white/70">
           <strong className="text-white">Information importante :</strong> cette version décrit les
           traitements identifiables à partir des parcours actuellement présents sur le site.
-          Les coordonnées juridiques complètes de l’éditeur, les durées de conservation par catégorie
-          et la liste exhaustive des prestataires doivent encore être validées et complétées par l’éditeur.
+          Les durées de conservation par catégorie et la liste exhaustive des prestataires
+          doivent encore être validées et complétées par l’éditeur avant d’être présentées
+          comme des engagements. Un projet détaillé est en cours de validation.
         </div>
         <div className="mt-10 space-y-9">
           {sections.map((section) => (
