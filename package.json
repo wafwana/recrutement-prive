@@ -74,7 +74,8 @@
     "test:candidate-job-search": "node --import tsx --test tests/candidate-job-search-feedback.test.ts",
     "test:pole-2-client-request": "node --import tsx --test tests/pole-2-client-request.test.ts",
     "test:pole-3-formation": "node --import tsx --test tests/pole-3-formation.test.ts",
-    "test:ines-owner": "node --import tsx --test tests/ines-owner.test.ts"
+    "test:ines-owner": "node --import tsx --test tests/ines-owner.test.ts",
+    "test:pole-3-trainer-foundations": "node --import tsx --test tests/pole-3-trainer-foundations.test.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
