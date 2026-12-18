@@ -4,7 +4,6 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "test:account-settings": "node --import tsx --test tests/account-settings-notifications.test.ts",
     "build": "prisma generate && next build",
     "start": "next start",
     "lint": "eslint .",
@@ -74,7 +73,7 @@
     "test:sourcing-fr-notifications": "node --import tsx --test tests/sourcing-fr-notifications.test.ts",
     "test:candidate-job-search": "node --import tsx --test tests/candidate-job-search-feedback.test.ts",
     "test:pole-2-client-request": "node --import tsx --test tests/pole-2-client-request.test.ts",
-    "test:offer-url-import": "node --import tsx --test tests/offer-url-import.test.ts"
+    "test:ines-owner": "node --import tsx --test tests/ines-owner.test.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
