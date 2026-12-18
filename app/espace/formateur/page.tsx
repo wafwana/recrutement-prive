@@ -4,7 +4,6 @@ import { prisma } from "@/lib/prisma";
 import { FOUNDATIONS_UNAVAILABLE, isFoundationsTableMissing, profileStatusFromApplication } from "@/lib/formation/foundations";
 import { listTrainingRecords } from "@/lib/formation/request-store";
 import TrainerSpace from "./TrainerSpace";
-import FormationAssistantPanel from "@/components/formation/FormationAssistantPanel";
 
 export const dynamic = "force-dynamic";
 
@@ -16,7 +15,6 @@ export default async function TrainerSpacePage() {
   if (session.user.role === "OWNER" || session.user.role === "ADMIN") redirect("/espace");
 
   let content: React.ReactNode;
-  let panels: React.ReactNode = null;
   try {
     const profile = await prisma.trainerProfile.findUnique({ where: { userId: session.user.id } });
     const applications = (await listTrainingRecords())
@@ -65,7 +63,6 @@ export default async function TrainerSpacePage() {
         hasApplication={hasApplication}
       />
     );
-    if (profile) panels = <div className="mt-10"><FormationAssistantPanel /></div>;
   } catch (error) {
     if (!isFoundationsTableMissing(error)) throw error;
     content = (
@@ -86,7 +83,6 @@ export default async function TrainerSpacePage() {
           disponibilités privées et missions assignées. Aucune validation ne vaut reconnaissance officielle.
         </p>
         <div className="mt-8">{content}</div>
-        {panels}
       </div>
     </main>
   );

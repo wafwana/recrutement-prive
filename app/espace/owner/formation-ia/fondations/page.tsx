@@ -4,8 +4,6 @@ import { prisma } from "@/lib/prisma";
 import { FOUNDATIONS_UNAVAILABLE, isFoundationsTableMissing } from "@/lib/formation/foundations";
 import { listTrainingRecords } from "@/lib/formation/request-store";
 import OwnerFoundationsBoard from "./OwnerFoundationsBoard";
-import TrainerMatchingPanel from "@/components/formation/TrainerMatchingPanel";
-import FormationAssistantPanel from "@/components/formation/FormationAssistantPanel";
 
 export const dynamic = "force-dynamic";
 
@@ -17,7 +15,6 @@ export default async function OwnerFoundationsPage() {
   if (session.user.role !== "OWNER") redirect("/espace");
 
   let content: React.ReactNode;
-  let panels: React.ReactNode = null;
   try {
     const [profiles, missions, companies, records] = await Promise.all([
       prisma.trainerProfile.findMany({
@@ -76,18 +73,6 @@ export default async function OwnerFoundationsPage() {
         requests={requests}
       />
     );
-    panels = (
-      <div className="mt-10 space-y-10">
-        <TrainerMatchingPanel
-          endpoint="/api/owner/formation/matching"
-          missions={missions.map((m) => ({
-            id: m.id,
-            label: `${m.family.replaceAll("_", " ")} · ${m.company.name} · ${m.status.replaceAll("_", " ")}`,
-          }))}
-        />
-        <FormationAssistantPanel />
-      </div>
-    );
   } catch (error) {
     if (!isFoundationsTableMissing(error)) throw error;
     content = (
@@ -109,7 +94,6 @@ export default async function OwnerFoundationsPage() {
           aux seuls profils vérifiés, sessions et attestations de participation. Transitions fermées et auditées.
         </p>
         <div className="mt-8">{content}</div>
-        {panels}
       </div>
     </main>
   );

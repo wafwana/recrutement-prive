@@ -69,8 +69,7 @@ justificatif, notifications OWNER sans donnée personnelle superflue
 - Rôle contractuel de Recrutement Privé, tarifs, commissions,
   annulation/remboursement, financements, obligations réglementaires.
 - Révélation éventuelle de l'identité du formateur à l'entreprise.
-- Matching formateur-mission explicable et assistant Pôle 3 : construits
-  après les fondations, voir `docs/pole3-matching-assistant.md` (fusion et
-  production OWNER). Définition du Pôle 4.
+- Matching formateur-mission explicable et assistant IA Pôle 3, après les
+  fondations. Définition du Pôle 4.
 - Ligne CI de la suite `test:pole-3-trainer-foundations` à ajouter par un
   compte avec permission workflows (l'App GitHub ne l'a pas).
