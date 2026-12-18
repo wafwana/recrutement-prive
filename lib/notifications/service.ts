@@ -25,8 +25,7 @@ export type NotificationCategory =
   | "matching"
   | "presentation"
   | "decision"
-  | "message"
-  | "apport";
+  | "message";
 
 export const NOTIFICATION_CATEGORIES: NotificationCategory[] = [
   "inscription",
@@ -35,7 +34,6 @@ export const NOTIFICATION_CATEGORIES: NotificationCategory[] = [
   "presentation",
   "decision",
   "message",
-  "apport",
 ];
 
 /** Plafonds anti-spam par destinataire : [max envois, fenêtre ms]. */
@@ -46,7 +44,6 @@ const RATE_LIMITS: Record<NotificationCategory, { max: number; windowMs: number 
   presentation: { max: 10, windowMs: 24 * 60 * 60 * 1000 },
   decision: { max: 10, windowMs: 24 * 60 * 60 * 1000 },
   message: { max: 4, windowMs: 60 * 60 * 1000 },
-  apport: { max: 10, windowMs: 24 * 60 * 60 * 1000 },
 };
 
 export type NotificationPreferences = Partial<Record<NotificationCategory, boolean>>;
@@ -349,6 +346,33 @@ export function decisionContent(jobTitle: string, status: string): NotificationC
   };
 }
 
+const COMPANY_DECISION_LABELS: Record<string, string> = {
+  REVIEWING: "en étude",
+  INTERVIEW: "en entretien",
+  SHORTLISTED: "présélectionnée",
+  REJECTED: "non retenue",
+  HIRED: "recrutée",
+};
+
+/**
+ * Confirmation de décision aux membres de l'entreprise.
+ * Aucune identité ni coordonnée candidat : seul le poste et le statut.
+ */
+export function companyDecisionContent(jobTitle: string, status: string): NotificationContent | null {
+  const label = COMPANY_DECISION_LABELS[status];
+  if (!label) return null;
+  return {
+    subject: `Décision enregistrée — ${jobTitle}`,
+    heading: "Décision de pipeline enregistrée",
+    paragraphs: [
+      `Une candidature présentée pour le poste « ${jobTitle} » est désormais ${label}.`,
+      "Le candidat est informé de l'évolution de sa candidature, sans transmission de vos coordonnées. Retrouvez le dossier anonymisé dans votre espace entreprise.",
+    ],
+    ctaLabel: "Ouvrir le pipeline",
+    ctaPath: "/espace/entreprise#candidatures",
+  };
+}
+
 export function newMessageContent(): NotificationContent {
   return {
     subject: "Nouveau message sur Recrutement Privé",
@@ -399,20 +423,4 @@ export async function notifyPresentationCreated(presentationId: string): Promise
 
 export function notifyPresentationCreatedAsync(presentationId: string): void {
   void notifyPresentationCreated(presentationId).catch(() => undefined);
-}
-
-// Pôle 4 apport d'affaires : aucun montant détaillé, aucune coordonnée,
-// aucune identité de l'autre partie dans l'email.
-export function apportContent(event: string, reference?: string): NotificationContent {
-  const ref = reference ? ` (dossier ${reference})` : "";
-  return {
-    subject: `Recrutement Privé — apport d'affaires : ${event}`,
-    heading: "Votre espace apporteur évolue",
-    paragraphs: [
-      `Événement : ${event}${ref}.`,
-      "Connectez-vous à votre espace apporteur pour le détail. Aucune coordonnée ni aucun montant détaillé ne transite par email.",
-    ],
-    ctaLabel: "Accéder à mon espace apporteur",
-    ctaPath: "/espace/apporteur",
-  };
 }

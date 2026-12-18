@@ -7,7 +7,6 @@ import {
 import {
   auditPole4, newOpportunityReference, opportunitySelect, requireOwnerActor, withPole4,
 } from "@/lib/apport-affaires/server";
-import { apportContent, notifyUserAsync } from "@/lib/notifications/service";
 
 // Cockpit OWNER Pôle 4 : données personnelles et externes distinguées,
 // indicateurs séparés, actions du jour. Strictement OWNER (jamais ADMIN).
@@ -129,11 +128,6 @@ export async function PATCH(request: Request) {
       });
       await auditPole4(actor, "POLE4_OPPORTUNITY_TRANSITION", "BusinessOpportunity", id,
         { from: opportunity.status, to });
-      if (opportunity.ownerKind === "EXTERNE") {
-        notifyUserAsync(opportunity.ownerUserId, "apport",
-          apportContent("votre dossier avance", opportunity.reference),
-          { dedupeKey: `pole4:opp:${id}:${to}` });
-      }
       return NextResponse.json({ available: true, opportunity: updated });
     }
 
@@ -151,11 +145,6 @@ export async function PATCH(request: Request) {
       });
       await auditPole4(actor, "POLE4_OPPORTUNITY_OUTCOME", "BusinessOpportunity", id,
         { from: opportunity.outcome, to });
-      if (opportunity.ownerKind === "EXTERNE") {
-        notifyUserAsync(opportunity.ownerUserId, "apport",
-          apportContent(`résultat du dossier : ${to.toLowerCase()}`, opportunity.reference),
-          { dedupeKey: `pole4:opp-outcome:${id}:${to}` });
-      }
       return NextResponse.json({ available: true, opportunity: updated });
     }
 

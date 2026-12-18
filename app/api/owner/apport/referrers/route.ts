@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { auditPole4, requireOwnerActor, withPole4 } from "@/lib/apport-affaires/server";
-import { apportContent, notifyUserAsync } from "@/lib/notifications/service";
 
 // Validation, suspension et arbitrage des apporteurs externes : OWNER seul.
 // Aucun ADMIN ne valide, ne suspend ni ne modifie un profil apporteur.
@@ -38,7 +37,6 @@ export async function PATCH(request: Request) {
     });
     await auditPole4(actor, "POLE4_REFERRER_STATUS", "ReferrerProfile", id,
       { from: profile.status, to });
-    notifyUserAsync(profile.userId, "apport", apportContent(`profil apporteur : ${to.toLowerCase().replaceAll("_", " ")}`), { dedupeKey: `pole4:referrer:${id}:${to}` });
     return NextResponse.json({ available: true, profile: updated });
   });
 }

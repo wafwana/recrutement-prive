@@ -2,7 +2,6 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { canTransitionCommission, parseCommissionInput } from "@/lib/apport-affaires/business";
 import { auditPole4, requireOwnerActor, withPole4 } from "@/lib/apport-affaires/server";
-import { apportContent, notifyUserAsync } from "@/lib/notifications/service";
 
 // Commissions, honoraires, contrats, factures et paiements Pôle 4.
 // Aucun taux par défaut : une commission proportionnelle exige taux +
@@ -147,10 +146,6 @@ export async function PATCH(request: Request) {
     });
     await auditPole4(actor, "POLE4_COMMISSION_TRANSITION", "BusinessCommission", id,
       { from: commission.status, to });
-    if (commission.beneficiaryKind === "APPORTEUR" && commission.beneficiaryUserId) {
-      notifyUserAsync(commission.beneficiaryUserId, "apport",
-        apportContent(`commission : ${to.toLowerCase()}`), { dedupeKey: `pole4:commission:${id}:${to}` });
-    }
     return NextResponse.json({ available: true, commission: updated });
   });
 }

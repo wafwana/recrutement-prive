@@ -6,7 +6,6 @@ import {
   BUSINESS_DOMAINS, STATUS_LABELS, STATUS_TRANSITIONS, commissionAmount,
 } from "@/lib/apport-affaires/business";
 import BusinessWorldMap from "./BusinessWorldMap";
-import EcosystemPanel from "./EcosystemPanel";
 
 // Cockpit OWNER Pôle 4 orienté revenus et actions du jour : opportunités
 // chaudes, relances dues, négociations, commissions à valider/encaisser,
@@ -234,8 +233,6 @@ export default function OwnerApportCockpit({ data }: { data: Data }) {
             unlocated={data.mapData.unlocatedOpportunities + data.mapData.unlocatedCompanies} />
         </div>
       </section>
-
-      <EcosystemPanel opportunities={data.opportunities} />
 
       <section aria-labelledby="matching" className="mt-10 border border-white/15 bg-[#111] p-6">
         <h2 id="matching" className="font-serif text-2xl">Matching commercial expliqué</h2>
