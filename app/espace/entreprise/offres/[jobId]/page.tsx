@@ -3,7 +3,7 @@ import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { requireCompanyAccess } from "@/lib/company-access";
 import { isIdentityUnlocked } from "@/lib/mission-lock";
-import ApplicationStatusForm from "./ApplicationStatusForm";
+import ApplicationStatusForm from "../../ApplicationStatusForm";
 import MissionEditForm from "./MissionEditForm";
 
 const labels: Record<string, string> = { SUBMITTED: "Soumise", REVIEWING: "En étude", INTERVIEW: "Entretien", SHORTLISTED: "Présélectionné", REJECTED: "Non retenu", HIRED: "Recruté" };
@@ -129,6 +129,12 @@ export default async function CompanyJobPage({ params }: { params: Promise<{ job
                       </p>
                     )}
 
+                    <Link
+                      href={`/espace/entreprise/candidatures/${application.id}`}
+                      className="mt-4 inline-block border border-white/15 px-4 py-2 text-[10px] uppercase tracking-[0.16em] text-white/70 transition hover:border-[#c7a15a]/60 hover:text-[#c7a15a] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#c7a15a]"
+                    >
+                      Ouvrir le dossier candidature →
+                    </Link>
                     {presentation && (
                       <ApplicationStatusForm
                         applicationId={application.id}

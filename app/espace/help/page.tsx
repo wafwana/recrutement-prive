@@ -72,6 +72,12 @@ export default function HelpCenterPage() {
           <p className="mt-4 max-w-4xl text-sm leading-7 text-white/50">
             Retrouvez les guides de procédures, les instructions étape par étape, les permissions requises et les raccourcis vers la bibliothèque de mailings et la recherche de documents.
           </p>
+          <p className="mt-3 flex flex-wrap gap-4 text-xs">
+            <a href="/mentions-legales" className="text-[#c7a15a] underline">Mentions légales</a>
+            <a href="/politique-confidentialite" className="text-[#c7a15a] underline">Politique de confidentialité</a>
+            <a href="/espace/candidat" className="text-[#c7a15a] underline">Parcours candidat</a>
+            <a href="/espace/entreprise" className="text-[#c7a15a] underline">Parcours entreprise</a>
+          </p>
         </div>
       </div>
 

@@ -1,0 +1,148 @@
+// Ines — assistante personnelle de l'OWNER, uniquement dans le compte OWNER.
+// Traitement 100 % local, données réelles agrégées, aucune donnée inventée,
+// aucune donnée personnelle vers un fournisseur IA. Ines propose et prépare ;
+// toute action exige la validation explicite de l'OWNER et est journalisée.
+
+export const INES_NAME = "Ines";
+
+export type InesPoleSnapshot = {
+  pole1: { candidates: number; companies: number; openJobs: number; applications: number; cvIntakesPending: number };
+  pole2: { prospects: number; projects: number; proposals: number };
+  pole3: { requests: number };
+  pole4: { opportunities: number };
+  unreadNotifications: number;
+};
+
+export type InesProposal = {
+  id: string;
+  pole: 1 | 2 | 3 | 4;
+  title: string;
+  detail: string;
+  href: string;
+  requiresOwnerValidation: true;
+};
+
+export function isInesAvailableForRole(role: string | null | undefined): boolean {
+  return role === "OWNER";
+}
+
+export function buildInesProposals(snapshot: InesPoleSnapshot): InesProposal[] {
+  const proposals: InesProposal[] = [];
+  if (snapshot.pole1.cvIntakesPending > 0) {
+    proposals.push({
+      id: "p1-cv-intakes",
+      pole: 1,
+      title: `Traiter ${snapshot.pole1.cvIntakesPending} CV en attente d'analyse`,
+      detail: "Ouvrir la file d'intake CV et valider les analyses une à une.",
+      href: "/espace/owner/cv-intake",
+      requiresOwnerValidation: true,
+    });
+  }
+  if (snapshot.pole1.openJobs > 0 && snapshot.pole1.applications > 0) {
+    proposals.push({
+      id: "p1-matching",
+      pole: 1,
+      title: `Revoir le matching sur ${snapshot.pole1.openJobs} offres ouvertes`,
+      detail: `${snapshot.pole1.applications} candidatures au total ; propositions anonymisées à valider avant envoi.`,
+      href: "/espace/owner/matching",
+      requiresOwnerValidation: true,
+    });
+  }
+  if (snapshot.pole2.proposals > 0) {
+    proposals.push({
+      id: "p2-proposals",
+      pole: 2,
+      title: `Suivre ${snapshot.pole2.proposals} propositions solutions tech`,
+      detail: `${snapshot.pole2.prospects} prospects, ${snapshot.pole2.projects} projets ; décisions OWNER uniquement.`,
+      href: "/espace/owner/solutions-tech",
+      requiresOwnerValidation: true,
+    });
+  }
+  if (snapshot.pole3.requests > 0) {
+    proposals.push({
+      id: "p3-requests",
+      pole: 3,
+      title: `Qualifier ${snapshot.pole3.requests} demandes formation IA`,
+      detail: "Demandes entreprises et candidatures formateurs à arbitrer.",
+      href: "/espace/owner/formation-ia",
+      requiresOwnerValidation: true,
+    });
+  }
+  if (snapshot.pole4.opportunities > 0) {
+    proposals.push({
+      id: "p4-opportunities",
+      pole: 4,
+      title: `Piloter ${snapshot.pole4.opportunities} opportunités d'apport d'affaires`,
+      detail: "Affaires personnelles et apporteurs externes cloisonnés ; commissions à valider.",
+      href: "/espace/owner/apport-affaires",
+      requiresOwnerValidation: true,
+    });
+  }
+  if (snapshot.unreadNotifications > 0) {
+    proposals.push({
+      id: "owner-notifications",
+      pole: 1,
+      title: `Lire ${snapshot.unreadNotifications} notifications OWNER non lues`,
+      detail: "Alertes plateforme en attente de votre arbitrage.",
+      href: "/espace/owner",
+      requiresOwnerValidation: true,
+    });
+  }
+  return proposals;
+}
+
+export function buildInesAnswer(message: string, snapshot: InesPoleSnapshot): { answer: string; proposals: InesProposal[] } {
+  const text = message.toLowerCase();
+  const proposals = buildInesProposals(snapshot);
+  const lines: string[] = [];
+  const wants = (pole: number) =>
+    text.includes(`pôle ${pole}`) || text.includes(`pole ${pole}`) || text.includes(`p${pole}`);
+  const overview = !wants(1) && !wants(2) && !wants(3) && !wants(4);
+
+  if (overview || wants(1)) {
+    lines.push(
+      `Pôle 1 recrutement : ${snapshot.pole1.candidates} candidats, ${snapshot.pole1.companies} entreprises, ${snapshot.pole1.openJobs} offres ouvertes, ${snapshot.pole1.applications} candidatures, ${snapshot.pole1.cvIntakesPending} CV en attente.`,
+    );
+  }
+  if (overview || wants(2)) {
+    lines.push(
+      `Pôle 2 solutions tech : ${snapshot.pole2.prospects} prospects, ${snapshot.pole2.projects} projets, ${snapshot.pole2.proposals} propositions.`,
+    );
+  }
+  if (overview || wants(3)) {
+    lines.push(`Pôle 3 formation IA : ${snapshot.pole3.requests} demandes enregistrées.`);
+  }
+  if (overview || wants(4)) {
+    lines.push(`Pôle 4 apport d'affaires : ${snapshot.pole4.opportunities} opportunités enregistrées.`);
+  }
+  if (snapshot.unreadNotifications > 0) {
+    lines.push(`${snapshot.unreadNotifications} notifications OWNER non lues.`);
+  }
+  lines.push(
+    proposals.length
+      ? "Je vous ai préparé des propositions ci-dessous : rien ne sera exécuté sans votre validation, et chaque décision sera journalisée."
+      : "Aucune action en attente détectée sur les données réelles actuelles.",
+  );
+  return { answer: lines.join("\n"), proposals };
+}
+
+export type InesDecision = "VALIDATED" | "REJECTED";
+
+export function buildInesDecisionJournal(proposalId: string, decision: InesDecision) {
+  return {
+    action: decision === "VALIDATED" ? "INES_PROPOSAL_VALIDATED" : "INES_PROPOSAL_REJECTED",
+    targetType: "InesProposal",
+    targetId: proposalId.slice(0, 120),
+    details: { assistant: INES_NAME, decision, executedByAssistant: false },
+  };
+}
+
+export function parseInesDecisionInput(input: unknown): { proposalId: string; decision: InesDecision } | null {
+  if (!input || typeof input !== "object") return null;
+  const record = input as Record<string, unknown>;
+  const proposalId = typeof record.proposalId === "string" ? record.proposalId.trim() : "";
+  const decision = record.decision;
+  if (!proposalId || proposalId.length > 120) return null;
+  if (decision !== "VALIDATED" && decision !== "REJECTED") return null;
+  return { proposalId, decision };
+}
