@@ -82,6 +82,14 @@ export default async function OwnerPage() {
         </div>
         <Link href="/espace/owner/solutions-tech" className="mt-5 inline-flex min-h-11 shrink-0 items-center border border-[#c7a15a] px-5 py-3 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#f1ce8b] hover:bg-[#c7a15a]/10 md:mt-0">Ouvrir le Pôle 2 →</Link>
       </section>
+      <section aria-label="Espace indépendant du Pôle 3" className="mt-6 border border-[#F97316]/30 bg-[#0b0f14] p-6 md:flex md:items-center md:justify-between md:gap-8">
+        <div>
+          <p className="text-[10px] uppercase tracking-[0.22em] text-[#F97316]">Espace indépendant · Pôle 3</p>
+          <h2 className="mt-2 font-serif text-2xl text-white">Formation & accompagnement IA</h2>
+          <p className="mt-2 max-w-3xl text-sm leading-6 text-white/55">Demandes entreprises à qualifier et candidatures formateurs à vérifier, transitions journalisées réservées à l’OWNER.</p>
+        </div>
+        <Link href="/espace/owner/formation-ia" className="mt-5 inline-flex min-h-11 shrink-0 items-center border border-[#F97316] px-5 py-3 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#F97316] hover:bg-[#F97316]/10 md:mt-0">Ouvrir le Pôle 3 →</Link>
+      </section>
 
       <section aria-label="Cockpit personnel du Pôle 4" className="mt-6 border-2 border-[#F97316] bg-[#081625] p-6 shadow-lg md:flex md:items-center md:justify-between md:gap-8">
         <div>

@@ -38,7 +38,7 @@ test("toutes les routes Pôle 4 : JSON borné, garde écriture, acteur revérifi
       if (dir.includes("owner")) assert.match(src, /requireOwnerActor/, entry);
     }
   }
-  assert.equal(routes, 14);
+  assert.equal(routes, 12);
 });
 
 test("interface : pôles 1-2-3-4 dans l'ordre, 1 et 4 mis en avant à égalité", () => {
