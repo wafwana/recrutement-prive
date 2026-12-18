@@ -83,5 +83,3 @@ export const opportunitySelect = {
   sourceCollectedAt: true, verificationStatus: true, verifiedAt: true,
   createdAt: true, updatedAt: true, closedAt: true,
 } as const;
-
-export { POLE4_JSON_MAX_BYTES, pole4RateGuard, readPole4Json } from "./security";

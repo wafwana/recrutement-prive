@@ -4,7 +4,6 @@ import { parseOpportunityInput } from "@/lib/apport-affaires/business";
 import {
   auditPole4, getPole4Actor, newOpportunityReference, notifyOwnerPole4,
   opportunitySelect, withPole4,
-  pole4RateGuard, readPole4Json,
 } from "@/lib/apport-affaires/server";
 
 // Espace apporteur cloisonné : chaque apporteur ne voit et ne déclare que ses
@@ -66,7 +65,6 @@ export async function POST(request: Request) {
   return withPole4(async () => {
     const actor = await getPole4Actor();
     if (!actor) return NextResponse.json({ error: "Authentification requise." }, { status: 401 });
-    const limited = pole4RateGuard(actor, "write"); if (limited) return limited;
     if (actor.role === "OWNER" || actor.role === "ADMIN") {
       return NextResponse.json({ error: "Les comptes OWNER/ADMIN ne déclarent pas via l'espace apporteur." }, { status: 403 });
     }
@@ -77,7 +75,7 @@ export async function POST(request: Request) {
         { status: 403 },
       );
     }
-    const input = parseOpportunityInput(await readPole4Json(request));
+    const input = parseOpportunityInput(await request.json().catch(() => null));
     if (!input) return NextResponse.json({ error: "Déclaration incomplète ou invalide." }, { status: 400 });
     const opportunity = await prisma.businessOpportunity.create({
       data: {
@@ -113,10 +111,9 @@ export async function PATCH(request: Request) {
   return withPole4(async () => {
     const actor = await getPole4Actor();
     if (!actor) return NextResponse.json({ error: "Authentification requise." }, { status: 401 });
-    const limited = pole4RateGuard(actor, "write"); if (limited) return limited;
     const profile = await ownValidatedProfile(actor.userId);
     if (!profile) return NextResponse.json({ error: "Profil apporteur non validé." }, { status: 403 });
-    const body = await readPole4Json(request) as Record<string, unknown> | null;
+    const body = await request.json().catch(() => null) as Record<string, unknown> | null;
     const id = typeof body?.id === "string" ? body.id : "";
     const opportunity = await prisma.businessOpportunity.findFirst({
       where: { id, ownerUserId: actor.userId, ownerKind: "EXTERNE" },

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { scoreBusinessMatch } from "@/lib/apport-affaires/business";
-import { auditPole4, requireOwnerActor, withPole4, pole4RateGuard, readPole4Json } from "@/lib/apport-affaires/server";
+import { auditPole4, requireOwnerActor, withPole4 } from "@/lib/apport-affaires/server";
 
 // Matching commercial : proposition déterministe expliquée, validation humaine
 // OWNER obligatoire avant tout contact ou mise en relation. Aucun outreach
@@ -11,8 +11,7 @@ export async function POST(request: Request) {
   return withPole4(async () => {
     const actor = await requireOwnerActor();
     if (actor instanceof NextResponse) return actor;
-    const limited = pole4RateGuard(actor, "write"); if (limited) return limited;
-    const body = await readPole4Json(request) as Record<string, unknown> | null;
+    const body = await request.json().catch(() => null) as Record<string, unknown> | null;
     const sourceId = typeof body?.sourceId === "string" ? body.sourceId : "";
     const targetId = typeof body?.targetId === "string" ? body.targetId : "";
     const decision = body?.decision;

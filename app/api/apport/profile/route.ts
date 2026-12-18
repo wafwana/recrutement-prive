@@ -3,7 +3,6 @@ import { prisma } from "@/lib/prisma";
 import { parseReferrerProfileInput } from "@/lib/apport-affaires/business";
 import {
   auditPole4, getPole4Actor, newReferrerCode, notifyOwnerPole4, withPole4,
-  pole4RateGuard, readPole4Json,
 } from "@/lib/apport-affaires/server";
 
 // Profil complémentaire apporteur rattaché au compte existant : aucun nouveau
@@ -30,13 +29,12 @@ export async function POST(request: Request) {
   return withPole4(async () => {
     const actor = await getPole4Actor();
     if (!actor) return NextResponse.json({ error: "Authentification requise." }, { status: 401 });
-    const limited = pole4RateGuard(actor, "write"); if (limited) return limited;
     if (actor.role === "OWNER" || actor.role === "ADMIN") {
       return NextResponse.json({ error: "Les comptes OWNER/ADMIN n'ont pas de profil apporteur." }, { status: 403 });
     }
     const existing = await prisma.referrerProfile.findUnique({ where: { userId: actor.userId } });
     if (existing) return NextResponse.json({ error: "Un profil apporteur existe déjà pour ce compte." }, { status: 409 });
-    const input = parseReferrerProfileInput(await readPole4Json(request));
+    const input = parseReferrerProfileInput(await request.json().catch(() => null));
     if (!input) return NextResponse.json({ error: "Profil apporteur incomplet ou invalide." }, { status: 400 });
     const profile = await prisma.referrerProfile.create({
       data: {
@@ -60,7 +58,6 @@ export async function PATCH(request: Request) {
   return withPole4(async () => {
     const actor = await getPole4Actor();
     if (!actor) return NextResponse.json({ error: "Authentification requise." }, { status: 401 });
-    const limited = pole4RateGuard(actor, "write"); if (limited) return limited;
     if (actor.role === "OWNER" || actor.role === "ADMIN") {
       return NextResponse.json({ error: "Les comptes OWNER/ADMIN n'ont pas de profil apporteur." }, { status: 403 });
     }
@@ -69,7 +66,7 @@ export async function PATCH(request: Request) {
     if (existing.status === "REFUSE" || existing.status === "SUSPENDU") {
       return NextResponse.json({ error: "Profil suspendu ou refusé : contactez le cabinet." }, { status: 403 });
     }
-    const input = parseReferrerProfileInput(await readPole4Json(request));
+    const input = parseReferrerProfileInput(await request.json().catch(() => null));
     if (!input) return NextResponse.json({ error: "Profil apporteur incomplet ou invalide." }, { status: 400 });
     const profile = await prisma.referrerProfile.update({
       where: { id: existing.id },

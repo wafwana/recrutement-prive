@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { canTransitionCommission, parseCommissionInput } from "@/lib/apport-affaires/business";
 import { canTransitionFinance } from "@/lib/apport-affaires/parcours";
-import { auditPole4, requireOwnerActor, withPole4, pole4RateGuard, readPole4Json } from "@/lib/apport-affaires/server";
+import { auditPole4, requireOwnerActor, withPole4 } from "@/lib/apport-affaires/server";
 import { apportContent, notifyUserAsync } from "@/lib/notifications/service";
 
 // Commissions, honoraires, contrats, factures et paiements Pôle 4.
@@ -26,8 +26,7 @@ export async function POST(request: Request) {
   return withPole4(async () => {
     const actor = await requireOwnerActor();
     if (actor instanceof NextResponse) return actor;
-    const limited = pole4RateGuard(actor, "write"); if (limited) return limited;
-    const body = await readPole4Json(request) as Record<string, unknown> | null;
+    const body = await request.json().catch(() => null) as Record<string, unknown> | null;
     const opportunityId = typeof body?.opportunityId === "string" ? body.opportunityId : "";
     const opportunity = await prisma.businessOpportunity.findUnique({ where: { id: opportunityId } });
     if (!opportunity) return NextResponse.json({ error: "Opportunité introuvable." }, { status: 404 });
@@ -131,8 +130,7 @@ export async function PATCH(request: Request) {
   return withPole4(async () => {
     const actor = await requireOwnerActor();
     if (actor instanceof NextResponse) return actor;
-    const limited = pole4RateGuard(actor, "write"); if (limited) return limited;
-    const body = await readPole4Json(request) as Record<string, unknown> | null;
+    const body = await request.json().catch(() => null) as Record<string, unknown> | null;
     const id = typeof body?.id === "string" ? body.id : "";
     const entity = typeof body?.entity === "string" ? body.entity : "commission";
     const toStatus = typeof body?.to === "string" ? body.to : "";

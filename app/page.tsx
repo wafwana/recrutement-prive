@@ -63,14 +63,8 @@ export default function HomePage() {
           <h2 id="activities-heading" className="mt-3 font-serif text-3xl text-[#081625] md:text-4xl">Le recrutement et la chasse de talents</h2>
           <p className="mt-3 text-sm leading-7 text-slate-600">Deux piliers au même niveau d'exigence : le recrutement et l'apport d'affaires. Les solutions technologiques et la formation IA les appuient au quotidien.</p>
         </div>
-        <nav aria-label="Les quatre pôles" className="mb-8 flex flex-wrap items-center justify-center gap-2">
-          <a href="#pole-1" className="border-2 border-[#F97316] bg-[#081625] px-4 py-2 text-[10px] font-bold uppercase tracking-[0.14em] text-white focus:outline-none focus:ring-2 focus:ring-[#F97316]">Pôle 1 · Recrutement</a>
-          <a href="#pole-2" className="border border-slate-300 bg-white px-4 py-2 text-[10px] font-bold uppercase tracking-[0.14em] text-slate-600 focus:outline-none focus:ring-2 focus:ring-[#F97316]">Pôle 2 · Technologies</a>
-          <a href="#pole-3" className="border border-slate-300 bg-white px-4 py-2 text-[10px] font-bold uppercase tracking-[0.14em] text-slate-600 focus:outline-none focus:ring-2 focus:ring-[#F97316]">Pôle 3 · Formation IA</a>
-          <a href="#pole-4" className="border-2 border-[#F97316] bg-[#081625] px-4 py-2 text-[10px] font-bold uppercase tracking-[0.14em] text-white focus:outline-none focus:ring-2 focus:ring-[#F97316]">Pôle 4 · Apport d’affaires</a>
-        </nav>
         <div className="grid gap-4 md:grid-cols-2">
-          <article id="pole-1" className="group flex flex-col border-2 border-[#F97316] bg-[#081625] p-7 text-white shadow-lg md:p-8">
+          <article className="group flex flex-col border-2 border-[#F97316] bg-[#081625] p-7 text-white shadow-lg md:p-8">
             <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#F97316]">Pôle 1 · Cœur de métier</span>
             <h3 className="mt-4 font-serif text-3xl">Cabinet de recrutement & chasse de têtes</h3>
             <p className="mt-3 text-sm leading-6 text-white/80">Identification de profils qualifiés, recrutement de cadres et profils rares, sourcing ciblé et matching fondé sur les compétences, l’expérience et les critères de mobilité.</p>
@@ -79,19 +73,19 @@ export default function HomePage() {
               <a href="/inscription" className="inline-flex items-center border border-white/60 px-4 py-3 text-xs font-bold uppercase tracking-[0.08em] text-white transition hover:border-[#F97316] hover:text-[#F97316]">Déposer mon CV →</a>
             </div>
           </article>
-          <a id="pole-2" href="/inscription/entreprise" className="group border border-slate-200 bg-white p-5 text-[#081625] transition hover:-translate-y-1 hover:border-[#c7a15a] hover:shadow-lg md:p-6">
+          <a href="/inscription/entreprise" className="group border border-slate-200 bg-white p-5 text-[#081625] transition hover:-translate-y-1 hover:border-[#c7a15a] hover:shadow-lg md:p-6">
             <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#9b793d]">Pôle 2 · Expertise complémentaire</span>
             <h3 className="mt-4 font-serif text-xl">Solutions technologiques</h3>
             <p className="mt-3 text-sm leading-6 text-slate-600">Conception de sites, applications et plateformes métier adaptées aux processus des entreprises.</p>
             <span className="mt-6 inline-flex text-[10px] font-bold uppercase tracking-[0.12em] text-[#9b793d]">Découvrir cette expertise →</span>
           </a>
-          <a id="pole-3" href="/inscription/entreprise" className="group border border-slate-200 bg-white p-5 text-[#081625] transition hover:-translate-y-1 hover:border-[#F97316] hover:shadow-lg md:p-6">
+          <a href="/inscription/entreprise" className="group border border-slate-200 bg-white p-5 text-[#081625] transition hover:-translate-y-1 hover:border-[#F97316] hover:shadow-lg md:p-6">
             <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#F97316]">Pôle 3 · Expertise complémentaire</span>
             <h3 className="mt-4 font-serif text-xl">Formation & accompagnement IA</h3>
             <p className="mt-3 text-sm leading-6 text-slate-600">Accompagnement des organisations dans la compréhension et les usages professionnels de l’intelligence artificielle.</p>
             <span className="mt-6 inline-flex text-[10px] font-bold uppercase tracking-[0.12em] text-[#F97316]">Découvrir cette expertise →</span>
           </a>
-          <article id="pole-4" className="group flex flex-col border-2 border-[#F97316] bg-[#081625] p-7 text-white shadow-lg md:p-8">
+          <article className="group flex flex-col border-2 border-[#F97316] bg-[#081625] p-7 text-white shadow-lg md:p-8">
             <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#F97316]">Pôle 4 · Pilier commercial</span>
             <h3 className="mt-4 font-serif text-3xl">Apport d’affaires & développement commercial</h3>
             <p className="mt-3 text-sm leading-6 text-white/80">Prospection B2B, fournisseurs et import-export, partenariats, investissements et rentabilité : besoins et offres rapprochés par un matching expliqué, validé par un humain, puis suivis jusqu’au contrat et au paiement.</p>
@@ -199,7 +193,7 @@ export default function HomePage() {
         </div>
         <div>
           <p className="text-sm leading-7 text-slate-600">Des formations et un accompagnement progressif pour comprendre les usages de l’IA, choisir les outils adaptés, gagner en efficacité et intégrer ces solutions dans les activités professionnelles. Le programme est défini selon le niveau et les objectifs de chaque organisation. L’accès à cette offre se fait depuis votre compte entreprise, après inscription.</p>
-          <a href="/inscription/entreprise" className="mt-6 inline-flex border border-[#F97316] px-5 py-3 text-[10px] font-bold uppercase tracking-[0.16em] text-[#c94f0a] transition hover:bg-[#F97316] hover:text-white">Créer mon compte entreprise →</a>
+          <a href="/formation-ia" className="mt-6 inline-flex border border-[#F97316] px-5 py-3 text-[10px] font-bold uppercase tracking-[0.16em] text-[#c94f0a] transition hover:bg-[#F97316] hover:text-white">Découvrir la formation IA →</a>
         </div>
       </div>
     </section>
