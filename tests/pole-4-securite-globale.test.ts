@@ -32,15 +32,13 @@ test("toutes les routes Pôle 4 : JSON borné, garde écriture, acteur revérifi
       assert.doesNotMatch(src, /request\.json\(\)/, entry);
       assert.match(src, /getPole4Actor|requireOwnerActor/, entry);
       if (/export async function (POST|PATCH)/.test(src)) {
-        // Documents : multipart borné par signature + antivirus, pas de JSON.
-        if (entry.endsWith("documents/route.ts")) assert.match(src, /validateBusinessDocument/, entry);
-        else assert.match(src, /readPole4Json\(request\)/, entry);
+        assert.match(src, /readPole4Json\(request\)/, entry);
         assert.match(src, /pole4RateGuard\(actor,/, entry);
       }
       if (dir.includes("owner")) assert.match(src, /requireOwnerActor/, entry);
     }
   }
-  assert.equal(routes, 16);
+  assert.equal(routes, 14);
 });
 
 test("interface : pôles 1-2-3-4 dans l'ordre, 1 et 4 mis en avant à égalité", () => {

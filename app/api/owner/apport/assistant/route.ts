@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { rankBusinessMatches } from "@/lib/apport-affaires/business";
 import { commercialAssistantAnswer } from "@/lib/apport-affaires/crm";
 import { aggregateBusinessByCountry } from "@/lib/apport-affaires/ecosystem";
 import { requireOwnerActor, withPole4, pole4RateGuard, readPole4Json } from "@/lib/apport-affaires/server";
-import { rankBusinessMatchesTaxonomy } from "@/lib/apport-affaires/passerelles";
 
 // Assistant commercial local OWNER : réponses déterministes sur compteurs
 // réels, aucun fournisseur IA, message ni journalisé ni conservé.
@@ -28,7 +28,7 @@ export async function POST(request: Request) {
       overdue,
       negotiations: opportunities.filter((o) => o.status === "NEGOCIATION").length,
       commissionsToValidate,
-      matches: rankBusinessMatchesTaxonomy(opportunities as never).length,
+      matches: rankBusinessMatches(opportunities as never).length,
       countries: aggregateBusinessByCountry(opportunities, companies).zones.length,
     }, "OWNER");
     return NextResponse.json({ available: true, ...answer });

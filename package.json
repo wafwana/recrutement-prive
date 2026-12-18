@@ -12,8 +12,10 @@
     "test:candidate-auth": "node --import tsx --test tests/candidate-auth.test.ts",
     "test:candidate-flow": "node --import tsx --test tests/candidate-flow.test.ts",
     "test:company-flow": "node --import tsx --test tests/company-flow.test.ts",
+    "test:company-application-pipeline": "node --import tsx --test tests/company-application-pipeline.test.ts",
     "test:company-registration": "node --import tsx --test tests/company-registration-form.test.ts tests/company-registration-real.test.ts tests/company-siret-rate-limit.test.ts",
     "test:taxonomy-cv-protection": "node --import tsx --test tests/taxonomy-and-cv-protection.test.ts",
+    "test:consultant-pipeline": "node --import tsx --test tests/consultant-pipeline.test.ts",
     "test:candidate-integration": "tsx tests/candidate-integration.ts",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
@@ -25,6 +27,7 @@
     "test:enterprise-sourcing-batch": "node --import tsx --test tests/enterprise-sourcing-batch.test.ts",
     "test:enterprise-candidate-matches": "node --import tsx --test tests/enterprise-candidate-matches.test.ts",
     "test:cv-intelligence": "node --import tsx --test tests/cv-intelligence-fixtures.test.ts",
+    "test:documentation-legal": "node --import tsx --test tests/documentation-legal.test.ts",
     "test:matching-unified": "node --import tsx --test tests/matching-unified.test.ts tests/explainable-matching.test.ts tests/france-switzerland-matching.test.ts tests/candidate-geography.test.ts",
     "test:cv-profile-proposal": "node --import tsx --test tests/cv-profile-proposal.test.ts",
     "test:cv-folder-classification": "node --import tsx --test tests/cv-folder-classification.test.ts",
@@ -70,12 +73,15 @@
     "test:sourcing-fr-notifications": "node --import tsx --test tests/sourcing-fr-notifications.test.ts",
     "test:candidate-job-search": "node --import tsx --test tests/candidate-job-search-feedback.test.ts",
     "test:pole-2-client-request": "node --import tsx --test tests/pole-2-client-request.test.ts",
+    "test:pole-3-formation": "node --import tsx --test tests/pole-3-formation.test.ts",
+    "test:ines-owner": "node --import tsx --test tests/ines-owner.test.ts",
+    "test:pole-3-trainer-foundations": "node --import tsx --test tests/pole-3-trainer-foundations.test.ts",
+    "test:pole-3-matching-assistant": "node --import tsx --test tests/pole-3-matching-assistant.test.ts",
     "test:pole-4-apport-affaires": "node --import tsx --test tests/pole-4-apport-affaires.test.ts",
     "test:pole-4-ecosysteme": "node --import tsx --test tests/pole-4-ecosysteme.test.ts",
     "test:pole-4-parcours": "node --import tsx --test tests/pole-4-parcours.test.ts",
     "test:pole-4-securite-globale": "node --import tsx --test tests/pole-4-securite-globale.test.ts",
-    "test:pole-4-comptabilite": "node --import tsx --test tests/pole-4-comptabilite.test.ts",
-    "test:pole-4-passerelles": "node --import tsx --test tests/pole-4-passerelles.test.ts"
+    "test:pole-4-comptabilite": "node --import tsx --test tests/pole-4-comptabilite.test.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"

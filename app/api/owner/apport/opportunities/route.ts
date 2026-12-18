@@ -2,14 +2,13 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import {
   canChangeOutcome, canTransition, computeBusinessIndicators, parseOpportunityInput,
-  
+  rankBusinessMatches,
 } from "@/lib/apport-affaires/business";
 import {
   auditPole4, newOpportunityReference, opportunitySelect, requireOwnerActor, withPole4,
   pole4RateGuard, readPole4Json,
 } from "@/lib/apport-affaires/server";
 import { apportContent, notifyUserAsync } from "@/lib/notifications/service";
-import { rankBusinessMatchesTaxonomy } from "@/lib/apport-affaires/passerelles";
 
 // Cockpit OWNER Pôle 4 : données personnelles et externes distinguées,
 // indicateurs séparés, actions du jour. Strictement OWNER (jamais ADMIN).
@@ -46,7 +45,7 @@ export async function GET() {
         }),
       ]);
     const indicators = computeBusinessIndicators({ opportunities, commissions, contracts, invoices, payments });
-    const suggestedMatches = rankBusinessMatchesTaxonomy(opportunities).map((pair) => ({
+    const suggestedMatches = rankBusinessMatches(opportunities).map((pair) => ({
       sourceId: pair.source.id, sourceReference: pair.source.reference, sourceTitle: pair.source.title,
       targetId: pair.target.id, targetReference: pair.target.reference, targetTitle: pair.target.title,
       score: pair.score, reasons: pair.reasons, gaps: pair.gaps,
