@@ -111,6 +111,8 @@ model User {
   outreachContacts OutreachContact[] @relation("CandidateOutreach")
   receivedTransfers InternalTransfer[] @relation("TransferredToCollaborator")
   grantedTransfers InternalTransfer[] @relation("TransferredByOwner")
+  trainerProfile TrainerProfile?
+  trainingLearnerLinks TrainingLearner[]
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
@@ -316,6 +318,8 @@ model Company {
   recruitmentInvoices RecruitmentInvoice[]
   outreachContacts OutreachContact[]
   contactMeetings ContactMeeting[]
+  trainingMissions TrainingMission[]
+  trainingLearners TrainingLearner[]
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
@@ -1380,4 +1384,181 @@ model TechProjectTask {
   updatedAt      DateTime   @updatedAt
   @@index([techProjectId, status])
   @@index([assigneeUserId])
+}
+
+// ─── Pôle 3 — Fondations formateur (décision OWNER 17/12/2026) ─────────────
+// Profil complémentaire rattaché au compte existant : aucun nouveau rôle,
+// aucune modification des tables Pôle 1/2 (relations inverses Prisma
+// uniquement), clés étrangères Restrict. Migration préparée en PR, jamais
+// appliquée sans l'OWNER ; le code répond « indisponible » (fail-closed)
+// tant que ces tables sont absentes. Statuts en listes fermées côté code
+// (lib/formation/foundations.ts) et contraintes CHECK dans la migration.
+model TrainerProfile {
+  id String @id @default(cuid())
+  userId String @unique
+  // Raccordement à la candidature formateur #464 (enregistrement SystemSetting).
+  applicationRecordId String?
+  // Code anonymisé présenté aux entreprises : jamais le nom ni l'e-mail.
+  displayCode String @unique
+  category String // INDEPENDANT | ORGANISME | EXPERT_CERTIFIE | INTERNE (cadrage)
+  verificationStatus String @default("EN_ATTENTE_VERIFICATION") // EN_ATTENTE_VERIFICATION | VERIFIE | SUSPENDU | REFUSE
+  presentation String
+  expertise String
+  zones String
+  modality String // PRESENTIEL | DISTANCIEL | HYBRIDE | A_DEFINIR
+  languages String?
+  publicHeadline String?
+  verifiedAt DateTime?
+  verifiedByUserId String?
+  // Note interne OWNER : jamais sérialisée vers formateur ou entreprise.
+  internalNote String?
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+  documents TrainerDocument[]
+  availabilities TrainerAvailability[]
+  missions TrainingMission[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([verificationStatus, category])
+}
+
+model TrainerDocument {
+  id String @id @default(cuid())
+  trainerProfileId String
+  kind String // IDENTITE | DIPLOME | CERTIFICATION | DECLARATION_ACTIVITE | ASSURANCE | AUTRE
+  name String
+  mimeType String
+  size Int
+  sha256 String
+  fileData Bytes
+  // Seuls les fichiers scannés « clean » (fail-closed) sont enregistrés.
+  scanStatus String @default("CLEAN")
+  reviewStatus String @default("EN_ATTENTE") // EN_ATTENTE | ACCEPTE | REFUSE
+  reviewedAt DateTime?
+  reviewedByUserId String?
+  trainerProfile TrainerProfile @relation(fields: [trainerProfileId], references: [id], onDelete: Restrict)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([trainerProfileId, reviewStatus])
+}
+
+model TrainerAvailability {
+  id String @id @default(cuid())
+  trainerProfileId String
+  startsAt DateTime
+  endsAt DateTime
+  kind String @default("DISPONIBLE") // DISPONIBLE | INDISPONIBLE
+  // Note privée du formateur : jamais exposée aux entreprises.
+  note String?
+  trainerProfile TrainerProfile @relation(fields: [trainerProfileId], references: [id], onDelete: Restrict)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([trainerProfileId, startsAt])
+}
+
+model TrainingMission {
+  id String @id @default(cuid())
+  companyId String
+  // Demande entreprise qualifiée #464 à l'origine de la mission, si connue.
+  requestRecordId String?
+  trainerProfileId String?
+  family String
+  format String
+  modality String
+  level String
+  headcount Int
+  objectives String
+  status String @default("A_ASSIGNER") // A_ASSIGNER | ASSIGNEE | PLANIFIEE | EN_COURS | TERMINEE | ANNULEE
+  assignedAt DateTime?
+  assignedByUserId String?
+  createdByUserId String
+  company Company @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  trainerProfile TrainerProfile? @relation(fields: [trainerProfileId], references: [id], onDelete: Restrict)
+  sessions TrainingSession[]
+  learners TrainingLearner[]
+  evaluations TrainingEvaluation[]
+  certificates TrainingCertificate[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([companyId, status])
+  @@index([trainerProfileId, status])
+}
+
+model TrainingSession {
+  id String @id @default(cuid())
+  missionId String
+  title String
+  startsAt DateTime
+  endsAt DateTime
+  modality String
+  location String?
+  status String @default("PLANIFIEE") // PLANIFIEE | REALISEE | ANNULEE
+  mission TrainingMission @relation(fields: [missionId], references: [id], onDelete: Restrict)
+  evaluations TrainingEvaluation[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([missionId, startsAt])
+}
+
+model TrainingLearner {
+  id String @id @default(cuid())
+  missionId String
+  // Isolation entreprise dénormalisée : toujours égale à mission.companyId,
+  // revérifiée côté serveur à chaque écriture et lecture.
+  companyId String
+  // Compte salarié existant, optionnel : ouvre l'espace salarié isolé.
+  userId String?
+  displayName String
+  email String?
+  mission TrainingMission @relation(fields: [missionId], references: [id], onDelete: Restrict)
+  company Company @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  user User? @relation(fields: [userId], references: [id], onDelete: Restrict)
+  evaluations TrainingEvaluation[]
+  certificates TrainingCertificate[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([missionId, userId])
+  @@index([companyId, missionId])
+  @@index([userId])
+}
+
+model TrainingEvaluation {
+  id String @id @default(cuid())
+  missionId String
+  sessionId String?
+  learnerId String?
+  authorKind String // ENTREPRISE | SALARIE | FORMATEUR | OWNER
+  authorUserId String
+  rating Int?
+  comment String?
+  mission TrainingMission @relation(fields: [missionId], references: [id], onDelete: Restrict)
+  session TrainingSession? @relation(fields: [sessionId], references: [id], onDelete: Restrict)
+  learner TrainingLearner? @relation(fields: [learnerId], references: [id], onDelete: Restrict)
+  createdAt DateTime @default(now())
+
+  @@index([missionId, createdAt])
+}
+
+model TrainingCertificate {
+  id String @id @default(cuid())
+  missionId String
+  learnerId String
+  reference String @unique
+  // Attestation de participation uniquement : aucune certification officielle.
+  status String @default("EMISE") // EMISE | REVOQUEE
+  issuedAt DateTime @default(now())
+  issuedByUserId String
+  revokedAt DateTime?
+  mission TrainingMission @relation(fields: [missionId], references: [id], onDelete: Restrict)
+  learner TrainingLearner @relation(fields: [learnerId], references: [id], onDelete: Restrict)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([missionId, learnerId])
+  @@index([learnerId])
 }
