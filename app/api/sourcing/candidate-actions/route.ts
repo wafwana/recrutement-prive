@@ -54,6 +54,8 @@ export async function POST(request: Request) {
       const candidate = await tx.sourcedCandidate.findUnique({ where: { id: candidateId } });
       if (!candidate) return null;
       if (candidate.source === "PLATFORM_CV_INTAKE" && candidate.consentStatus !== "AUTHORIZED") throw new Error("CV_INTAKE_CONSENT_REQUIRED");
+      // Signal public sans consentement : jamais validable/présentable/contactable.
+      if (action === "VALIDATE" && candidate.consentStatus === "NOT_CONSENTED") throw new Error("PUBLIC_SIGNAL_NOT_CONSENTED");
       const updated = await tx.sourcedCandidate.update({
         where: { id: candidateId },
         data: { status: newStatus, notes: notes ? `${candidate.notes ? candidate.notes + " | " : ""}${notes}` : candidate.notes, updatedAt: new Date() },
@@ -65,6 +67,7 @@ export async function POST(request: Request) {
     });
   } catch (error) {
     if (error instanceof Error && error.message === "CV_INTAKE_CONSENT_REQUIRED") return NextResponse.json({ error: "Autorisation d’exploitation non validée. Action de sourcing refusée." }, { status: 409 });
+    if (error instanceof Error && error.message === "PUBLIC_SIGNAL_NOT_CONSENTED") return NextResponse.json({ error: "Signal public sans consentement : validation refusée. Aucun contact ni présentation sans consentement." }, { status: 409 });
     throw error;
   }
   if (!updatedCandidate) return NextResponse.json({ error: "Candidat introuvable." }, { status: 404 });

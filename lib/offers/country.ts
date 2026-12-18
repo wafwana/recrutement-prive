@@ -101,6 +101,12 @@ const COUNTRY_SYNONYMS: Record<string, string> = {
   "CÔTE D’IVOIRE": "Côte d'Ivoire",
 };
 
+/** True only when the value is a recognised country name or ISO code. */
+export function isKnownCountry(country: string | null | undefined): boolean {
+  if (!country?.trim()) return false;
+  return Boolean(COUNTRY_SYNONYMS[country.trim().toUpperCase()]);
+}
+
 /**
  * Normalizes a country string safely without inventing values for unknown entries.
  */

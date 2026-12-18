@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireCompanyAccess } from "@/lib/company-access";
+import { TECH_SERVICE_TYPES, parseTechQualification } from "@/lib/tech/client-request";
 
-const serviceTypes = ["SITE_WEB", "E_COMMERCE", "SAAS", "CRM", "PORTAIL", "APPLICATION_METIER", "INTEGRATION", "AUTRE"];
 
 export async function POST(request: Request) {
   try {
@@ -23,8 +23,12 @@ export async function POST(request: Request) {
 
     const serviceType = body.serviceType.trim();
     const description = body.description.trim();
-    if (!serviceTypes.includes(serviceType) || description.length < 10 || description.length > 5000) {
+    if (!(TECH_SERVICE_TYPES as readonly string[]).includes(serviceType) || description.length < 10 || description.length > 5000) {
       return NextResponse.json({ error: "Le besoin doit contenir entre 10 et 5 000 caractères." }, { status: 400 });
+    }
+    const qualification = parseTechQualification(body.qualification);
+    if (!qualification) {
+      return NextResponse.json({ error: "Qualification invalide : vérifiez les champs complémentaires." }, { status: 400 });
     }
     const company = await prisma.company.findUnique({
       where: { id: access.companyId },
@@ -50,6 +54,7 @@ export async function POST(request: Request) {
             sourceCompanyId: company.id,
             submittedByUserId: access.userId,
             submittedAt: new Date().toISOString(),
+            qualification,
           },
           createdByUserId: access.userId,
         },
@@ -61,6 +66,21 @@ export async function POST(request: Request) {
           actorUserId: access.userId,
           actorRole: "ENTREPRISE",
           techProspectId: created.id,
+        },
+      });
+      await tx.ownerNotification.create({
+        data: {
+          title: "Nouvelle demande Pôle 2",
+          message: "Une entreprise a déposé une demande de solution technologique (" + serviceType + "). À qualifier dans le cockpit Solutions technologiques.",
+          senderName: company.name,
+          senderRole: "ENTREPRISE",
+        },
+      });
+      await tx.auditLog.create({
+        data: {
+          actorUserId: access.userId, actorRole: "ENTREPRISE",
+          action: "TECH_CLIENT_REQUEST_SUBMITTED", targetType: "TECH_PROSPECT", targetId: created.id,
+          details: { serviceType, budgetBand: qualification.budgetBand, timeline: qualification.timeline },
         },
       });
       return created;

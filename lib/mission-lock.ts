@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { notifyPresentationCreatedAsync } from "@/lib/notifications/service";
 
 const IDENTIFYING_FIELDS = ["name", "email", "phone", "phonePrefix", "documents"] as const;
 
@@ -119,7 +120,7 @@ export async function createMissionPresentation(input: {
     throw new Error("Candidature incohérente avec la mission");
   }
 
-  return prisma.$transaction(async (tx) => {
+  const presentation = await prisma.$transaction(async (tx) => {
     const presentation = await tx.missionPresentation.create({
       data: {
         missionId: input.missionId,
@@ -145,6 +146,8 @@ export async function createMissionPresentation(input: {
 
     return presentation;
   });
+  notifyPresentationCreatedAsync(presentation.id);
+  return presentation;
 }
 
 export async function confirmMissionFinancialCondition(presentationId: string, actorUserId: string) {

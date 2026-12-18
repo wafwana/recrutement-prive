@@ -6,6 +6,7 @@ import { validateUploadedDocument } from "@/lib/security/file-validation";
 import { rateLimit } from "@/lib/security/rate-limit";
 import { requireFileScanInProduction, scanBufferWithClamAV } from "@/lib/security/file-scan";
 import { matchOpenJobCandidates } from "@/lib/matching/job-candidate-pipeline";
+import { resolveTaxonomyCodes } from "@/lib/taxonomy/resolve";
 
 const MAX_ATTACHMENT_SIZE = 10 * 1024 * 1024;
 const ALLOWED_ATTACHMENT_TYPES = new Set(["application/pdf", "application/msword", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"]);
@@ -20,8 +21,8 @@ const jobSchema = z.object({
   requiredSkills: z.string().trim().max(1500).optional(),
   requiredExperienceYears: z.coerce.number().int().min(0).max(60).optional(),
   status: z.enum(["DRAFT", "OPEN", "PAUSED", "CLOSED", "ARCHIVED"]).default("DRAFT"),
-  jobCategoryId: z.string().trim().optional(),
-  subCategoryId: z.string().trim().optional(),
+  jobCategoryCode: z.string().trim().optional(),
+  subCategoryCode: z.string().trim().optional(),
 });
 
 type JobInput = z.infer<typeof jobSchema>;
@@ -54,17 +55,15 @@ export async function GET(request: Request) {
         attachmentMimeType: true,
         status: true,
         missionType: true,
-        jobCategoryId: true,
-        subCategoryId: true,
         createdAt: true,
         updatedAt: true,
-        jobCategory: { select: { id: true, code: true, name: true } },
-        subCategory: { select: { id: true, code: true, name: true } },
+        jobCategory: { select: { code: true, name: true } },
+        subCategory: { select: { code: true, name: true } },
         _count: { select: { applications: true } },
       },
       orderBy: { updatedAt: "desc" },
     });
-    return NextResponse.json(jobs);
+    return NextResponse.json(jobs.map(({ jobCategory, subCategory, ...job }) => ({ ...job, categoryCode: jobCategory?.code ?? null, categoryName: jobCategory?.name ?? null, subCategoryCode: subCategory?.code ?? null, subCategoryName: subCategory?.name ?? null })));
   } catch (error) { return NextResponse.json({ error: error instanceof Error ? error.message : "Accès refusé" }, { status: 403 }); }
 }
 
@@ -84,8 +83,8 @@ export async function POST(request: Request) {
         requiredSkills: text(formData.get("requiredSkills")),
         requiredExperienceYears: text(formData.get("requiredExperienceYears")),
         status: text(formData.get("status")) ?? "DRAFT",
-        jobCategoryId: text(formData.get("jobCategoryId")),
-        subCategoryId: text(formData.get("subCategoryId")),
+        jobCategoryCode: text(formData.get("jobCategoryCode")),
+        subCategoryCode: text(formData.get("subCategoryCode")),
       });
       attachment = validateAttachment(formData.get("attachment"));
     } else {
@@ -106,28 +105,11 @@ export async function POST(request: Request) {
     const requestLimit = rateLimit(`company-job:create:${access.userId}`, 20, 60 * 60_000);
     if (!requestLimit.allowed) return NextResponse.json({ error: "Trop de créations d'offres. Merci de réessayer plus tard." }, { status: 429 });
 
-    if (parsed.data.jobCategoryId) {
-      const parentCat = await prisma.jobCategory.findUnique({
-        where: { id: parsed.data.jobCategoryId },
-        select: { id: true, isActive: true, parentId: true },
-      });
-      if (!parentCat || !parentCat.isActive || parentCat.parentId !== null) {
-        return NextResponse.json({ error: "La catégorie métier sélectionnée est invalide ou inactive." }, { status: 400 });
-      }
-    }
-
-    if (parsed.data.subCategoryId) {
-      if (!parsed.data.jobCategoryId) {
-        return NextResponse.json({ error: "Une sous-catégorie requiert une catégorie métier principale." }, { status: 400 });
-      }
-      const subCat = await prisma.jobCategory.findUnique({
-        where: { id: parsed.data.subCategoryId },
-        select: { id: true, isActive: true, parentId: true },
-      });
-      if (!subCat || !subCat.isActive || subCat.parentId !== parsed.data.jobCategoryId) {
-        return NextResponse.json({ error: "La sous-catégorie sélectionnée ne correspond pas au métier principal." }, { status: 400 });
-      }
-    }
+    const taxonomy = await resolveTaxonomyCodes(
+      parsed.data.jobCategoryCode,
+      parsed.data.subCategoryCode ? [parsed.data.subCategoryCode] : [],
+    );
+    if (!taxonomy.ok) return NextResponse.json({ error: taxonomy.error }, { status: 400 });
 
     let attachmentData: Buffer | undefined;
     if (attachment) {
@@ -154,8 +136,8 @@ export async function POST(request: Request) {
           missionType: parsed.data.missionType || null,
           requiredSkills: csv(parsed.data.requiredSkills),
           requiredExperienceYears: parsed.data.requiredExperienceYears,
-          jobCategoryId: parsed.data.jobCategoryId || null,
-          subCategoryId: parsed.data.subCategoryId || null,
+          jobCategoryId: taxonomy.value.primaryCategoryId,
+          subCategoryId: taxonomy.value.subCategoryIds[0] ?? null,
           ...(attachment ? { attachmentName: attachment.name.replace(/[\\/\r\n\0]/g, "_").slice(-180), attachmentMimeType: attachment.type || "application/octet-stream", attachmentData } : {}),
           status: parsed.data.status,
         },
@@ -170,7 +152,11 @@ export async function POST(request: Request) {
         console.error("[company-job] immediate matching failed after job creation", matchingError);
       }
     }
-    return NextResponse.json(job, { status: 201 });
+    const { jobCategoryId: _jobCategoryId, subCategoryId: _subCategoryId, ...jobPublic } = job;
+    return NextResponse.json(
+      { ...jobPublic, categoryCode: parsed.data.jobCategoryCode ?? null, subCategoryCode: parsed.data.subCategoryCode ?? null },
+      { status: 201 },
+    );
   } catch (error) {
     const message = error instanceof Error ? error.message : "Impossible de créer l'offre";
     return NextResponse.json({ error: message }, { status: message.includes("accès") || message.includes("Access") ? 403 : 400 });

@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { auth, getActiveSessionContext } from "@/auth";
 import { prisma } from "@/lib/prisma";
+import { notifyPresentationCreatedAsync } from "@/lib/notifications/service";
 
 async function requireOwnerUserId(): Promise<string> {
   let session = getActiveSessionContext();
@@ -27,7 +28,7 @@ export async function presentCandidateToCompany(applicationId: string) {
     throw new Error("Candidature invalide.");
   }
 
-  const jobId = await prisma.$transaction(async (tx) => {
+  const outcome = await prisma.$transaction(async (tx) => {
     const application = await tx.application.findUnique({
       where: { id: normalizedApplicationId },
       select: {
@@ -48,7 +49,7 @@ export async function presentCandidateToCompany(applicationId: string) {
       where: { applicationId: application.id, companyId: application.job.companyId },
       select: { id: true },
     });
-    if (existing) return application.jobId;
+    if (existing) return { jobId: application.jobId, presentationId: null as string | null };
 
     const companyOwner = await tx.companyMember.findFirst({
       where: {
@@ -129,8 +130,10 @@ export async function presentCandidateToCompany(applicationId: string) {
       },
     });
 
-    return application.jobId;
+    return { jobId: application.jobId, presentationId: presentation.id as string | null };
   });
+  if (outcome.presentationId) notifyPresentationCreatedAsync(outcome.presentationId);
+  const jobId = outcome.jobId;
 
   revalidatePath("/espace/owner");
   revalidatePath("/espace/owner/candidatures");

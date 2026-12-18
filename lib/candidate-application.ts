@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { Prisma } from "@prisma/client";
+import { applicationSubmittedContent, notifyUserAsync } from "@/lib/notifications/service";
 
 export async function applyCandidateToJob(userId: string, jobId: string, notes?: string) {
   const job = await prisma.job.findFirst({
@@ -43,6 +44,7 @@ export async function applyCandidateToJob(userId: string, jobId: string, notes?:
       },
     });
 
+    notifyUserAsync(userId, "candidature", applicationSubmittedContent(job.title), { dedupeKey: `candidature:submitted:${application.id}` });
     return application;
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {

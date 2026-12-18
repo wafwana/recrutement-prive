@@ -4,6 +4,7 @@ import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { z } from "zod";
 import { analyzeAndMatchJob } from "@/lib/jobs/automation";
+import { resolveTaxonomyCodes } from "@/lib/taxonomy/resolve";
 
 const schema = z.object({
   companyId: z.string().min(1),
@@ -13,8 +14,8 @@ const schema = z.object({
   missionType: z.string().trim().max(100).optional(),
   requiredSkills: z.string().trim().max(1500).optional(),
   requiredExperienceYears: z.coerce.number().int().min(0).max(60).optional(),
-  jobCategoryId: z.string().optional(),
-  subCategoryId: z.string().optional(),
+  jobCategoryCode: z.string().optional(),
+  subCategoryCode: z.string().optional(),
   status: z.enum(["DRAFT", "OPEN", "PAUSED", "CLOSED", "ARCHIVED"]).default("DRAFT"),
 });
 
@@ -35,8 +36,8 @@ export async function createOwnerJob(formData: FormData) {
     missionType: String(formData.get("missionType") ?? ""),
     requiredSkills: String(formData.get("requiredSkills") ?? ""),
     requiredExperienceYears: experienceRaw ? experienceRaw : undefined,
-    jobCategoryId: String(formData.get("jobCategoryId") ?? ""),
-    subCategoryId: String(formData.get("subCategoryId") ?? ""),
+    jobCategoryCode: String(formData.get("jobCategoryCode") ?? ""),
+    subCategoryCode: String(formData.get("subCategoryCode") ?? ""),
     status: String(formData.get("status") ?? "DRAFT"),
   });
   if (!parsed.success) throw new Error("Les données de l'offre sont invalides.");
@@ -44,25 +45,13 @@ export async function createOwnerJob(formData: FormData) {
   const company = await prisma.company.findUnique({ where: { id: parsed.data.companyId }, select: { id: true, name: true } });
   if (!company) throw new Error("Entreprise introuvable.");
 
-  let categoryId = parsed.data.jobCategoryId || null;
-  const subCategoryId = parsed.data.subCategoryId || null;
-
-  if (categoryId) {
-    const category = await prisma.jobCategory.findUnique({
-      where: { id: categoryId },
-      select: { id: true, parentId: true, isActive: true },
-    });
-    if (!category || !category.isActive || category.parentId !== null) throw new Error("La catégorie métier principale est invalide.");
-  }
-
-  if (subCategoryId) {
-    if (!categoryId) throw new Error("Une sous-catégorie requiert une catégorie métier principale.");
-    const subCategory = await prisma.jobCategory.findUnique({
-      where: { id: subCategoryId },
-      select: { id: true, parentId: true, isActive: true },
-    });
-    if (!subCategory || !subCategory.isActive || subCategory.parentId !== categoryId) throw new Error("La sous-catégorie métier est invalide.");
-  }
+  const taxonomy = await resolveTaxonomyCodes(
+    parsed.data.jobCategoryCode || null,
+    parsed.data.subCategoryCode ? [parsed.data.subCategoryCode] : [],
+  );
+  if (!taxonomy.ok) throw new Error(taxonomy.error);
+  const categoryId = taxonomy.value.primaryCategoryId;
+  const subCategoryId = taxonomy.value.subCategoryIds[0] ?? null;
 
   const skills = (parsed.data.requiredSkills || "").split(",").map((value) => value.trim()).filter(Boolean);
 
