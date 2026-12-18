@@ -3,6 +3,7 @@ import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { FOUNDATIONS_UNAVAILABLE, anonymizedTrainer, isFoundationsTableMissing } from "@/lib/formation/foundations";
 import LearnerEvaluation from "./LearnerEvaluation";
+import FormationAssistantPanel from "@/components/formation/FormationAssistantPanel";
 
 export const dynamic = "force-dynamic";
 
@@ -13,6 +14,7 @@ export default async function LearnerFormationPage() {
   if (!session?.user?.id) redirect("/connexion");
 
   let content: React.ReactNode;
+  let panels: React.ReactNode = null;
   try {
     const enrollments = await prisma.trainingLearner.findMany({
       where: { userId: session.user.id }, orderBy: { createdAt: "desc" },
@@ -67,6 +69,7 @@ export default async function LearnerFormationPage() {
           );
         })}</ul>
       );
+    if (enrollments.length > 0) panels = <div className="mt-10"><FormationAssistantPanel /></div>;
   } catch (error) {
     if (!isFoundationsTableMissing(error)) throw error;
     content = (
@@ -85,6 +88,7 @@ export default async function LearnerFormationPage() {
           Sessions auxquelles votre entreprise vous a inscrit, attestations de participation et évaluation.
         </p>
         <div className="mt-8">{content}</div>
+        {panels}
       </div>
     </main>
   );

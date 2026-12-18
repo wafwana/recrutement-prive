@@ -5,6 +5,8 @@ import { requireCompanyAccess } from "@/lib/company-access";
 import { FOUNDATIONS_UNAVAILABLE, anonymizedTrainer, isFoundationsTableMissing } from "@/lib/formation/foundations";
 import { companyAvailabilityPossibilities } from "@/lib/formation/foundations-server";
 import CompanyMissions from "./CompanyMissions";
+import TrainerMatchingPanel from "@/components/formation/TrainerMatchingPanel";
+import FormationAssistantPanel from "@/components/formation/FormationAssistantPanel";
 
 export const dynamic = "force-dynamic";
 
@@ -18,6 +20,7 @@ export default async function CompanyMissionsPage({ searchParams }: { searchPara
   try { access = await requireCompanyAccess(companyId); } catch { redirect("/espace/entreprise"); }
 
   let content: React.ReactNode;
+  let panels: React.ReactNode = null;
   try {
     const missions = await prisma.trainingMission.findMany({
       where: { companyId: access.companyId }, orderBy: { createdAt: "desc" },
@@ -51,6 +54,19 @@ export default async function CompanyMissionsPage({ searchParams }: { searchPara
         possibilities={await companyAvailabilityPossibilities(30)}
       />
     );
+    panels = (
+      <div className="mt-10 space-y-10">
+        <TrainerMatchingPanel
+          endpoint="/api/formation/company/matching"
+          companyId={access.companyId}
+          missions={missions.map((m) => ({
+            id: m.id,
+            label: `${m.family.replaceAll("_", " ")} · ${m.format.replaceAll("_", " ")} · ${m.status.replaceAll("_", " ")}`,
+          }))}
+        />
+        <FormationAssistantPanel companyId={access.companyId} />
+      </div>
+    );
   } catch (error) {
     if (!isFoundationsTableMissing(error)) throw error;
     content = (
@@ -71,6 +87,7 @@ export default async function CompanyMissionsPage({ searchParams }: { searchPara
           Le formateur est présenté sous code anonymisé jusqu&apos;à décision du cabinet.
         </p>
         <div className="mt-8">{content}</div>
+        {panels}
       </div>
     </main>
   );
