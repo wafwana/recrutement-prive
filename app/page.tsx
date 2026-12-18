@@ -193,7 +193,7 @@ export default function HomePage() {
         </div>
         <div>
           <p className="text-sm leading-7 text-slate-600">Des formations et un accompagnement progressif pour comprendre les usages de l’IA, choisir les outils adaptés, gagner en efficacité et intégrer ces solutions dans les activités professionnelles. Le programme est défini selon le niveau et les objectifs de chaque organisation. L’accès à cette offre se fait depuis votre compte entreprise, après inscription.</p>
-          <a href="/inscription/entreprise" className="mt-6 inline-flex border border-[#F97316] px-5 py-3 text-[10px] font-bold uppercase tracking-[0.16em] text-[#c94f0a] transition hover:bg-[#F97316] hover:text-white">Créer mon compte entreprise →</a>
+          <a href="/formation-ia" className="mt-6 inline-flex border border-[#F97316] px-5 py-3 text-[10px] font-bold uppercase tracking-[0.16em] text-[#c94f0a] transition hover:bg-[#F97316] hover:text-white">Découvrir la formation IA →</a>
         </div>
       </div>
     </section>
