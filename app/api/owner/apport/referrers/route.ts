@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { auditPole4, requireOwnerActor, withPole4 } from "@/lib/apport-affaires/server";
+import { auditPole4, requireOwnerActor, withPole4, pole4RateGuard, readPole4Json } from "@/lib/apport-affaires/server";
 import { apportContent, notifyUserAsync } from "@/lib/notifications/service";
 
 // Validation, suspension et arbitrage des apporteurs externes : OWNER seul.
@@ -17,7 +17,8 @@ export async function PATCH(request: Request) {
   return withPole4(async () => {
     const actor = await requireOwnerActor();
     if (actor instanceof NextResponse) return actor;
-    const body = await request.json().catch(() => null) as Record<string, unknown> | null;
+    const limited = pole4RateGuard(actor, "write"); if (limited) return limited;
+    const body = await readPole4Json(request) as Record<string, unknown> | null;
     const id = typeof body?.id === "string" ? body.id : "";
     const profile = await prisma.referrerProfile.findUnique({ where: { id } });
     if (!profile) return NextResponse.json({ error: "Profil apporteur introuvable." }, { status: 404 });

@@ -4,6 +4,7 @@ import { parseQualifiedRequest, proposalView } from "@/lib/apport-affaires/parco
 import {
   auditPole4, getPole4Actor, newOpportunityReference, notifyOwnerPole4,
   opportunitySelect, withPole4,
+  pole4RateGuard, readPole4Json,
 } from "@/lib/apport-affaires/server";
 
 // Parcours acteurs Pôle 4 (entreprise, fournisseur, investisseur, partenaire) :
@@ -62,7 +63,8 @@ export async function POST(request: Request) {
   return withPole4(async () => {
     const actor = await requireActor();
     if (actor instanceof NextResponse) return actor;
-    const input = parseQualifiedRequest(await request.json().catch(() => null));
+    const limited = pole4RateGuard(actor, "write"); if (limited) return limited;
+    const input = parseQualifiedRequest(await readPole4Json(request));
     if (!input) return NextResponse.json({ error: "Demande qualifiée incomplète ou invalide." }, { status: 400 });
     const opportunity = await prisma.businessOpportunity.create({
       data: {
@@ -95,7 +97,8 @@ export async function PATCH(request: Request) {
   return withPole4(async () => {
     const actor = await requireActor();
     if (actor instanceof NextResponse) return actor;
-    const body = await request.json().catch(() => null) as Record<string, unknown> | null;
+    const limited = pole4RateGuard(actor, "write"); if (limited) return limited;
+    const body = await readPole4Json(request) as Record<string, unknown> | null;
     const matchId = typeof body?.matchId === "string" ? body.matchId : "";
     const decision = body?.decision === "ACCEPTE" || body?.decision === "REFUSE" ? body.decision : null;
     if (!matchId || !decision) return NextResponse.json({ error: "Proposition et décision requises." }, { status: 400 });
