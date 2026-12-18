@@ -6,6 +6,7 @@ import { auditPole4, opportunitySelect } from "@/lib/apport-affaires/server";
 import { aggregateBusinessByCountry, businessSectorOptions, commercialAssistantBrief } from "@/lib/apport-affaires/ecosystem";
 import { computeProfitability } from "@/lib/apport-affaires/parcours";
 import OwnerApportCockpit from "./OwnerApportCockpit";
+import Pole4Guide from "@/app/apport-affaires/Pole4Guide";
 import { rankBusinessMatchesTaxonomy } from "@/lib/apport-affaires/passerelles";
 
 export const dynamic = "force-dynamic";
@@ -104,5 +105,5 @@ export default async function OwnerApportPage() {
     ...data, indicators, profitability: computeProfitability({ opportunities: data.opportunities, commissions: data.commissions, contracts: data.contracts, invoices: data.invoices, payments: data.payments }), suggestedMatches, mapData, assistantBrief,
     sectorOptions: businessSectorOptions(),
   }));
-  return <OwnerApportCockpit data={serialized} />;
+  return (<><OwnerApportCockpit data={serialized} /><Pole4Guide audience="OWNER" /></>);
 }
