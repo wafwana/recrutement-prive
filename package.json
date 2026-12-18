@@ -77,7 +77,8 @@
     "test:ines-owner": "node --import tsx --test tests/ines-owner.test.ts"
   },
   "prisma": {
-    "seed": "tsx prisma/seed.ts"
+    "seed": "tsx prisma/seed.ts",
+    "test:pole-3-trainer-foundations": "node --import tsx --test tests/pole-3-trainer-foundations.test.ts"
   },
   "dependencies": {
     "next": "15.5.29",
@@ -120,8 +121,7 @@
     "uuid": "^11.1.1",
     "minimatch": "^11.0.10",
     "cross-spawn": "7.1.2",
-    "tar": "8.0.5",
-    "test:pole-3-trainer-foundations": "node --import tsx --test tests/pole-3-trainer-foundations.test.ts"
+    "tar": "8.0.5"
   },
   "engines": {
     "node": ">=22"
