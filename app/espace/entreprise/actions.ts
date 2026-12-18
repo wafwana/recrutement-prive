@@ -5,6 +5,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requireCompanyAccess } from "@/lib/company-access";
 import { resolveTaxonomyCodes } from "@/lib/taxonomy/resolve";
+import { applyCompanyApplicationDecision } from "@/lib/company/application-decision";
 
 const MAX_ATTACHMENT_SIZE = 10 * 1024 * 1024;
 const ALLOWED_ATTACHMENT_TYPES = new Set([
@@ -163,22 +164,28 @@ export async function updateCompanyJob(formData: FormData) {
   revalidatePath(`/espace/entreprise/offres/${parsed.data.jobId}`);
 }
 
-export async function updateApplicationStatus(applicationId: string, status: string, notes?: string) {
-  const existing = await prisma.application.findUnique({ where: { id: applicationId }, select: { jobId: true, status: true, job: { select: { companyId: true } } } });
+export async function updateApplicationStatus(
+  applicationId: string,
+  status: string,
+  notes?: string,
+  rejectionReason?: string | null,
+) {
+  const existing = await prisma.application.findUnique({ where: { id: applicationId }, select: { jobId: true, job: { select: { companyId: true } } } });
   if (!existing) throw new Error("Candidature introuvable.");
   const access = await requireCompanyAccess(existing.job.companyId);
-
-  const presentation = await prisma.missionPresentation.findFirst({
-    where: { applicationId, companyId: access.companyId },
+  // Même service que l'API : isolation, transitions fermées, motif de refus,
+  // audit et notifications candidat/entreprise.
+  await applyCompanyApplicationDecision({
+    applicationId,
+    companyId: access.companyId,
+    actorUserId: access.userId,
+    status,
+    notes,
+    rejectionReason,
   });
-  if (!presentation) {
-    throw new Error("Cette candidature n'a pas été présentée à votre entreprise.");
-  }
-
-  const parsedStatus = z.enum(["SUBMITTED", "REVIEWING", "INTERVIEW", "SHORTLISTED", "REJECTED", "HIRED"]).safeParse(status);
-  if (!parsedStatus.success) throw new Error("Statut invalide.");
-  await prisma.$transaction(async (tx) => { await tx.application.update({ where: { id: applicationId }, data: { status: parsedStatus.data, ...(notes !== undefined ? { notes: notes.trim().slice(0, 5000) || null } : {}) } }); await tx.recruitmentHistory.create({ data: { applicationId, jobId: existing.jobId, actorUserId: access.userId, action: "APPLICATION_STATUS_CHANGED", fromStatus: existing.status, toStatus: parsedStatus.data } }); });
-  revalidatePath("/espace/entreprise"); revalidatePath(`/espace/entreprise/offres/${existing.jobId}`);
+  revalidatePath("/espace/entreprise");
+  revalidatePath(`/espace/entreprise/offres/${existing.jobId}`);
+  revalidatePath(`/espace/entreprise/candidatures/${applicationId}`);
 }
 
 export async function updateEnterpriseSourcingCountries(formData: FormData) {

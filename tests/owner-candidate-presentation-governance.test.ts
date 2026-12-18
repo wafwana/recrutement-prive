@@ -26,7 +26,10 @@ test("enterprise server actions no longer expose candidate presentation", () => 
   const actions = read("app/espace/entreprise/actions.ts");
   assert.doesNotMatch(actions, /export async function presentCandidateToCompany/);
   assert.match(actions, /export async function updateApplicationStatus/);
-  assert.match(actions, /if \(!presentation\)/);
+  assert.match(actions, /applyCompanyApplicationDecision/);
+  const decision = read("lib/company/application-decision.ts");
+  assert.match(decision, /presentations: \{ some: \{ companyId \} \}/);
+  assert.match(decision, /if \(!existing \|\| existing\.presentations\.length === 0\)/);
 });
 
 test("OWNER has a dedicated queue to decide candidate presentations", () => {
