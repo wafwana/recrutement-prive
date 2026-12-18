@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { auth, getActiveSessionContext } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import ParcoursActeur from "./ParcoursActeur";
+import Pole4Guide from "@/app/apport-affaires/Pole4Guide";
 
 export const dynamic = "force-dynamic";
 
@@ -16,5 +17,5 @@ export default async function ParcoursActeurPage() {
   }).catch(() => null);
   if (!user || user.status !== "ACTIVE") redirect("/connexion");
   if (user.role === "OWNER" || user.role === "ADMIN") redirect("/espace/owner/apport-affaires");
-  return <ParcoursActeur />;
+  return (<><ParcoursActeur /><Pole4Guide audience="ENTREPRISE" /></>);
 }

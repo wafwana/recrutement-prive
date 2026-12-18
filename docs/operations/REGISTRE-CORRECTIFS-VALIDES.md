@@ -205,3 +205,9 @@ Règles :
 - Mêmes comptes bancaires que le Pôle 1 (configuration existante FR/BE, IBAN masqué), aucun nouveau compte ; comptabilité existante réutilisée, écritures Pôle 4 distinguées par pôle et domaine, export CSV.
 - Preuves locales : `test:pole-4-comptabilite`, typecheck et build à confirmer dans la PR. Fusion et production OWNER.
 - Facturation Pôle 4 par la même passerelle Pôle 1, adaptée apporteur : mentions, commission/honoraires, bénéficiaire apporteur, échéances, aucun taux par défaut.
+
+## Pôle 4 — Parcours complets vérifiés et guides utilisateur (18/12/2026)
+
+- État : construit sur branche empilée #474, PR à publier, non fusionné, aucune migration nouvelle, production non vérifiée.
+- Périmètre : vérification parcours complets contre critères §16 (cycle, finance, indicateurs séparés, matching, anti-doublons, cloisonnement), guides OWNER/apporteur/entreprise intégrés aux trois espaces et documentés, matrice `docs/pole4-criteres-validation.md`.
+- Preuves locales : `test:pole-4-parcours-complets`, typecheck et build à confirmer dans la PR. Fusion, migration et production OWNER.
