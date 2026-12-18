@@ -24,6 +24,7 @@ export default function EcosystemPanel({ opportunities }: { opportunities: Row[]
   const [diagOpp, setDiagOpp] = useState(opportunities[0]?.id || "");
   const [diagnostic, setDiagnostic] = useState<Row | null>(null);
   const [answer, setAnswer] = useState<string | null>(null);
+  const [registry, setRegistry] = useState<Row[]>([]);
 
   async function loadAgenda() {
     const r = await fetch("/api/owner/apport/crm").catch(() => null);
@@ -167,6 +168,33 @@ export default function EcosystemPanel({ opportunities }: { opportunities: Row[]
               placeholder={"nom;type;secteur;pays;ville\nExemple SAS;FOURNISSEUR;Agroalimentaire;France;Lille"} /></div>
           <div><button type="submit" disabled={busy} className={btnCls}>Importer dans le réseau</button></div>
         </form>
+        <form className="mt-6 flex flex-wrap gap-3" onSubmit={async (e) => {
+          e.preventDefault();
+          const q = String(formBody(e).registry || "");
+          const r = await fetch(`/api/owner/apport/sourcing?registry=${encodeURIComponent(q)}`).catch(() => null);
+          const payload = r ? await r.json().catch(() => ({})) : {};
+          if (!r?.ok) { setError(payload.error || "Registre public indisponible."); return; }
+          setRegistry(payload.registry || []);
+        }}>
+          <input name="registry" required minLength={2} maxLength={120} className={`${inputCls} max-w-xl`}
+            aria-label="Recherche registre public entreprises" placeholder="Passerelle Pôle 1 : rechercher au registre public (nom ou SIREN)…" />
+          <button type="submit" disabled={busy} className={ghostCls}>Rechercher</button>
+        </form>
+        {registry.length > 0 && (
+          <ul className="mt-4 grid gap-2">
+            {registry.map((row) => (
+              <li key={`${row.siren}-${row.siret}`} className="flex flex-wrap items-center justify-between gap-3 border border-white/10 px-4 py-3 text-sm">
+                <span>{row.name} · SIREN {row.siren || "—"} · {row.city || "ville non renseignée"}</span>
+                <button type="button" disabled={busy || !row.siren} className={ghostCls}
+                  onClick={async () => {
+                    const payload = await call("/api/owner/apport/sourcing", "POST",
+                      { action: "import-registry", siren: row.siren, kind: "CLIENT" }, "Entreprise importée dans le réseau.");
+                    if (payload) setRegistry([]);
+                  }}>Importer</button>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
 
       <section aria-labelledby="assistant-question" className="mt-10 border border-white/15 bg-[#111] p-6">

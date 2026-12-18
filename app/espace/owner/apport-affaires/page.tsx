@@ -1,11 +1,12 @@
 import { redirect } from "next/navigation";
 import { auth, getActiveSessionContext } from "@/auth";
 import { prisma } from "@/lib/prisma";
-import { computeBusinessIndicators, isPole4TableMissing, rankBusinessMatches } from "@/lib/apport-affaires/business";
+import { computeBusinessIndicators, isPole4TableMissing } from "@/lib/apport-affaires/business";
 import { auditPole4, opportunitySelect } from "@/lib/apport-affaires/server";
 import { aggregateBusinessByCountry, businessSectorOptions, commercialAssistantBrief } from "@/lib/apport-affaires/ecosystem";
 import { computeProfitability } from "@/lib/apport-affaires/parcours";
 import OwnerApportCockpit from "./OwnerApportCockpit";
+import { rankBusinessMatchesTaxonomy } from "@/lib/apport-affaires/passerelles";
 
 export const dynamic = "force-dynamic";
 
@@ -74,7 +75,7 @@ export default async function OwnerApportPage() {
     opportunities: data.opportunities, commissions: data.commissions, contracts: data.contracts,
     invoices: data.invoices, payments: data.payments,
   });
-  const suggestedMatches = rankBusinessMatches(data.opportunities).map((pair) => ({
+  const suggestedMatches = rankBusinessMatchesTaxonomy(data.opportunities).map((pair) => ({
     sourceId: pair.source.id, sourceReference: pair.source.reference, sourceTitle: pair.source.title,
     targetId: pair.target.id, targetReference: pair.target.reference, targetTitle: pair.target.title,
     score: pair.score, reasons: pair.reasons, gaps: pair.gaps,
