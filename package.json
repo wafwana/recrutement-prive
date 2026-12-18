@@ -69,7 +69,8 @@
     "test:taxonomy-assistant-lot4": "node --import tsx --test tests/taxonomy-assistant-lot4.test.ts",
     "test:sourcing-fr-notifications": "node --import tsx --test tests/sourcing-fr-notifications.test.ts",
     "test:candidate-job-search": "node --import tsx --test tests/candidate-job-search-feedback.test.ts",
-    "test:pole-2-client-request": "node --import tsx --test tests/pole-2-client-request.test.ts"
+    "test:pole-2-client-request": "node --import tsx --test tests/pole-2-client-request.test.ts",
+    "test:offer-url-import": "node --import tsx --test tests/offer-url-import.test.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
