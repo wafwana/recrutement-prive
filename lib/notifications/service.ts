@@ -346,6 +346,33 @@ export function decisionContent(jobTitle: string, status: string): NotificationC
   };
 }
 
+const COMPANY_DECISION_LABELS: Record<string, string> = {
+  REVIEWING: "en étude",
+  INTERVIEW: "en entretien",
+  SHORTLISTED: "présélectionnée",
+  REJECTED: "non retenue",
+  HIRED: "recrutée",
+};
+
+/**
+ * Confirmation de décision aux membres de l'entreprise.
+ * Aucune identité ni coordonnée candidat : seul le poste et le statut.
+ */
+export function companyDecisionContent(jobTitle: string, status: string): NotificationContent | null {
+  const label = COMPANY_DECISION_LABELS[status];
+  if (!label) return null;
+  return {
+    subject: `Décision enregistrée — ${jobTitle}`,
+    heading: "Décision de pipeline enregistrée",
+    paragraphs: [
+      `Une candidature présentée pour le poste « ${jobTitle} » est désormais ${label}.`,
+      "Le candidat est informé de l'évolution de sa candidature, sans transmission de vos coordonnées. Retrouvez le dossier anonymisé dans votre espace entreprise.",
+    ],
+    ctaLabel: "Ouvrir le pipeline",
+    ctaPath: "/espace/entreprise#candidatures",
+  };
+}
+
 export function newMessageContent(): NotificationContent {
   return {
     subject: "Nouveau message sur Recrutement Privé",
