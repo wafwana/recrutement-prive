@@ -5,13 +5,15 @@ import { FormEvent, useState } from "react";
 import { registerCandidate } from "./actions";
 import { PHONE_COUNTRIES } from "@/lib/phone-countries";
 import { PASSWORD_REQUIREMENTS, validatePassword } from "@/lib/password-policy";
-import { signIn } from "next-auth/react";
+import { SignupConsentField, SignupVerificationNotice } from "@/app/components/SignupConsentField";
 
 export default function InscriptionPage() {
   const [error, setError] = useState<string | null>(null);
   const [password, setPassword] = useState("");
   const [pending, setPending] = useState(false);
   const [cvSelected, setCvSelected] = useState(false);
+  const [consent, setConsent] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
 
   const passwordVal = validatePassword(password);
 
@@ -43,19 +45,10 @@ export default function InscriptionPage() {
       return;
     }
 
-    const email = String(formData.get("email") ?? "");
-    const signInResult = await signIn("credentials", {
-      email,
-      password: pass,
-      redirect: false,
-      callbackUrl: "/espace",
-    });
-
-    if (signInResult?.error) {
-      window.location.assign("/connexion?registered=true");
-    } else {
-      window.location.assign(signInResult?.url ?? "/espace");
-    }
+    // Pas de connexion automatique : le compte n'est utilisable qu'après
+    // vérification de l'adresse e-mail. Réponse générique (anti-énumération).
+    setPending(false);
+    setNotice(result.message ?? "Vérifiez votre boîte e-mail pour activer votre compte.");
   }
 
   return (
@@ -67,6 +60,9 @@ export default function InscriptionPage() {
           Inscrivez-vous pour déposer votre candidature et accéder à votre espace sécurisé.
         </p>
 
+        {notice ? (
+          <SignupVerificationNotice message={notice} />
+        ) : (
         <form className="mt-10 space-y-6" onSubmit={handleSubmit}>
           <label className="block text-xs uppercase tracking-[0.18em] text-white/40">
             Nom complet / Prénom et Nom *
@@ -194,6 +190,8 @@ export default function InscriptionPage() {
             </div>
           </div>
 
+          <SignupConsentField checked={consent} onChange={setConsent} />
+
           {error ? (
             <p role="alert" className="text-sm text-red-300">
               {error}
@@ -201,13 +199,14 @@ export default function InscriptionPage() {
           ) : null}
 
           <button
-            disabled={pending || !passwordVal.isValid || !cvSelected}
+            disabled={pending || !passwordVal.isValid || !cvSelected || !consent}
             type="submit"
             className="w-full border border-[#c7a15a] px-5 py-4 text-[10px] uppercase tracking-[0.22em] text-[#c7a15a] transition hover:bg-[#c7a15a] hover:text-black disabled:cursor-not-allowed disabled:opacity-50"
           >
             {pending ? "Enregistrement du CV et création…" : "Créer mon compte"}
           </button>
         </form>
+        )}
 
         <div className="mt-8 flex flex-col gap-3 text-[10px] uppercase tracking-[0.2em] text-white/35 sm:flex-row sm:justify-between">
           <Link href="/inscription/entreprise" className="text-[#c7a15a] hover:underline">

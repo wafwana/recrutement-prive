@@ -100,6 +100,9 @@ function ConnexionForm() {
         <Link href="/inscription" className="font-medium text-[#c7a15a] hover:text-white">
           Pas encore de compte ? Créer un compte
         </Link>
+        <Link href="/verification-email" className="hover:text-white">
+          E-mail non vérifié ? Renvoyer le lien
+        </Link>
         <Link href="/" className="hover:text-white">
           ← Retour au site
         </Link>
