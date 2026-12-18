@@ -66,6 +66,11 @@ export const NOTIFICATION_CATEGORY_LABELS: Record<
     description: "Alerte de nouveau message dans votre messagerie, sans le contenu du message.",
     editable: true,
   },
+  apport: {
+    label: "Apport d'affaires",
+    description: "Évolution de votre espace apporteur, sans coordonnée ni montant détaillé dans l'email.",
+    editable: true,
+  },
 };
 
 /** État effectif complet (défaut : activé, sauf choix explicite contraire). */

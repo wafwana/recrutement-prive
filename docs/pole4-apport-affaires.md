@@ -138,3 +138,12 @@ d'assistant du socle avec garde-fous, passerelles taxonomie/matching
 transverses Pôle 1 ↔ Pôle 4 (ex. entreprise cliente recrutement → besoin
 commercial, avec consentement), carte publique agrégée anonymisée si l'OWNER
 le décide, notifications e-mail apporteurs.
+
+## Écosystème (lot empilé sur les fondations)
+
+- **CRM** : agenda relances/tâches classé par échéance (retard, aujourd'hui, semaine), fait/reporter/annuler tracés, aucun envoi automatique.
+- **Diagnostic entreprise** : parcours 10 étapes du cahier, base constaté/déclaré/estimé/objectif et note par étape, progression et prochaine étape, sans migration.
+- **Sourcing commercial gouverné** : import OWNER JSON/CSV dans le réseau, provenance obligatoire, statut NON_VERIFIE, anti-doublons nom/SIREN, recherche par nom/type/pays/secteur, aucune coordonnée inventée ni outreach.
+- **Assistant commercial local** : OWNER et apporteur (compteurs cloisonnés), intentions fermées, refus des coordonnées, aucun fournisseur IA, message non conservé.
+- **Notifications** : catégorie `apport` du service existant (préférences, désinscription, anti-spam, déduplication) vers l'apporteur sur profil/dossier/commission, sans montant ni coordonnée.
+- **Carte mondiale** : filtre par continent en plus de la liste accessible par pays.
