@@ -16,10 +16,6 @@ export default async function TrainerApplicationPage() {
           Formateurs indépendants, organismes, experts certifiés et formateurs internes peuvent se déclarer ici.
           La vérification des justificatifs et l&apos;accès aux missions suivent une validation du cabinet.
         </p>
-        <p className="mt-5 text-sm text-white/55">
-          Profil complémentaire, justificatifs privés et disponibilités :{" "}
-          <a className="text-[#F97316] underline" href="/espace/formateur">ouvrir mon espace formateur</a>.
-        </p>
         <section className="mt-8 border border-white/10 bg-[#0b1725] p-6"><TrainerForm /></section>
         <section className="mt-10" aria-label="Vos candidatures">
           <h2 className="font-serif text-2xl">Vos candidatures ({mine.length})</h2>
