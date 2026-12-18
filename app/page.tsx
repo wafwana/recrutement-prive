@@ -4,6 +4,7 @@ import React from "react";
 import LanguageSelector from "./components/LanguageSelector";
 import { useI18n } from "@/lib/i18n/context";
 import { getSectorVisual } from "@/lib/taxonomy/sector-visuals";
+import { getPublicSectors } from "@/lib/taxonomy/rp-taxonomy";
 import PublicLeadForm from "./components/PublicLeadForm";
 
 const images = {
@@ -29,39 +30,9 @@ function SectionHeading({ children }: { children: React.ReactNode }) {
 }
 
 export default function HomePage() {
-  const { t } = useI18n();
-  const publicSectorCards = [
-    {
-      code: "INDUSTRIE",
-      name: "Industrie",
-      jobs: ["Responsable production", "Ingénieur méthodes senior", "Technicien maintenance industrielle", "Expert QHSE", "Chef de projet industrialisation"],
-    },
-    {
-      code: "LOGISTIQUE",
-      name: "Logistique & Supply Chain",
-      jobs: ["Responsable logistique", "Acheteur stratégique", "Supply Chain Manager", "Planificateur industriel", "Chef d'équipe entrepôt"],
-    },
-    {
-      code: "COMMERCE",
-      name: "Commerce & Business",
-      jobs: ["Responsable commercial B2B", "Key Account Manager", "Business Developer senior", "Ingénieur commercial", "Manager retail / réseau"],
-    },
-    {
-      code: "AGROALIMENTAIRE",
-      name: "Agro-alimentaire",
-      jobs: ["Responsable production agroalimentaire", "Technicien qualité / sécurité alimentaire", "Ingénieur R&D / innovation", "Responsable approvisionnement", "Chef de projet industriel"],
-    },
-    {
-      code: "IT",
-      name: "Informatique & Tech",
-      jobs: ["Tech Lead senior", "Data Scientist senior", "Ingénieur cybersécurité", "DevOps / SRE senior", "Machine Learning Engineer"],
-    },
-    {
-      code: "AGRICULTURE",
-      name: "Agriculture",
-      jobs: ["Responsable d'exploitation agricole", "Ingénieur agronome", "Expert agroéquipements", "Responsable approvisionnement / distribution", "Chef de culture / production"],
-    },
-  ] as const;
+  const { t, locale } = useI18n();
+  // Liste publique unique (codes taxonomiques), identique à /offres.
+  const publicSectorCards = getPublicSectors(locale);
 
   return <main className="rp-home">
     <header className="rp-header">
@@ -173,11 +144,11 @@ export default function HomePage() {
               </div>
               <div className="p-6">
                 <h3 className="font-serif text-xl text-white">{sector.name}</h3>
-                <div className="mt-2 text-[9px] uppercase tracking-[0.18em] text-[#F97316]/80">Recherche de cadres supérieurs &amp; profils rares</div>
+                <div className="mt-2 text-[9px] uppercase tracking-[0.18em] text-[#F97316]/80">{sector.positioning}</div>
                 <div className="mt-4 flex flex-wrap gap-2">
-                  {sector.jobs.map((job) => (
-                    <span key={job} className="border border-white/10 px-2.5 py-1.5 text-[10px] uppercase tracking-[0.08em] text-white/50">
-                      {job}
+                  {sector.subcategories.slice(0, 5).map((sub) => (
+                    <span key={sub.code} className="border border-white/10 px-2.5 py-1.5 text-[10px] uppercase tracking-[0.08em] text-white/50">
+                      {sub.name}
                     </span>
                   ))}
                 </div>

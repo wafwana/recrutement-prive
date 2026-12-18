@@ -52,31 +52,31 @@ test("candidate API taxonomy validation, persistence and strict absence of cvUrl
     const getBody = await getRes.json();
     assert.equal("cvUrl" in getBody, false, "GET /api/candidat/profil must not contain cvUrl");
 
-    // 2. PUT with invalid primaryCategoryId (non-existent)
+    // 2. PUT with invalid primaryCategoryCode (non-existent)
     const invalidPrimaryReq = new Request("http://localhost/api/candidat/profil", {
       method: "PUT",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ headline: "Test", primaryCategoryId: "non-existent-id" }),
+      body: JSON.stringify({ headline: "Test", primaryCategoryCode: "NON_EXISTENT_CODE" }),
     });
     const resInvalidPrimary = await runWithTestSession(session, () => putCandidateProfile(invalidPrimaryReq));
     assert.equal(resInvalidPrimary.status, 400);
     const errBody1 = await resInvalidPrimary.json();
     assert.equal(errBody1.error, "La catégorie métier sélectionnée est invalide ou inactive.");
 
-    // 3. PUT with inactive primaryCategoryId
+    // 3. PUT with inactive primaryCategoryCode
     const inactivePrimaryReq = new Request("http://localhost/api/candidat/profil", {
       method: "PUT",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ headline: "Test", primaryCategoryId: inactiveCat.id }),
+      body: JSON.stringify({ headline: "Test", primaryCategoryCode: inactiveCat.code }),
     });
     const resInactivePrimary = await runWithTestSession(session, () => putCandidateProfile(inactivePrimaryReq));
     assert.equal(resInactivePrimary.status, 400);
 
-    // 4. PUT with subcategories without primaryCategoryId
+    // 4. PUT with subcategories without primaryCategoryCode
     const subNoPrimaryReq = new Request("http://localhost/api/candidat/profil", {
       method: "PUT",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ headline: "Test", subCategoryIds: [subCat1.id] }),
+      body: JSON.stringify({ headline: "Test", subCategoryCodes: [subCat1.code] }),
     });
     const resSubNoPrimary = await runWithTestSession(session, () => putCandidateProfile(subNoPrimaryReq));
     assert.equal(resSubNoPrimary.status, 400);
@@ -87,29 +87,31 @@ test("candidate API taxonomy validation, persistence and strict absence of cvUrl
     const subMismatchReq = new Request("http://localhost/api/candidat/profil", {
       method: "PUT",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ headline: "Test", primaryCategoryId: parentCat.id, subCategoryIds: [otherSub.id] }),
+      body: JSON.stringify({ headline: "Test", primaryCategoryCode: parentCat.code, subCategoryCodes: [otherSub.code] }),
     });
     const resSubMismatch = await runWithTestSession(session, () => putCandidateProfile(subMismatchReq));
     assert.equal(resSubMismatch.status, 400);
     const errBody3 = await resSubMismatch.json();
     assert.equal(errBody3.error, "Une ou plusieurs sous-catégories sélectionnées sont invalides.");
 
-    // 6. Valid PUT persists primaryCategoryId and subCategoryIds and strictly protects cvUrl
+    // 6. Valid PUT by codes persists internal IDs, returns codes only, protects cvUrl
     const validReq = new Request("http://localhost/api/candidat/profil", {
       method: "PUT",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
         headline: "Lead Backend Developer",
-        primaryCategoryId: parentCat.id,
-        subCategoryIds: [subCat1.id],
+        primaryCategoryCode: parentCat.code,
+        subCategoryCodes: [subCat1.code],
       }),
     });
     const resValid = await runWithTestSession(session, () => putCandidateProfile(validReq));
     assert.equal(resValid.status, 200);
     const validBody = await resValid.json();
     assert.equal("cvUrl" in validBody, false, "PUT /api/candidat/profil response must not contain cvUrl");
-    assert.equal(validBody.primaryCategoryId, parentCat.id);
-    assert.deepEqual(validBody.subCategoryIds, [subCat1.id]);
+    assert.equal(validBody.primaryCategoryCode, parentCat.code);
+    assert.deepEqual(validBody.subCategoryCodes, [subCat1.code]);
+    assert.equal("primaryCategoryId" in validBody, false, "taxonomy DB ids must never leave the server");
+    assert.equal("subCategoryIds" in validBody, false, "taxonomy DB ids must never leave the server");
 
     // Verify DB persistence
     const dbProfile = await prisma.candidateProfile.findUnique({ where: { userId: user.id } });
@@ -168,8 +170,8 @@ test("enterprise job creation and update taxonomy validation & multi-company iso
         companyId: companyA.id,
         title: "Chef Comptable",
         status: "OPEN",
-        jobCategoryId: parentCat.id,
-        subCategoryId: subCat.id,
+        jobCategoryCode: parentCat.code,
+        subCategoryCode: subCat.code,
       }),
     });
     const resCreate = await runWithTestSession(sessionA, () => createCompanyJob(createReq));
@@ -197,7 +199,7 @@ test("enterprise job creation and update taxonomy validation & multi-company iso
       body: JSON.stringify({
         title: "Chef Comptable Senior",
         status: "OPEN",
-        jobCategoryId: "invalid-category-id",
+        jobCategoryCode: "INVALID_CATEGORY_CODE",
       }),
     });
     const resInvalidParent = await runWithTestSession(sessionA, () => updateCompanyJob(updateInvalidParentReq, { params }));
@@ -210,8 +212,8 @@ test("enterprise job creation and update taxonomy validation & multi-company iso
       body: JSON.stringify({
         title: "Chef Comptable Senior",
         status: "OPEN",
-        jobCategoryId: parentCat.id,
-        subCategoryId: otherSub.id,
+        jobCategoryCode: parentCat.code,
+        subCategoryCode: otherSub.code,
       }),
     });
     const resMismatch = await runWithTestSession(sessionA, () => updateCompanyJob(updateMismatchReq, { params }));
@@ -224,23 +226,25 @@ test("enterprise job creation and update taxonomy validation & multi-company iso
       body: JSON.stringify({
         title: "Directeur Juridique",
         status: "OPEN",
-        jobCategoryId: otherParent.id,
-        subCategoryId: otherSub.id,
+        jobCategoryCode: otherParent.code,
+        subCategoryCode: otherSub.code,
       }),
     });
     const resValidUpdate = await runWithTestSession(sessionA, () => updateCompanyJob(updateValidReq, { params }));
     assert.equal(resValidUpdate.status, 200);
     const updatedJob = await resValidUpdate.json();
-    assert.equal(updatedJob.jobCategoryId, otherParent.id);
-    assert.equal(updatedJob.subCategoryId, otherSub.id);
+    assert.equal(updatedJob.categoryCode, otherParent.code);
+    assert.equal(updatedJob.subCategoryCode, otherSub.code);
+    assert.equal("jobCategoryId" in updatedJob, false, "taxonomy DB ids must never leave the server");
 
     // Verify GET endpoint returns taxonomy relations
     const getJobReq = new Request(`http://localhost/api/entreprise/jobs/${jobId}`);
     const resGetJob = await runWithTestSession(sessionA, () => getCompanyJob(getJobReq, { params }));
     assert.equal(resGetJob.status, 200);
     const getJobBody = await resGetJob.json();
-    assert.equal(getJobBody.jobCategory?.id, otherParent.id);
-    assert.equal(getJobBody.subCategory?.id, otherSub.id);
+    assert.equal(getJobBody.categoryCode, otherParent.code);
+    assert.equal(getJobBody.subCategoryCode, otherSub.code);
+    assert.equal("jobCategoryId" in getJobBody, false, "taxonomy DB ids must never leave the server");
   } finally {
     await prisma.recruitmentHistory.deleteMany({ where: { actorUserId: { in: [userA.id, userB.id] } } });
     await prisma.job.deleteMany({ where: { companyId: { in: [companyA.id, companyB.id] } } });

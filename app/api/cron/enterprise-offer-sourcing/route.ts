@@ -361,5 +361,6 @@ export async function GET(request: Request) {
     });
   }
 
+  console.log(JSON.stringify({ event: "cron.enterprise-offer-sourcing", companies: companies.length, sources: sources.length, offers, qualified, matches, errors: errors.length, candidateSourceTotal, candidateProfilesEvaluated }));
   return NextResponse.json({ ok: true, companies: companies.length, sources: sources.length, offers, qualified, matches, errors, candidateSourceTotal, candidateProfilesEvaluated, candidateBatchLimit });
 }

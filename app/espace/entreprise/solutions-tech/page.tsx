@@ -32,5 +32,15 @@ export default async function CompanyTechPage({ searchParams }: { searchParams: 
     description: project.description, proposal: project.proposal,
     milestones: project.milestones.map((m) => ({ ...m, dueAt: m.dueAt?.toISOString() ?? null })),
   }));
-  return <main className="min-h-screen bg-[#081625] px-5 py-10 text-[#F8FAFC] sm:px-8"><CompanyTechWorkspace companyId={access.companyId} requests={ownProspects.map((item) => ({ id: item.id, projectNeed: item.projectNeed, notes: item.notes, status: item.status, createdAt: item.createdAt.toISOString() }))} projects={projects}/></main>;
+  const proposalRows = prospectIds.length ? await prisma.techProposal.findMany({
+    where: { techProspectId: { in: prospectIds }, status: "APPROUVEE" },
+    orderBy: { approvedAt: "desc" },
+    select: { id: true, title: true, solution: true, deliverables: true, maintenance: true, approvedAt: true },
+  }) : [];
+  const proposals = proposalRows.map((proposal) => ({
+    id: proposal.id, title: proposal.title, solution: proposal.solution,
+    deliverables: Array.isArray(proposal.deliverables) ? proposal.deliverables.filter((d): d is string => typeof d === "string") : [],
+    maintenance: proposal.maintenance, approvedAt: proposal.approvedAt?.toISOString() ?? null,
+  }));
+  return <main className="min-h-screen bg-[#081625] px-5 py-10 text-[#F8FAFC] sm:px-8"><CompanyTechWorkspace companyId={access.companyId} requests={ownProspects.map((item) => ({ id: item.id, projectNeed: item.projectNeed, notes: item.notes, status: item.status, createdAt: item.createdAt.toISOString() }))} projects={projects} proposals={proposals}/></main>;
 }

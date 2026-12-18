@@ -2,6 +2,7 @@ import { auth, getActiveSessionContext } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { NextResponse } from "next/server";
 import { candidateProfileSchema } from "@/lib/validation";
+import { resolveTaxonomyCodes, taxonomyCodesForIds } from "@/lib/taxonomy/resolve";
 
 export async function GET() {
   let session = getActiveSessionContext();
@@ -31,11 +32,10 @@ export async function GET() {
       skills: true,
       experienceYears: true,
       preferences: true,
-      primaryCategoryId: true,
       subCategoryIds: true,
       createdAt: true,
       updatedAt: true,
-      primaryCategory: { select: { id: true, code: true, name: true } },
+      primaryCategory: { select: { code: true, name: true } },
       documents: { select: { id: true, candidateId: true, name: true, type: true, createdAt: true } },
       applications: {
         select: {
@@ -53,8 +53,8 @@ export async function GET() {
               location: true,
               missionType: true,
               status: true,
-              jobCategoryId: true,
-              subCategoryId: true,
+              jobCategory: { select: { code: true } },
+              subCategory: { select: { code: true } },
               company: { select: { id: true, name: true } },
             },
           },
@@ -64,7 +64,21 @@ export async function GET() {
     },
   });
 
-  return NextResponse.json(profile);
+  if (!profile) return NextResponse.json(null);
+  const { subCategoryIds, primaryCategory, ...rest } = profile;
+  return NextResponse.json({
+    ...rest,
+    primaryCategoryCode: primaryCategory?.code ?? null,
+    primaryCategoryName: primaryCategory?.name ?? null,
+    subCategoryCodes: await taxonomyCodesForIds(
+      Array.isArray(subCategoryIds) ? subCategoryIds.filter((v): v is string => typeof v === "string") : [],
+    ),
+    applications: profile.applications.map((application) => {
+      const { job, ...applicationRest } = application;
+      const { jobCategory, subCategory, ...jobRest } = job;
+      return { ...applicationRest, job: { ...jobRest, categoryCode: jobCategory?.code ?? null, subCategoryCode: subCategory?.code ?? null } };
+    }),
+  });
 }
 
 export async function PUT(request: Request) {
@@ -93,41 +107,18 @@ export async function PUT(request: Request) {
     return NextResponse.json({ error: "Données du profil invalides", issues: parsed.error.issues }, { status: 400 });
   }
 
-  const primaryCategoryId = parsed.data.primaryCategoryId ? parsed.data.primaryCategoryId.trim() : null;
-
-  if (primaryCategoryId) {
-    const parentCat = await prisma.jobCategory.findUnique({
-      where: { id: primaryCategoryId },
-      select: { id: true, isActive: true, parentId: true },
-    });
-    if (!parentCat || !parentCat.isActive || parentCat.parentId !== null) {
-      return NextResponse.json({ error: "La catégorie métier sélectionnée est invalide ou inactive." }, { status: 400 });
-    }
-  }
-
-  const rawSubCatIds = parsed.data.subCategoryIds;
-  const normalizedSubCategoryIds = Array.isArray(rawSubCatIds)
-    ? rawSubCatIds.filter((id): id is string => typeof id === "string" && Boolean(id.trim())).map((id) => id.trim())
-    : typeof rawSubCatIds === "string" && rawSubCatIds.trim()
-    ? rawSubCatIds.split(",").map((s) => s.trim()).filter(Boolean)
+  const rawSubCatCodes = parsed.data.subCategoryCodes;
+  const subCategoryCodes = Array.isArray(rawSubCatCodes)
+    ? rawSubCatCodes.filter((code): code is string => typeof code === "string" && Boolean(code.trim())).map((code) => code.trim())
+    : typeof rawSubCatCodes === "string" && rawSubCatCodes.trim()
+    ? rawSubCatCodes.split(",").map((item) => item.trim()).filter(Boolean)
     : [];
-
-  if (normalizedSubCategoryIds.length > 0) {
-    if (!primaryCategoryId) {
-      return NextResponse.json({ error: "Sélectionner des sous-catégories requiert une catégorie principale." }, { status: 400 });
-    }
-    const validSubCats = await prisma.jobCategory.findMany({
-      where: {
-        id: { in: normalizedSubCategoryIds },
-        isActive: true,
-        parentId: primaryCategoryId,
-      },
-      select: { id: true },
-    });
-    if (validSubCats.length !== normalizedSubCategoryIds.length) {
-      return NextResponse.json({ error: "Une ou plusieurs sous-catégories sélectionnées sont invalides." }, { status: 400 });
-    }
+  const taxonomy = await resolveTaxonomyCodes(parsed.data.primaryCategoryCode?.trim() || null, subCategoryCodes);
+  if (!taxonomy.ok) {
+    return NextResponse.json({ error: taxonomy.error }, { status: 400 });
   }
+  const primaryCategoryId = taxonomy.value.primaryCategoryId;
+  const normalizedSubCategoryIds = taxonomy.value.subCategoryIds;
 
   const preferences = Array.isArray(parsed.data.preferences)
     ? parsed.data.preferences
@@ -184,13 +175,17 @@ export async function PUT(request: Request) {
       skills: true,
       experienceYears: true,
       preferences: true,
-      primaryCategoryId: true,
-      subCategoryIds: true,
       createdAt: true,
       updatedAt: true,
-      primaryCategory: { select: { id: true, code: true, name: true } },
+      primaryCategory: { select: { code: true, name: true } },
     },
   });
 
-  return NextResponse.json(profile);
+  const { primaryCategory, ...profileRest } = profile;
+  return NextResponse.json({
+    ...profileRest,
+    primaryCategoryCode: primaryCategory?.code ?? null,
+    primaryCategoryName: primaryCategory?.name ?? null,
+    subCategoryCodes,
+  });
 }

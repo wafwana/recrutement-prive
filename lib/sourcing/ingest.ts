@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import type { Prisma } from "@prisma/client";
-import { fetchGlobalJobs, fetchGlobalCandidates, configuredSources, getConfiguredSourcesAsync, shouldFallbackToInternalCandidatePool } from "@/lib/sourcing/global";
+import { fetchGlobalJobs, fetchGlobalCandidates, fetchFranceTravailJobs, isFranceTravailConfigured, dedupeGlobalJobs, describeJobSource, getConfiguredSourcesAsync, shouldFallbackToInternalCandidatePool, type GlobalJobItem } from "@/lib/sourcing/global";
 import { qualifyAndMatchExternalOffer } from "@/lib/jobs/offer-pipeline";
 import { matchCandidateToJob } from "@/lib/matching/candidate-job";
 import { readBatchOffset, writeBatchOffset } from "@/lib/sourcing/batch-state";
@@ -8,7 +8,6 @@ import { selectBatchWindow } from "@/lib/sourcing/batch-window";
 import { shouldPreserveSourcedCandidateStatus, shouldRematchSourcedCandidate } from "@/lib/sourcing/candidate-status";
 import {
   getBestSourcedCandidateMatchScore,
-  getInitialSourcedCandidateMatchStatus,
 } from "@/lib/sourcing/candidate-matching-status";
 
 export async function markExpiredGlobalJobs() {
@@ -26,8 +25,33 @@ export async function markExpiredGlobalJobs() {
   return updated.count;
 }
 
+/** Rétention des signaux publics sans consentement : 90 jours, puis purge. */
+export const PUBLIC_SIGNAL_RETENTION_DAYS = 90;
+export const PUBLIC_SIGNAL_CONSENT_STATUS = "NOT_CONSENTED";
+
 export async function ingestGlobalJobs(sourceUrl: string, actorUserId: string, options?: { maxItems?: number; filterTerms?: string[]; filterCountry?: string }) {
   const fetchedItems = await fetchGlobalJobs(sourceUrl);
+  return ingestJobItems(fetchedItems, sourceUrl, actorUserId, options);
+}
+
+/** France Travail (API officielle) : inactif sans identifiants serveur, jamais de scraping. */
+export async function ingestFranceTravailJobs(actorUserId: string, options?: { maxItems?: number }) {
+  if (!isFranceTravailConfigured()) {
+    return { configured: false as const, sourceUrl: "france-travail:offres-emploi-v2", fetched: 0, created: 0, updated: 0, duplicatesSkipped: 0 };
+  }
+  const fetchedItems = await fetchFranceTravailJobs();
+  if (!fetchedItems) {
+    return { configured: false as const, sourceUrl: "france-travail:offres-emploi-v2", fetched: 0, created: 0, updated: 0, duplicatesSkipped: 0 };
+  }
+  const result = await ingestJobItems(fetchedItems, "france-travail:offres-emploi-v2", actorUserId, options);
+  return { configured: true as const, ...result };
+}
+
+async function ingestJobItems(fetchedRawItems: GlobalJobItem[], sourceUrl: string, actorUserId: string, options?: { maxItems?: number; filterTerms?: string[]; filterCountry?: string }) {
+  const deduped = dedupeGlobalJobs(fetchedRawItems);
+  const fetchedItems = deduped.items;
+  const duplicatesSkipped = deduped.duplicates;
+  const sourceDescriptor = describeJobSource(sourceUrl);
   const terms = (options?.filterTerms ?? []).map((term) => term.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim()).filter(Boolean);
   const countryTerm = options?.filterCountry?.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
   const items = terms.length || countryTerm
@@ -55,8 +79,20 @@ export async function ingestGlobalJobs(sourceUrl: string, actorUserId: string, o
     const isExpired = Boolean(closingAt && closingAt < now);
     if (isExpired) expired++;
 
-    const rawData = item.raw === undefined ? undefined : JSON.parse(JSON.stringify(item.raw)) as Prisma.InputJsonValue;
     const sourceCollectedAt = new Date();
+    const provenance = {
+      sourceKind: item.sourceKind ?? sourceDescriptor.kind,
+      sourceLabel: sourceDescriptor.label,
+      source: item.source,
+      sourceUrl: item.sourceUrl ?? null,
+      collectedAt: sourceCollectedAt.toISOString(),
+      publishedAt: item.publishedAt ?? null,
+    };
+    const rawRecord = item.raw && typeof item.raw === "object" && !Array.isArray(item.raw)
+      ? JSON.parse(JSON.stringify(item.raw)) as Record<string, unknown>
+      : { value: item.raw === undefined ? null : JSON.parse(JSON.stringify(item.raw)) };
+    const rawData = { ...rawRecord, _provenance: provenance } as Prisma.InputJsonValue;
+    const country = item.country ?? sourceDescriptor.defaultCountry;
 
     const existing = await prisma.externalJobOpportunity.findUnique({
       where: { source_externalId: { source: item.source, externalId: item.externalId } },
@@ -79,7 +115,7 @@ export async function ingestGlobalJobs(sourceUrl: string, actorUserId: string, o
         sourceCollectedAt,
         title: item.title,
         companyName: item.companyName,
-        country: item.country,
+        country,
         city: item.city,
         categoryCode: item.categoryCode,
         subCategoryCode: item.subCategoryCode,
@@ -99,7 +135,7 @@ export async function ingestGlobalJobs(sourceUrl: string, actorUserId: string, o
         sourceCollectedAt,
         title: item.title,
         companyName: item.companyName,
-        country: item.country,
+        country,
         city: item.city,
         categoryCode: item.categoryCode,
         subCategoryCode: item.subCategoryCode,
@@ -143,11 +179,11 @@ export async function ingestGlobalJobs(sourceUrl: string, actorUserId: string, o
       actorRole: "SYSTEM",
       action: "GLOBAL_JOB_SOURCING",
       targetType: "EXTERNAL_JOB_SOURCE",
-      details: { sourceUrl, fetched: batch.length, sourceTotal: items.length, fetchedBeforeFilter: fetchedItems.length, filterTerms: terms, batchLimit: maxItems, created, updated, qualified, matched, expired, sweptExpired },
+      details: { sourceUrl, sourceKind: sourceDescriptor.kind, fetched: batch.length, sourceTotal: items.length, fetchedBeforeFilter: fetchedItems.length, duplicatesSkipped, filterTerms: terms, batchLimit: maxItems, created, updated, qualified, matched, expired, sweptExpired },
     },
   });
 
-  return { sourceUrl, fetched: batch.length, sourceTotal: items.length, batchLimit: maxItems, created, updated, qualified, matched, expired, sweptExpired, offerIds };
+  return { sourceUrl, sourceKind: sourceDescriptor.kind, fetched: batch.length, sourceTotal: items.length, duplicatesSkipped, batchLimit: maxItems, created, updated, qualified, matched, expired, sweptExpired, offerIds };
 }
 
 async function rematchSourcedCandidateAgainstQualifiedOffers(candidateId: string) {
@@ -735,7 +771,17 @@ export async function ingestGlobalCandidates(params: {
           if (score >= 25) matched++;
         }
 
-        const initialStatus = getInitialSourcedCandidateMatchStatus(score);
+        // Profil public sans consentement : signal interne non contactable,
+        // jamais un candidat présentable/contactable, rétention limitée.
+        const retentionExpiresAt = new Date(sourceCollectedAt.getTime() + PUBLIC_SIGNAL_RETENTION_DAYS * 24 * 60 * 60 * 1000);
+        const signalDetails = {
+          ...(matchDetails && typeof matchDetails === "object" && !Array.isArray(matchDetails) ? matchDetails as Record<string, unknown> : {}),
+          signalOnly: true,
+          contactable: false,
+          consentStatus: PUBLIC_SIGNAL_CONSENT_STATUS,
+          provenance: { source, sourceProfileUrl: candidate.sourceProfileUrl ?? null, collectedAt: sourceCollectedAt.toISOString() },
+          retentionExpiresAt: retentionExpiresAt.toISOString(),
+        } as unknown as Prisma.InputJsonValue;
 
         const data = {
           source: candidate.source,
@@ -746,17 +792,18 @@ export async function ingestGlobalCandidates(params: {
           location: [candidate.location, candidate.country].filter((value): value is string => typeof value === "string" && Boolean(value.trim())).join(", ") || null,
           skills: candidate.skills && candidate.skills.length ? (candidate.skills as unknown as Prisma.InputJsonValue) : undefined,
           experienceYears: candidate.experienceYears ?? null,
-          status: initialStatus,
+          status: "DETECTED" as const,
+          consentStatus: PUBLIC_SIGNAL_CONSENT_STATUS,
           matchingScore: score,
-          matchingDetails: matchDetails,
-          notes: candidate.country ? `Pays source : ${candidate.country}` : undefined,
+          matchingDetails: signalDetails,
+          notes: `Signal public sans consentement — non contactable, aucune présentation ni outreach. Rétention jusqu'au ${retentionExpiresAt.toISOString().slice(0, 10)}.${candidate.country ? ` Pays source : ${candidate.country}.` : ""}`,
           createdByUserId: actorUserId,
         };
 
         if (candidate.externalId) {
           const existing = await prisma.sourcedCandidate.findUnique({
             where: { source_externalId: { source: candidate.source, externalId: candidate.externalId } },
-            select: { id: true, status: true },
+            select: { id: true, status: true, consentStatus: true },
           });
 
           if (existing) {
@@ -767,6 +814,8 @@ export async function ingestGlobalCandidates(params: {
               where: { id: existing.id },
               data: {
                 ...data,
+                // Un consentement déjà autorisé n'est jamais rétrogradé par un re-sourcing.
+                consentStatus: existing.consentStatus === "AUTHORIZED" ? "AUTHORIZED" : data.consentStatus,
                 status: statusToSet,
                 updatedAt: new Date(),
               },
@@ -885,4 +934,31 @@ export async function ingestGlobalCandidates(params: {
     externalSourcesAllFailed,
     results,
   };
+}
+
+/**
+ * Purge des signaux publics sans consentement au-delà de la rétention définie.
+ * Ne touche ni la CVthèque interne, ni les CV importés autorisés.
+ */
+export async function purgeExpiredPublicSignals(actorUserId: string, now = new Date()) {
+  const cutoff = new Date(now.getTime() - PUBLIC_SIGNAL_RETENTION_DAYS * 24 * 60 * 60 * 1000);
+  const deleted = await prisma.sourcedCandidate.deleteMany({
+    where: {
+      consentStatus: PUBLIC_SIGNAL_CONSENT_STATUS,
+      source: { notIn: ["PLATFORM_CVTHEQUE", "PLATFORM_CV_INTAKE"] },
+      sourceCollectedAt: { lt: cutoff },
+    },
+  });
+  if (deleted.count > 0) {
+    await prisma.auditLog.create({
+      data: {
+        actorUserId,
+        actorRole: "SYSTEM",
+        action: "PUBLIC_SIGNAL_RETENTION_PURGE",
+        targetType: "SOURCED_CANDIDATE",
+        details: { purged: deleted.count, retentionDays: PUBLIC_SIGNAL_RETENTION_DAYS, cutoff: cutoff.toISOString() },
+      },
+    });
+  }
+  return { purged: deleted.count, retentionDays: PUBLIC_SIGNAL_RETENTION_DAYS, cutoff: cutoff.toISOString() };
 }
