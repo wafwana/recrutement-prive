@@ -16,7 +16,7 @@ type Row = Record<string, any>;
 type Data = {
   opportunities: Row[]; companies: Row[]; contacts: Row[]; commissions: Row[];
   contracts: Row[]; invoices: Row[]; payments: Row[]; referrers: Row[];
-  matches: Row[]; exchanges: Row[]; indicators: any; suggestedMatches: Row[];
+  matches: Row[]; exchanges: Row[]; indicators: any; profitability?: any; suggestedMatches: Row[];
   mapData: { zones: any[]; unlocatedOpportunities: number; unlocatedCompanies: number };
   assistantBrief: { level: string; title: string; detail: string }[];
   sectorOptions: { code: string; name: string }[];
@@ -129,6 +129,27 @@ export default function OwnerApportCockpit({ data }: { data: Data }) {
           </div>
         ))}
       </div>
+
+      <section aria-labelledby="rentabilite" className="mt-10 border border-white/15 bg-[#0b0f14] p-6">
+        <h2 id="rentabilite" className="font-serif text-2xl">Rentabilité par domaine et par pays</h2>
+        <p className="mt-2 text-sm text-white/55">Prévisionnel, contractuel, facturé, encaissé et net toujours séparés. Retards et litiges comptés.</p>
+        <div className="mt-5 grid gap-6 lg:grid-cols-2">
+          {[["Par domaine A-G", data.profitability?.byDomain || []], ["Par pays", data.profitability?.byCountry || []]].map(([title, rows]: any) => (
+            <div key={title} className="overflow-x-auto">
+              <h3 className="text-xs font-bold uppercase tracking-[0.16em] text-[#F97316]">{title}</h3>
+              <table className="mt-3 w-full text-left text-sm">
+                <thead><tr className="text-white/45">{["", "Dossiers", "Négoc.", "Facturé", "Net encaissé", "Retards/litiges"].map((h) => <th key={h} className="py-2 pr-3 font-medium">{h}</th>)}</tr></thead>
+                <tbody>{rows.length === 0 ? <tr><td colSpan={6} className="py-3 text-white/50">Aucune donnée pour l&apos;instant.</td></tr> : rows.map((r: any) => (
+                  <tr key={r.key} className="border-t border-white/10">
+                    <td className="py-2 pr-3 font-semibold">{r.key}</td><td className="py-2 pr-3">{r.opportunities}</td>
+                    <td className="py-2 pr-3">{r.negotiations}</td><td className="py-2 pr-3">{fmtAmount(r.invoiced, "EUR")}</td>
+                    <td className="py-2 pr-3">{fmtAmount(r.net, "EUR")}</td><td className="py-2">{r.overdueInvoices} / {r.disputes}</td>
+                  </tr>))}</tbody>
+              </table>
+            </div>
+          ))}
+        </div>
+      </section>
 
       <section aria-labelledby="actions-jour" className="mt-10 border border-[#F97316]/40 bg-[#0b0f14] p-6">
         <h2 id="actions-jour" className="font-serif text-2xl">Actions du jour</h2>
@@ -538,14 +559,23 @@ export default function OwnerApportCockpit({ data }: { data: Data }) {
                   </li>
                 ))}
                 {data.contracts.filter((c) => c.opportunityId === selected.id).map((c) => (
-                  <li key={c.id} className="border border-white/10 p-3">Contrat · {c.title} · {fmtAmount(c.amount, c.currency)} · {c.status.toLowerCase().replaceAll("_", " ")}</li>
+                  <li key={c.id} className="border border-white/10 p-3">Contrat · {c.title} · {fmtAmount(c.amount, c.currency)} · {c.status.toLowerCase().replaceAll("_", " ")}
+                    <span className="mt-2 flex flex-wrap gap-2">{[["EN_NEGOCIATION","Négociation"],["SIGNE","Signé"],["EN_COURS","En cours"],["TERMINE","Terminé"],["RESILIE","Résilié"],["LITIGIEUX","Litige"]].map(([to,label]) => (
+                      <button key={to} type="button" disabled={busy} className={ghostCls}
+                        onClick={() => call("/api/owner/apport/finance", "PATCH", { entity: "contract", id: c.id, to }, `Contrat : ${label}.`)}>{label}</button>))}</span></li>
                 ))}
                 {data.invoices.filter((i) => i.opportunityId === selected.id).map((i) => (
-                  <li key={i.id} className="border border-white/10 p-3">Facture {i.reference} · {fmtAmount(i.amountHt, i.currency)} HT · {i.status.toLowerCase().replaceAll("_", " ")}</li>
+                  <li key={i.id} className="border border-white/10 p-3">Facture {i.reference} · {fmtAmount(i.amountHt, i.currency)} HT · {i.status.toLowerCase().replaceAll("_", " ")}
+                    <span className="mt-2 flex flex-wrap gap-2">{[["EMISE","Émise"],["EN_ATTENTE_PAIEMENT","En attente"],["PARTIELLEMENT_PAYEE","Partiellement payée"],["PAYEE","Payée"],["EN_RETARD","En retard"],["LITIGIEUSE","Litige"],["ANNULEE","Annulée"]].map(([to,label]) => (
+                      <button key={to} type="button" disabled={busy} className={ghostCls}
+                        onClick={() => call("/api/owner/apport/finance", "PATCH", { entity: "invoice", id: i.id, to }, `Facture : ${label}.`)}>{label}</button>))}</span></li>
                 ))}
                 {data.payments.filter((p) => p.opportunityId === selected.id).map((p) => (
                   <li key={p.id} className="border border-white/10 p-3">
                     {p.direction === "ENCAISSEMENT" ? "Encaissement" : "Reversement"} · {fmtAmount(p.amount, p.currency)} · {p.status.toLowerCase()}
+                    <span className="mt-2 flex flex-wrap gap-2">{[["ENCAISSE","Encaissé"],["REVERSE","Reversé"],["ECHOUE","Échoué"],["ANNULE","Annulé"]].map(([to,label]) => (
+                      <button key={to} type="button" disabled={busy} className={ghostCls}
+                        onClick={() => call("/api/owner/apport/finance", "PATCH", { entity: "payment", id: p.id, to }, `Paiement : ${label}.`)}>{label}</button>))}</span>
                   </li>
                 ))}
               </ul>
