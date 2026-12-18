@@ -19,6 +19,7 @@ import {
   SIGNUP_CONSENT_VERSION,
 } from "@/lib/signup-verification";
 import { notifyExistingAccountSignupAttempt } from "@/lib/signup-verification-server";
+import { notifyUserAsync, registrationCandidateContent } from "@/lib/notifications/service";
 
 const registerSchema = z.object({
   name: z.string().trim().min(2, "Le nom doit comporter au moins 2 caractères.").max(100),
@@ -150,6 +151,7 @@ export async function registerCandidate(formData: FormData) {
     // Envoi après commit : un échec d'e-mail ne détruit pas le compte, le
     // lien peut être renvoyé depuis /verification-email (limité).
     await sendEmailVerificationEmail(created.email, verification.rawToken);
+    notifyUserAsync(created.id, "inscription", registrationCandidateContent(), { dedupeKey: `inscription:candidate:${created.id}` });
 
     return { ok: true, email: created.email, message: GENERIC_SIGNUP_MESSAGE };
   } catch (error) {

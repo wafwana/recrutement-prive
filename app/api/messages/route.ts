@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { hasPermission } from "@/lib/auth/permissions";
 import { moderateAnonymousMessage } from "@/lib/messaging/anonymous-moderation";
+import { newMessageContent, notifyUserAsync } from "@/lib/notifications/service";
 
 const createMessageSchema = z.object({
   recipientId: z.string().trim().min(1).optional(),
@@ -285,6 +286,21 @@ export async function POST(request: Request) {
     },
     include: { sender: { select: { id: true, name: true, email: true } } },
   });
+
+  // Notification email sans corps de message ni identité de l'expéditeur,
+  // dédupliquée par conversation et par quart d'heure (anti-spam).
+  try {
+    const others = await prisma.conversationParticipant.findMany({
+      where: { conversationId, userId: { not: senderId } },
+      select: { userId: true },
+    });
+    const bucket = Math.floor(Date.now() / (15 * 60 * 1000));
+    for (const other of others) {
+      notifyUserAsync(other.userId, "message", newMessageContent(), {
+        dedupeKey: `message:${conversationId}:${other.userId}:${bucket}`,
+      });
+    }
+  } catch { /* notification non bloquante */ }
 
   if (trust?.mode === "TRUST_ANONYMOUS" && trust.presentation) {
     const p = trust.presentation;

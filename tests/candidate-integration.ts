@@ -317,7 +317,7 @@ async function main() {
       );
     } catch (err) {
       invalidThrown = true;
-      assert(err instanceof Error && err.message.includes("correspond pas"), "Unexpected magic bytes validation error message");
+      assert(err instanceof Error && /(correspond pas|Format de document non accepté)/i.test(err.message), `Unexpected invalid document validation error: ${err instanceof Error ? err.message : "unknown error"}`);
     }
     assert(invalidThrown, "Invalid file signature upload did not throw an error");
 

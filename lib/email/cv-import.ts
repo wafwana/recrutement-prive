@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { classifyDocument } from "@/lib/archiving/classifier";
 import { validateUploadedDocument } from "@/lib/security/file-validation";
+import { detectDocumentFormat, MIME_BY_FORMAT } from "@/lib/cv/document-kind";
 import { sendOwnerAlert } from "@/lib/email/service";
 import { buildCandidateFolder } from "@/lib/cv/folders";
 import { createHash } from "node:crypto";
@@ -48,8 +49,14 @@ export async function processInboundEmailCv(input: InboundCvImportInput): Promis
     };
   }
 
-  // File validation
-  const mockFile = new File([new Uint8Array(input.fileBuffer)], input.fileName, { type: input.mimeType || "application/pdf" });
+  // File validation : MIME détecté par signature si absent/générique,
+  // jamais supposé PDF (un DOCX e-mail sans MIME n'est plus rejeté à tort).
+  const detectedFormat = detectDocumentFormat(input.fileBuffer);
+  const declaredMime = (input.mimeType ?? "").trim().toLowerCase();
+  const effectiveMime = !declaredMime || declaredMime === "application/octet-stream"
+    ? (detectedFormat ? MIME_BY_FORMAT[detectedFormat] : "application/octet-stream")
+    : declaredMime;
+  const mockFile = new File([new Uint8Array(input.fileBuffer)], input.fileName, { type: effectiveMime });
   const fileCheck = await validateUploadedDocument(mockFile);
   if (!fileCheck.ok) {
     return { ok: false, imported: false, candidateMatched: false, error: fileCheck.error || "Fichier non conforme." };
@@ -106,7 +113,7 @@ export async function processInboundEmailCv(input: InboundCvImportInput): Promis
     data: {
       name: input.fileName,
       originalName: input.fileName,
-      mimeType: input.mimeType || "application/pdf",
+      mimeType: effectiveMime,
       fileData: input.fileBuffer,
       size: input.fileBuffer.length,
       originalSha256,
@@ -126,7 +133,7 @@ export async function processInboundEmailCv(input: InboundCvImportInput): Promis
     data: {
       name: input.fileName,
       originalName: `${input.messageId}_${input.fileName}`,
-      mimeType: input.mimeType || "application/pdf",
+      mimeType: effectiveMime,
       fileData: input.fileBuffer,
       size: input.fileBuffer.length,
       senderUserId: candidate?.userId || "EMAIL_INGEST",
@@ -155,7 +162,7 @@ export async function processInboundEmailCv(input: InboundCvImportInput): Promis
           candidateId: candidate.id,
           name: input.fileName,
           fileData: input.fileBuffer,
-          type: input.mimeType || "application/pdf",
+          type: effectiveMime,
           docType: "CV",
           folderPath: candidateFolder,
           analysis: { source: "EMAIL", messageId: input.messageId, sourceFactsOnly: true },

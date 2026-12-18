@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { isCompanyManager, requireCompanyAccess } from "@/lib/company-access";
+import { resolveTaxonomyCodes } from "@/lib/taxonomy/resolve";
 
 const jobSchema = z.object({
   title: z.string().trim().min(2).max(160),
@@ -11,8 +12,8 @@ const jobSchema = z.object({
   requiredSkills: z.union([z.string(), z.array(z.string())]).optional(),
   requiredExperienceYears: z.coerce.number().int().min(0).max(60).optional(),
   status: z.enum(["DRAFT", "OPEN", "PAUSED", "CLOSED", "ARCHIVED"]),
-  jobCategoryId: z.string().trim().nullable().optional(),
-  subCategoryId: z.string().trim().nullable().optional(),
+  jobCategoryCode: z.string().trim().nullable().optional(),
+  subCategoryCode: z.string().trim().nullable().optional(),
 });
 
 export async function GET(_request: Request, { params }: { params: Promise<{ jobId: string }> }) {
@@ -35,12 +36,10 @@ export async function GET(_request: Request, { params }: { params: Promise<{ job
         attachmentMimeType: true,
         status: true,
         missionType: true,
-        jobCategoryId: true,
-        subCategoryId: true,
         createdAt: true,
         updatedAt: true,
-        jobCategory: { select: { id: true, code: true, name: true } },
-        subCategory: { select: { id: true, code: true, name: true } },
+        jobCategory: { select: { code: true, name: true } },
+        subCategory: { select: { code: true, name: true } },
         applications: {
           where: { presentations: { some: { companyId: access.companyId } } },
           select: {
@@ -79,7 +78,8 @@ export async function GET(_request: Request, { params }: { params: Promise<{ job
       },
     });
     if (!job) return NextResponse.json({ error: "Offre introuvable" }, { status: 404 });
-    return NextResponse.json(job);
+    const { jobCategory, subCategory, ...jobRest } = job;
+    return NextResponse.json({ ...jobRest, categoryCode: jobCategory?.code ?? null, categoryName: jobCategory?.name ?? null, subCategoryCode: subCategory?.code ?? null, subCategoryName: subCategory?.name ?? null });
   } catch (error) {
     return NextResponse.json({ error: error instanceof Error ? error.message : "Accès refusé" }, { status: 403 });
   }
@@ -97,36 +97,26 @@ export async function PUT(request: Request, { params }: { params: Promise<{ jobI
     const parsed = jobSchema.safeParse(await request.json());
     if (!parsed.success) return NextResponse.json({ error: "Données d'offre invalides" }, { status: 400 });
 
-    const jobCategoryId = parsed.data.jobCategoryId !== undefined
-      ? (parsed.data.jobCategoryId ? parsed.data.jobCategoryId.trim() : null)
-      : undefined;
-
-    const subCategoryId = parsed.data.subCategoryId !== undefined
-      ? (parsed.data.subCategoryId ? parsed.data.subCategoryId.trim() : null)
-      : undefined;
-
-    if (jobCategoryId) {
-      const parentCat = await prisma.jobCategory.findUnique({
-        where: { id: jobCategoryId },
-        select: { id: true, isActive: true, parentId: true },
-      });
-      if (!parentCat || !parentCat.isActive || parentCat.parentId !== null) {
-        return NextResponse.json({ error: "La catégorie métier sélectionnée est invalide ou inactive." }, { status: 400 });
+    const taxonomyProvided = parsed.data.jobCategoryCode !== undefined || parsed.data.subCategoryCode !== undefined;
+    let taxonomyIds: { jobCategoryId: string | null; subCategoryId: string | null } | null = null;
+    if (taxonomyProvided) {
+      // Si seul le sous-code change, le secteur effectif est celui déjà persisté.
+      let sectorCode = parsed.data.jobCategoryCode?.trim() || null;
+      if (!sectorCode && parsed.data.subCategoryCode && existing.jobCategoryId) {
+        sectorCode = (await prisma.jobCategory.findUnique({
+          where: { id: existing.jobCategoryId },
+          select: { code: true },
+        }))?.code ?? null;
       }
-    }
-
-    if (subCategoryId) {
-      const effectiveCategoryId = jobCategoryId !== undefined ? jobCategoryId : existing.jobCategoryId;
-      if (!effectiveCategoryId) {
-        return NextResponse.json({ error: "Une sous-catégorie requiert une catégorie métier principale." }, { status: 400 });
-      }
-      const subCat = await prisma.jobCategory.findUnique({
-        where: { id: subCategoryId },
-        select: { id: true, isActive: true, parentId: true },
-      });
-      if (!subCat || !subCat.isActive || subCat.parentId !== effectiveCategoryId) {
-        return NextResponse.json({ error: "La sous-catégorie sélectionnée ne correspond pas au métier principal." }, { status: 400 });
-      }
+      const taxonomy = await resolveTaxonomyCodes(
+        sectorCode,
+        parsed.data.subCategoryCode ? [parsed.data.subCategoryCode.trim()] : [],
+      );
+      if (!taxonomy.ok) return NextResponse.json({ error: taxonomy.error }, { status: 400 });
+      taxonomyIds = {
+        jobCategoryId: taxonomy.value.primaryCategoryId,
+        subCategoryId: taxonomy.value.subCategoryIds[0] ?? null,
+      };
     }
 
     const skills = typeof parsed.data.requiredSkills === "string"
@@ -143,13 +133,12 @@ export async function PUT(request: Request, { params }: { params: Promise<{ jobI
           missionType: parsed.data.missionType || null,
           ...(skills !== undefined ? { requiredSkills: skills } : {}),
           ...(parsed.data.requiredExperienceYears !== undefined ? { requiredExperienceYears: parsed.data.requiredExperienceYears } : {}),
-          ...(jobCategoryId !== undefined ? { jobCategoryId } : {}),
-          ...(subCategoryId !== undefined ? { subCategoryId } : {}),
+          ...(taxonomyIds ? { jobCategoryId: taxonomyIds.jobCategoryId, subCategoryId: taxonomyIds.subCategoryId } : {}),
           status: parsed.data.status,
         },
         include: {
-          jobCategory: { select: { id: true, code: true, name: true } },
-          subCategory: { select: { id: true, code: true, name: true } },
+          jobCategory: { select: { code: true, name: true } },
+          subCategory: { select: { code: true, name: true } },
         },
       });
       if (updated.status !== existing.status) {
@@ -168,7 +157,8 @@ export async function PUT(request: Request, { params }: { params: Promise<{ jobI
       return updated;
     });
 
-    return NextResponse.json(job);
+    const { jobCategoryId: _jobCategoryId, subCategoryId: _subCategoryId, jobCategory, subCategory, ...jobRest } = job;
+    return NextResponse.json({ ...jobRest, categoryCode: jobCategory?.code ?? null, categoryName: jobCategory?.name ?? null, subCategoryCode: subCategory?.code ?? null, subCategoryName: subCategory?.name ?? null });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Impossible de modifier l'offre";
     const isAccessError = message.toLowerCase().includes("acc") || message.toLowerCase().includes("refus");

@@ -4,10 +4,23 @@ import { auth } from "@/auth";
 import { processOwnerRawOffer } from "./raw-actions";
 import { createOwnerJob } from "./actions";
 
-async function submitRaw(formData: FormData) { "use server"; await processOwnerRawOffer(formData); }
+async function submitRaw(formData: FormData) {
+ "use server";
+ try {
+  await processOwnerRawOffer(formData);
+ } catch (error) {
+  const message = error instanceof Error ? error.message : "";
+  if (/HTTP (401|403|429)/i.test(message)) {
+   const sourceUrl = String(formData.get("sourceUrl") || "").trim();
+   const query = new URLSearchParams({ sourceBlocked: "1", ...(sourceUrl ? { sourceUrl } : {}) });
+   redirect(`/espace/owner/offres/nouvelle?${query.toString()}`);
+  }
+  throw error;
+ }
+}
 async function submitManual(formData: FormData) { "use server"; await createOwnerJob(formData); }
 
-export default async function NewOwnerJobPage({searchParams}:{searchParams:Promise<{externalJobId?:string;sourceUrl?:string}>}) {
+export default async function NewOwnerJobPage({searchParams}:{searchParams:Promise<{externalJobId?:string;sourceUrl?:string;sourceBlocked?:string}>}) {
  const session=await auth();if(!session?.user?.id||session.user.role!=="OWNER")redirect("/connexion");
  const params=await searchParams;
  return <main className="mx-auto w-[min(1100px,calc(100%-40px))] py-12 md:py-20">
@@ -17,6 +30,10 @@ export default async function NewOwnerJobPage({searchParams}:{searchParams:Promi
    <p className="mt-3 max-w-3xl text-sm leading-7 text-white/50">Vous trouvez une offre, vous la donnez à Recrutement Privé. L'IA structure l'offre, identifie l'entreprise, enrichit les données publiques disponibles, classe le besoin, analyse les postes difficiles, lance le matching et prépare le premier contact.</p></div>
    <Link href="/espace/owner/offres-vivier" className="border border-white/10 px-4 py-3 text-[10px] uppercase tracking-[0.18em] text-white/55">Retour au vivier</Link>
   </div>
+  {params.sourceBlocked === "1" && <div role="alert" className="mt-8 border border-amber-500/40 bg-amber-500/10 p-5 text-sm text-amber-100">
+   <p className="font-semibold">Le site source bloque la lecture automatique de cette offre.</p>
+   <p className="mt-2 text-white/70">L’URL a été conservée. Ouvre l’offre dans un autre onglet, puis colle son texte dans le champ ci-dessous ou importe son fichier PDF/Word. L’analyse, la qualification et le matching fonctionneront ensuite normalement. Aucun enregistrement partiel n’a été créé.</p>
+  </div>}
   <form action={submitRaw} className="mt-10 grid gap-5 border border-[#F97316]/30 bg-[#111] p-7">
    {params.externalJobId&&<input type="hidden" name="externalJobId" value={params.externalJobId}/>}
    <div className="border border-[#F97316]/20 bg-[#F97316]/5 p-5"><p className="text-[10px] uppercase tracking-[0.18em] text-[#F97316]">Chaîne automatique</p>

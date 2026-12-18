@@ -9,6 +9,10 @@ import CandidateJobApplication from "./CandidateJobApplication";
 import CandidateJobMatches from "./CandidateJobMatches";
 import { matchCandidateToJob } from "@/lib/matching/candidate-job";
 import { parseCandidateGeographyPreferences } from "@/lib/matching/candidate-geography";
+import { getTaxonomyOptions } from "@/lib/taxonomy/rp-taxonomy";
+import { taxonomyCodesForIds } from "@/lib/taxonomy/resolve";
+import { listDismissedOffers } from "@/lib/candidate/job-search";
+import { systemSettingJobFeedbackStore } from "@/lib/candidate/job-feedback-store";
 
 type Props = {
   searchParams: Promise<{ jobId?: string }>;
@@ -27,14 +31,20 @@ export default async function CandidatPage({ searchParams }: Props) {
 
   const { jobId } = await searchParams;
 
-  const [profile, categories] = await Promise.all([
-    prisma.candidateProfile.findUnique({ where: { userId: session.user.id }, include: { primaryCategory: { select: { code: true } } } }),
-    prisma.jobCategory.findMany({
-      where: { isActive: true },
-      select: { id: true, code: true, name: true, parentId: true, sortOrder: true },
-      orderBy: [{ parentId: "asc" }, { sortOrder: "asc" }],
-    }),
-  ]);
+  const profile = await prisma.candidateProfile.findUnique({ where: { userId: session.user.id }, include: { primaryCategory: { select: { code: true } } } });
+  // Taxonomie : source unique, codes uniquement vers le formulaire.
+  const categories = getTaxonomyOptions("fr");
+  const profileForForm = profile
+    ? {
+        ...profile,
+        primaryCategoryCode: profile.primaryCategory?.code ?? null,
+        subCategoryCodes: await taxonomyCodesForIds(
+          Array.isArray(profile.subCategoryIds)
+            ? profile.subCategoryIds.filter((value): value is string => typeof value === "string")
+            : [],
+        ),
+      }
+    : null;
 
   const applications = profile
     ? await prisma.application.findMany({
@@ -52,7 +62,7 @@ export default async function CandidatPage({ searchParams }: Props) {
   const documents = profile
     ? await prisma.candidateDocument.findMany({
         where: { candidateId: profile.id },
-        select: { id: true, name: true, createdAt: true },
+        select: { id: true, name: true, createdAt: true, docType: true, analysis: true },
         orderBy: { createdAt: "desc" },
       })
     : [];
@@ -113,11 +123,23 @@ export default async function CandidatPage({ searchParams }: Props) {
     location: profile?.location ?? null,
     country: profile?.country ?? null,
     primaryCategoryCode: profile?.primaryCategory?.code ?? null,
-    subCategoryCodes: Array.isArray(profile?.subCategoryIds) ? profile.subCategoryIds.filter((value): value is string => typeof value === "string") : [],
+    subCategoryCodes: profileForForm?.subCategoryCodes ?? [],
   };
+
+  // Feedback matching : les offres écartées par le candidat sont masquées
+  // des recommandations (réaffichage possible depuis la recherche d'offres).
+  const dismissedOffers =
+    session.user.role === "CANDIDAT"
+      ? await listDismissedOffers(systemSettingJobFeedbackStore, {
+          userId: session.user.id,
+          role: session.user.role,
+        }).catch(() => [])
+      : [];
+  const dismissedJobIds = new Set(dismissedOffers.map((entry) => entry.jobId));
 
   const candidateMatches = profile
     ? openJobs
+        .filter((job) => !dismissedJobIds.has(job.id))
         .map((job) => {
           const match = matchCandidateToJob(candidateForMatching, {
             requiredSkills: job.requiredSkills,
@@ -137,9 +159,10 @@ export default async function CandidatPage({ searchParams }: Props) {
             matchedSkills: match.matchedSkills,
             missingSkills: match.missingSkills,
             reasons: match.reasons,
+            criteriaCoverage: match.criteriaCoverage,
+            absentCriteria: match.absentCriteria,
           };
         })
-        .filter((match) => match.score >= 25)
         .sort((a, b) => b.score - a.score)
         .slice(0, 20)
     : [];
@@ -162,7 +185,7 @@ export default async function CandidatPage({ searchParams }: Props) {
           location: profile?.location ?? null,
           country: profile?.country ?? null,
           primaryCategoryCode: profile?.primaryCategory?.code ?? null,
-          subCategoryCodes: Array.isArray(profile?.subCategoryIds) ? profile.subCategoryIds.filter((value): value is string => typeof value === "string") : [],
+          subCategoryCodes: profileForForm?.subCategoryCodes ?? [],
         },
         {
           requiredSkills: selectedJob.requiredSkills,
@@ -229,8 +252,8 @@ export default async function CandidatPage({ searchParams }: Props) {
 
       <div className="mt-10 grid gap-8 lg:grid-cols-[1.1fr_0.9fr]">
         <div className="space-y-8">
-          <ProfileForm profile={profile} categories={categories} />
-          <DocumentManager documents={documents} />
+          <ProfileForm profile={profileForForm} categories={categories} />
+          <DocumentManager documents={documents.map((doc) => ({ id: doc.id, name: doc.name, createdAt: doc.createdAt, docType: doc.docType, analysis: doc.analysis }))} />
         </div>
         <aside>
           <ApplicationsList applications={applications} />

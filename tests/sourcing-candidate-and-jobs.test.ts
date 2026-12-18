@@ -8,12 +8,10 @@ import {
   getInitialSourcedCandidateMatchStatus,
 } from "@/lib/sourcing/candidate-matching-status";
 
-test("configuredSources candidates activates two safe public defaults when not set or invalid", () => {
+test("configuredSources candidates has no non-consenting public default when not set or invalid", () => {
   const originalEnv = process.env.RP_GLOBAL_CANDIDATE_SOURCES;
-  const defaults = [
-    "https://api.github.com/users?per_page=30",
-    "https://api.stackexchange.com/2.3/users?site=stackoverflow&pagesize=30",
-  ];
+  // GitHub / Stack Overflow retirés : aucun profil public sans consentement par défaut.
+  const defaults: string[] = [];
   delete process.env.RP_GLOBAL_CANDIDATE_SOURCES;
   assert.deepEqual(configuredSources("RP_GLOBAL_CANDIDATE_SOURCES"), defaults);
 
@@ -94,7 +92,7 @@ test("fetchGlobalCandidates normalizes public GitHub and Stack Exchange profile 
   }
 });
 
-test("ingestGlobalCandidates uses the two public candidate sources when no override is configured", async () => {
+test("ingestGlobalCandidates uses explicitly configured candidate sources only", async () => {
   const originalEnv = process.env.RP_GLOBAL_CANDIDATE_SOURCES;
   process.env.RP_GLOBAL_CANDIDATE_SOURCES = JSON.stringify([
     "https://api.github.com/users?per_page=30",
