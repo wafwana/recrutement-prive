@@ -5,6 +5,18 @@ import { hashPassword } from "@/lib/password-crypto";
 import { validatePassword } from "@/lib/password-policy";
 import { lookupCompanyBySiren, lookupCompanyBySiret } from "@/lib/company/public-registry";
 import { z } from "zod";
+import {
+  checkSignupRateLimit,
+  createEmailVerificationToken,
+  currentClientIp,
+  GENERIC_SIGNUP_MESSAGE,
+  hasExplicitSignupConsent,
+  sendEmailVerificationEmail,
+  SIGNUP_CONSENT_DOCUMENTS,
+  SIGNUP_CONSENT_ERROR,
+  SIGNUP_CONSENT_VERSION,
+} from "@/lib/signup-verification";
+import { notifyExistingAccountSignupAttempt } from "@/lib/signup-verification-server";
 import { notifyUserAsync, registrationCompanyContent } from "@/lib/notifications/service";
 
 const registerCompanySchema = z.object({
@@ -27,6 +39,7 @@ const registerCompanySchema = z.object({
 });
 
 export async function registerCompany(formData: FormData) {
+  const email = String(formData.get("email") ?? "").trim().toLowerCase();
   try {
     const companyName = String(formData.get("companyName") ?? "").trim();
     const userName = String(formData.get("userName") ?? "").trim();
@@ -40,12 +53,21 @@ export async function registerCompany(formData: FormData) {
     const sourceType = String(formData.get("sourceType") ?? "").trim();
     const sourceUrl = String(formData.get("sourceUrl") ?? "").trim();
     const sourceCollectedAt = String(formData.get("sourceCollectedAt") ?? "").trim();
-    const email = String(formData.get("email") ?? "").trim().toLowerCase();
     const password = String(formData.get("password") ?? "");
     const website = String(formData.get("website") ?? "").trim();
     const country = String(formData.get("country") ?? "France").trim();
     const phonePrefix = String(formData.get("phonePrefix") ?? "+33").trim();
     const phoneInput = String(formData.get("phone") ?? "").trim();
+
+    // Consentement explicite, vérifié côté serveur avant tout appel externe.
+    if (!hasExplicitSignupConsent(formData.get("consent"))) {
+      return { ok: false, error: SIGNUP_CONSENT_ERROR };
+    }
+
+    const ip = await currentClientIp();
+    if (!checkSignupRateLimit("registration", ip, email || undefined)) {
+      return { ok: false, error: "Trop de tentatives d’inscription. Veuillez réessayer dans quelques minutes." };
+    }
 
     const parseResult = registerCompanySchema.safeParse({
       companyName,
@@ -118,19 +140,28 @@ export async function registerCompany(formData: FormData) {
       }
     }
 
+    // Anti-énumération sur l'adresse e-mail : même réponse générique que
+    // pour une nouvelle inscription, aucun compte créé ni modifié, le
+    // titulaire est prévenu par e-mail. (L'erreur SIRET/SIREN ci-dessus reste
+    // explicite : identifiant public du registre, nécessaire à l'utilisateur.)
     const existingUser = await prisma.user.findUnique({
       where: { email },
+      select: { id: true },
     });
 
     if (existingUser) {
-      return { ok: false, error: "Un compte existe déjà avec cette adresse e-mail." };
+      await notifyExistingAccountSignupAttempt(email);
+      return { ok: true, email, message: GENERIC_SIGNUP_MESSAGE };
     }
 
     const passwordHash = await hashPassword(password);
     const fullPhone = phoneInput ? (phoneInput.startsWith("+") ? phoneInput : `${phonePrefix} ${phoneInput}`) : null;
 
+    const consentAcceptedAt = new Date();
+    const verification = createEmailVerificationToken(email, consentAcceptedAt);
+
     // Transaction atomique : création du compte, de l'entreprise et de son adhésion (OWNER de l'entreprise)
-    const createdCompanyUser = await prisma.$transaction(async (tx) => {
+    const created = await prisma.$transaction(async (tx) => {
       const concurrentUser = await tx.user.findUnique({ where: { email } });
       if (concurrentUser) {
         throw new Error("EMAIL_ALREADY_EXISTS");
@@ -154,6 +185,8 @@ export async function registerCompany(formData: FormData) {
           email,
           passwordHash,
           role: "ENTREPRISE",
+          consentAcceptedAt,
+          consentVersion: SIGNUP_CONSENT_VERSION,
           companyLinks: {
             create: {
               role: "OWNER",
@@ -177,16 +210,39 @@ export async function registerCompany(formData: FormData) {
             },
           },
         },
+        include: { companyLinks: true },
+      });
+      await tx.emailVerificationToken.create({ data: verification.data });
+      await tx.auditLog.create({
+        data: {
+          actorUserId: user.id,
+          actorRole: "ENTREPRISE",
+          action: "COMPANY_SELF_REGISTRATION",
+          targetType: "COMPANY",
+          targetId: user.companyLinks[0]?.companyId ?? null,
+          details: {
+            provenance: "COMPANY_SELF_REGISTRATION",
+            consentAcceptedAt: consentAcceptedAt.toISOString(),
+            consentVersion: SIGNUP_CONSENT_VERSION,
+            consentDocuments: [...SIGNUP_CONSENT_DOCUMENTS],
+            emailVerificationPending: true,
+          },
+        },
       });
       return user;
     });
 
-    notifyUserAsync(createdCompanyUser.id, "inscription", registrationCompanyContent(), { dedupeKey: `inscription:company:${createdCompanyUser.id}` });
-    return { ok: true, email };
+    // Envoi après commit : un échec d'e-mail ne détruit pas le compte, le
+    // lien peut être renvoyé depuis /verification-email (limité).
+    await sendEmailVerificationEmail(created.email, verification.rawToken);
+    notifyUserAsync(created.id, "inscription", registrationCompanyContent(), { dedupeKey: `inscription:company:${created.id}` });
+
+    return { ok: true, email: created.email, message: GENERIC_SIGNUP_MESSAGE };
   } catch (error) {
     if (error instanceof Error) {
       if (error.message === "EMAIL_ALREADY_EXISTS") {
-        return { ok: false, error: "Un compte existe déjà avec cette adresse e-mail." };
+        await notifyExistingAccountSignupAttempt(email);
+        return { ok: true, email, message: GENERIC_SIGNUP_MESSAGE };
       }
       if (error.message === "SIRET_ALREADY_EXISTS") {
         return { ok: false, error: "Une entreprise avec ce SIRET est déjà inscrite sur la plateforme." };
