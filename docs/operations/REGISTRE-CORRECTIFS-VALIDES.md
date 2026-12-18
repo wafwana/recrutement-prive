@@ -180,3 +180,10 @@ Règles :
 - État : construit localement, PR à publier, non fusionné, production non vérifiée.
 - Périmètre : qualification indicative en listes fermées sur la demande entreprise existante, notification OWNER et audit à la soumission, propositions approuvées visibles côté entreprise sans chiffrage interne, statuts client en français, guide entreprise. Aucun tarif, délai ni clause inventés ; conditions par devis, décision OWNER.
 - Preuves locales : `test:pole-2-client-request`, typecheck et build à confirmer dans la PR.
+
+## Pôle 4 — Fondations apport d'affaires (17/12/2026)
+
+- État : construit localement sur branche dédiée, PR à publier, non fusionné, migration non appliquée, production non vérifiée. Fusion, migration production et déploiement exclusivement OWNER.
+- Périmètre : modèle additif isolé (réseau anti-doublons, opportunités cycle fermé, échanges/relances, commissions sans taux par défaut, contrats/factures/paiements, matching expliqué validé OWNER), cockpit OWNER revenus/actions du jour, espace apporteur cloisonné en profil complémentaire sans nouveau rôle, présentation publique au niveau du Pôle 1 (pôles séquentiels 1-2-3-4, HERO préservé), protection 503 fail-closed si code avant migration.
+- Ordre : fusion OWNER → migration production OWNER avant déploiement → déploiement OWNER → vérification. Détail : `docs/pole4-apport-affaires.md`.
+- Preuves locales : `test:pole-4-apport-affaires`, typecheck, build et `prisma validate` à confirmer dans la PR.

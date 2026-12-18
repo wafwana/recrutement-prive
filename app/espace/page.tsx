@@ -37,6 +37,21 @@ export default async function EspacePage() {
             <span className="mt-10 inline-block text-[10px] uppercase tracking-[0.22em] text-white/70 transition group-hover:text-[#c7a15a]">Accéder →</span>
           </Link>
         ))}
+        {session.user.role === "OWNER" ? (
+          <Link href="/espace/owner/apport-affaires" className="group border-2 border-[#F97316] bg-[#081625] p-8 transition hover:bg-[#0d1d30] focus:outline-none focus:ring-2 focus:ring-[#F97316]">
+            <span className="text-[10px] uppercase tracking-[0.25em] text-[#F97316]">Pôle 4 · Cockpit OWNER</span>
+            <h2 className="mt-10 font-serif text-3xl leading-tight">Pilotez vos affaires et vos revenus.</h2>
+            <p className="mt-5 text-sm leading-7 text-white/60">Apport d’affaires au même niveau que le recrutement : opportunités, matching expliqué, commissions et encaissements.</p>
+            <span className="mt-10 inline-block text-[10px] uppercase tracking-[0.22em] text-[#F97316]">Accéder →</span>
+          </Link>
+        ) : session.user.role !== "ADMIN" ? (
+          <Link href="/espace/apporteur" className="group border-2 border-[#F97316] bg-[#081625] p-8 transition hover:bg-[#0d1d30] focus:outline-none focus:ring-2 focus:ring-[#F97316]">
+            <span className="text-[10px] uppercase tracking-[0.25em] text-[#F97316]">Pôle 4 · Espace apporteur</span>
+            <h2 className="mt-10 font-serif text-3xl leading-tight">Valorisez votre réseau d’affaires.</h2>
+            <p className="mt-5 text-sm leading-7 text-white/60">Déclarez vos opportunités dans un espace cloisonné et suivez vos commissions prévisionnelles, validées et payées.</p>
+            <span className="mt-10 inline-block text-[10px] uppercase tracking-[0.22em] text-[#F97316]">Accéder →</span>
+          </Link>
+        ) : null}
       </div>
     </section>
   );
