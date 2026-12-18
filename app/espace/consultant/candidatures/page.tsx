@@ -1,14 +1,57 @@
 import { redirect } from "next/navigation";
-import { requireConsultantAccess } from "@/lib/consultant-access";
-import { prisma } from "@/lib/prisma";
 import Link from "next/link";
-import { matchCandidateToJob } from "@/lib/matching";
-import { resolveSubCategoryCodes } from "@/lib/matching/taxonomy-codes";
+import {
+  consultantHasPermission,
+  requireConsultantAccess,
+} from "@/lib/consultant-access";
+import { loadConsultantPipeline } from "@/lib/consultant/pipeline-server";
+import ConsultantDashboard from "../ConsultantDashboard";
+import ConsultantAccessNotice from "../ConsultantAccessNotice";
 
-export default async function ConsultantCandidaturesPage(){
- const access=await requireConsultantAccess().catch(()=>null); if(!access) redirect("/connexion");
- const categories=await prisma.jobCategory.findMany({select:{id:true,code:true}});
- const applications=await prisma.application.findMany({select:{id:true,status:true,updatedAt:true,candidate:{select:{headline:true,bio:true,skills:true,experienceYears:true,location:true,country:true,subCategoryIds:true,primaryCategory:{select:{code:true}},user:{select:{name:true,email:true}}}},job:{select:{title:true,description:true,location:true,requiredSkills:true,requiredExperienceYears:true,jobCategory:{select:{code:true}},subCategory:{select:{code:true}},company:{select:{name:true}}}}},orderBy:{updatedAt:"desc"},take:200});
- const rows=applications.map(a=>({...a,matching:matchCandidateToJob({headline:a.candidate.headline,bio:a.candidate.bio,skills:a.candidate.skills,experienceYears:a.candidate.experienceYears,location:a.candidate.location,country:a.candidate.country,primaryCategoryCode:a.candidate.primaryCategory?.code??null,subCategoryCodes:resolveSubCategoryCodes(a.candidate.subCategoryIds,categories)},{title:a.job.title,description:a.job.description,location:a.job.location,requiredSkills:a.job.requiredSkills,requiredExperienceYears:a.job.requiredExperienceYears,categoryCode:a.job.jobCategory?.code??null,subCategoryCode:a.job.subCategory?.code??null})}));
- return <section className="mx-auto w-[min(1180px,calc(100%-40px))] py-12 md:w-[min(1180px,calc(100%-72px))]"><p className="text-[10px] uppercase tracking-[0.35em] text-[#c7a15a]">Espace consultant · Candidatures</p><h1 className="mt-4 font-serif text-4xl sm:text-5xl">Pipeline candidats.</h1><p className="mt-4 max-w-2xl text-sm leading-7 text-white/50">Vue dédiée aux dossiers, au statut et au score de compatibilité. Les données restent dans le périmètre consultant.</p><Link href="/espace/consultant" className="mt-6 inline-block border border-white/15 px-4 py-2.5 text-[10px] uppercase tracking-[0.18em] text-white/60">← Retour</Link><div className="mt-10 space-y-3">{rows.map(a=><article key={a.id} className="border border-white/10 bg-[#111] p-6"><div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between"><div><p className="font-serif text-xl">{a.candidate.user.name||a.candidate.user.email}</p><p className="mt-1 text-xs text-white/40">{a.candidate.headline||"Profil professionnel"} · {a.job.title} · {a.job.company.name}</p><p className="mt-3 text-xs text-white/45">Compétences {a.matching.skillMatches}/{a.matching.requiredSkills||"—"} · Expérience {a.matching.experienceYears??"—"}/{a.matching.requiredExperienceYears??"—"} ans</p></div><div className="text-right"><p className="font-serif text-3xl text-[#c7a15a]">{a.matching.score}%</p><span className="text-[10px] uppercase tracking-[0.14em] text-white/40">{a.status}</span></div></div></article>)}{rows.length===0&&<div className="border border-white/10 p-6 text-sm text-white/45">Aucune candidature à afficher.</div>}</div></section>
+export default async function ConsultantCandidaturesPage() {
+  const access = await requireConsultantAccess().catch(() => null);
+  if (!access) redirect("/connexion");
+
+  const [canView, canManage] = await Promise.all([
+    consultantHasPermission(access, "CANDIDATES_VIEW"),
+    consultantHasPermission(access, "CANDIDATES_MANAGE"),
+  ]);
+  const pipeline = canView ? await loadConsultantPipeline() : null;
+
+  return (
+    <section className="mx-auto w-[min(1180px,calc(100%-40px))] py-12 md:w-[min(1180px,calc(100%-72px))]">
+      <p className="text-[10px] uppercase tracking-[0.35em] text-[#c7a15a]">
+        Espace consultant · Candidatures
+      </p>
+      <h1 className="mt-4 font-serif text-4xl sm:text-5xl">
+        Pipeline candidats.
+      </h1>
+      <p className="mt-4 max-w-2xl text-sm leading-7 text-white/50">
+        Même pipeline actionnable que la page principale : filtres, score
+        expliqué et qualification, dans le périmètre des permissions
+        accordées par l&apos;OWNER. Aucune coordonnée candidat n&apos;est
+        affichée.
+      </p>
+      <Link
+        href="/espace/consultant"
+        className="mt-6 inline-block border border-white/15 px-4 py-2.5 text-[10px] uppercase tracking-[0.18em] text-white/60"
+      >
+        ← Retour
+      </Link>
+      {pipeline ? (
+        <ConsultantDashboard
+          rows={pipeline.rows}
+          jobs={pipeline.jobs}
+          sectors={pipeline.sectors}
+          truncated={pipeline.truncated}
+          canManage={canManage}
+        />
+      ) : (
+        <ConsultantAccessNotice
+          permission="CANDIDATES_VIEW"
+          what="le pipeline des candidatures"
+        />
+      )}
+    </section>
+  );
 }
