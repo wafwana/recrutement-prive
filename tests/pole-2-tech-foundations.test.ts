@@ -10,6 +10,8 @@ test("Pole 2 Prisma schema isolation and completeness", () => {
   assert.match(schema, /model TechProspect \{/);
   assert.match(schema, /model TechRequirementDoc \{/);
   assert.match(schema, /model TechProject \{/);
+  assert.match(schema, /model TechProspectEvent \{/);
+  assert.match(schema, /model TechProposal \{/);
 
   // Vérifier l'étanchéité : aucun lien obligatoire avec les tables Pôle 1
   assert.doesNotMatch(schema, /candidateProfileId.*TechProspect/);
@@ -25,7 +27,8 @@ test("Pole 2 Prisma schema isolation and completeness", () => {
   assert.equal((sql.match(/ON DELETE RESTRICT ON UPDATE CASCADE/g) || []).length, 2);
   assert.doesNotMatch(sql, /ON DELETE CASCADE/);
   assert.match(schema, /techProspect\s+TechProspect\s+@relation\(fields:\s*\[techProspectId\],\s*references:\s*\[id\],\s*onDelete:\s*Restrict\)/);
-  assert.equal((schema.match(/TechProspect\s+@relation\(fields:\s*\[techProspectId\],\s*references:\s*\[id\],\s*onDelete:\s*Restrict\)/g) || []).length, 2);
+  // 4 relations Restrict vers TechProspect : TechRequirementDoc, TechProject, TechProspectEvent, TechProposal.
+  assert.equal((schema.match(/TechProspect\s+@relation\(fields:\s*\[techProspectId\],\s*references:\s*\[id\],\s*onDelete:\s*Restrict\)/g) || []).length, 4);
 });
 
 test("Pole 2 atomic permission TECH_SOLUTIONS_MANAGE configuration and RBAC", async () => {
