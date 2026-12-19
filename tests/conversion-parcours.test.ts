@@ -33,3 +33,11 @@ test("offres : catégories et métiers cliquables vers un parcours revenu", () =
   assert.match(offres, /href="\/inscription"/);
   assert.match(home, /href=\{`\/offres#\$\{sector\.code\}`\}/);
 });
+
+test("Pôle 2 : page publique dédiée et CTA demande qualifiée", () => {
+  assert.match(home, /href="\/solutions-technologiques"/);
+  const page = read("app/solutions-technologiques/page.tsx");
+  assert.match(page, /demande qualifiée/i);
+  assert.match(page, /href="\/inscription\/entreprise"/);
+  assert.match(page, /href="\/contact"/);
+});

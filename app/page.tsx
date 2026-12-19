@@ -79,7 +79,7 @@ export default function HomePage() {
               <a href="/inscription" className="inline-flex items-center border border-white/60 px-4 py-3 text-xs font-bold uppercase tracking-[0.08em] text-white transition hover:border-[#F97316] hover:text-[#F97316]">Déposer mon CV →</a>
             </div>
           </article>
-          <a id="pole-2" href="/inscription/entreprise" className="group border border-slate-200 bg-white p-5 text-[#081625] transition hover:-translate-y-1 hover:border-[#c7a15a] hover:shadow-lg md:p-6">
+          <a id="pole-2" href="/solutions-technologiques" className="group border border-slate-200 bg-white p-5 text-[#081625] transition hover:-translate-y-1 hover:border-[#c7a15a] hover:shadow-lg md:p-6">
             <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#9b793d]">Pôle 2 · Expertise complémentaire</span>
             <h3 className="mt-4 font-serif text-xl">Solutions technologiques</h3>
             <p className="mt-3 text-sm leading-6 text-slate-600">Conception de sites, applications et plateformes métier adaptées aux processus des entreprises.</p>
@@ -189,7 +189,7 @@ export default function HomePage() {
         </div>
         <div>
           <p className="text-sm leading-7 text-white/70">Nous accompagnons les entreprises de l’analyse de leurs besoins à la conception et à la livraison de leurs outils numériques : sites professionnels, applications web, espaces clients, CRM et plateformes métier. Chaque projet suit un parcours dédié, distinct des activités de recrutement. Ces services sont accessibles aux entreprises après création de leur compte : inscrivez-vous ou connectez-vous pour présenter votre besoin.</p>
-          <a href="/inscription/entreprise" className="mt-6 inline-flex border border-[#c7a15a] px-5 py-3 text-[10px] font-bold uppercase tracking-[0.16em] text-[#e2c68d] transition hover:bg-[#c7a15a] hover:text-[#081625]">Créer mon compte entreprise →</a>
+          <div className="mt-6 flex flex-wrap gap-3"><a href="/solutions-technologiques" className="inline-flex bg-[#c7a15a] px-5 py-3 text-[10px] font-bold uppercase tracking-[0.16em] text-[#081625] transition hover:bg-[#dfc184]">Découvrir le Pôle 2 →</a><a href="/inscription/entreprise" className="inline-flex border border-[#c7a15a] px-5 py-3 text-[10px] font-bold uppercase tracking-[0.16em] text-[#e2c68d] transition hover:bg-[#c7a15a] hover:text-[#081625]">Créer mon compte entreprise →</a></div>
         </div>
       </div>
     </section>
