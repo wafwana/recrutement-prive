@@ -45,7 +45,7 @@ test("toutes les routes Pôle 4 : JSON borné, garde écriture, acteur revérifi
 
 test("interface : pôles 1-2-3-4 dans l'ordre, 1 et 4 mis en avant à égalité", () => {
   const home = read("app/page.tsx");
-  const order = ["#pole-1", "#pole-2", "#pole-3", "#pole-4"].map((a) => home.indexOf(`href="${a}"`));
+  const order = ["#pole-1", "#pole-2", "#pole-3", "/apport-affaires"].map((a) => home.indexOf(`href="${a}"`));
   assert.ok(order.every((i) => i >= 0));
   assert.deepEqual([...order].sort((a, b) => a - b), order);
   for (const id of ["pole-1", "pole-4"]) {
