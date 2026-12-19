@@ -15,7 +15,7 @@ export type WorkspaceAssistantTopic =
   | "owner_presentations" | "owner_secure_contacts" | "owner_help" | "owner_incidents" | "owner_tech_overview"
   | "owner_tech_crm" | "owner_tech_sourcing" | "owner_tech_projects" | "admin_dashboard" | "admin_authorizations"
   | "admin_configuration" | "consultant_dashboard" | "consultant_pipeline" | "consultant_sourcing"
-  | "consultant_cv_intake" | "consultant_tech" | "company_dashboard" | "company_offers" | "company_applications"
+  | "consultant_cv_intake" | "consultant_tech" | "staff_training" | "staff_business" | "company_dashboard" | "company_offers" | "company_applications"
   | "company_presentations" | "candidate_profile" | "shared_messages" | "shared_help" | "shared_mailings";
 
 export type WorkspaceAssistantAnswer = { answer: string; questions: string[] };
@@ -88,6 +88,8 @@ const OWNER_ACTIONS: Partial<Record<WorkspaceAssistantTopic, WorkspaceAssistantA
   consultant_sourcing: { labelKey: "ws_consultant_sourcing", href: "/espace/consultant/sourcing" },
   consultant_cv_intake: { labelKey: "ws_cv_intake_validation", href: "/espace/cv-intake" },
   consultant_tech: { labelKey: "ws_owner_tech_solutions", href: "/espace/owner/solutions-tech" },
+  staff_training: { labelKey: "assistant_action_workspace", href: "/espace/staff/poles" },
+  staff_business: { labelKey: "assistant_action_workspace", href: "/espace/staff/poles" },
   company_dashboard: { labelKey: "ws_overview", href: "/espace/entreprise" },
   company_offers: { labelKey: "ws_enterprise_offers", href: "/espace/entreprise#offres" },
   company_applications: { labelKey: "ws_enterprise_applications", href: "/espace/entreprise#candidatures" },
@@ -139,6 +141,8 @@ const ADMIN_ACTIONS: Partial<Record<WorkspaceAssistantTopic, AdminActionDefiniti
   owner_tech_sourcing: { action: { labelKey: "ws_owner_sourcing", href: "/espace/owner/solutions-tech/sourcing" }, permission: "TECH_SOLUTIONS_MANAGE" },
   owner_tech_projects: { action: { labelKey: "ws_owner_tech_solutions", href: "/espace/tech" }, permission: "TECH_SOLUTIONS_MANAGE" },
   admin_configuration: { action: { labelKey: "ws_admin_configuration", href: "/espace/admin/configuration" }, permission: "PLATFORM_SETTINGS" },
+  staff_training: { action: { labelKey: "assistant_action_workspace", href: "/espace/staff/poles" }, permission: ["TRAINING_REQUESTS_MANAGE", "TRAINING_TRAINERS_VIEW", "TRAINING_MISSIONS_MANAGE", "TRAINING_MATCHING_VIEW"] },
+  staff_business: { action: { labelKey: "assistant_action_workspace", href: "/espace/staff/poles" }, permission: ["BUSINESS_OPPORTUNITIES_VIEW", "BUSINESS_OPPORTUNITIES_MANAGE", "BUSINESS_NETWORK_MANAGE", "BUSINESS_SOURCING_MANAGE", "BUSINESS_FINANCE_VIEW"] },
 };
 
 function normalizeIntent(message: string): string {
@@ -190,6 +194,9 @@ export function getWorkspaceAssistantTopic(
     if (consultant) return direct("consultant_tech");
     return direct("owner_tech_overview");
   }
+
+  if ((admin || consultant) && hasAny(text, [/\b(pole 3|formation ia|formation|formateur|formateurs|session de formation|sessions de formation)\b/])) return direct("staff_training");
+  if ((admin || consultant) && hasAny(text, [/\b(pole 4|apport|apporteur|opportunite commerciale|opportunites commerciales|developpement commercial)\b/])) return direct("staff_business");
 
   if (candidate) {
     if (hasAny(text, [/\b(candidature|candidatures|postulation|postulations|mes demandes|suivi de mes demandes|mes dossiers)\b/])) return direct("candidate_applications");
@@ -311,6 +318,8 @@ export function getWorkspaceAssistantActions(
     if (topic === "owner_manual_sourcing" && permissions.includes("SOURCING") && permissions.includes("METIERS_DOSSIERS")) return [OWNER_ACTIONS.owner_manual_sourcing!];
     if (topic === "consultant_cv_intake" && permissions.includes("CV_INTAKE")) return [OWNER_ACTIONS.consultant_cv_intake!];
     if (topic === "consultant_tech" && permissions.includes("TECH_SOLUTIONS_MANAGE")) return [OWNER_ACTIONS.consultant_tech!];
+    if (topic === "staff_training" && permissions.some((p) => p.startsWith("TRAINING_"))) return [OWNER_ACTIONS.staff_training!];
+    if (topic === "staff_business" && permissions.some((p) => p.startsWith("BUSINESS_"))) return [OWNER_ACTIONS.staff_business!];
     if (topic === "recruiting_support") return [OWNER_ACTIONS.consultant_dashboard!];
     return [];
   }
@@ -402,6 +411,8 @@ export function getWorkspaceAssistantFallback(locale: string, topic: WorkspaceAs
       consultant_sourcing: "Ouvrez votre file de sourcing avec le raccourci ci-dessous.",
       consultant_cv_intake: "Ouvrez la validation des CV avec le raccourci ci-dessous.",
       consultant_tech: "Ouvrez l’espace Solutions technologiques avec le raccourci ci-dessous.",
+      staff_training: "Ouvrez vos pôles autorisés avec le raccourci ci-dessous.",
+      staff_business: "Ouvrez vos pôles autorisés avec le raccourci ci-dessous.",
       company_dashboard: "Ouvrez votre espace entreprise avec le raccourci ci-dessous.",
       company_offers: "Ouvrez vos offres avec le raccourci ci-dessous.",
       company_applications: "Ouvrez les candidatures reçues avec le raccourci ci-dessous.",
