@@ -9,6 +9,7 @@ import {
   parseInesDecisionInput,
   type InesPoleSnapshot,
 } from "@/lib/ai/ines-owner";
+import { buildInesReadiness } from "@/lib/ai/ines-readiness";
 
 // Ines : assistante personnelle OWNER uniquement. Tout autre rôle, ADMIN
 // compris, est refusé côté serveur et garde l'assistant générique cloisonné.
@@ -59,6 +60,7 @@ async function loadSnapshot(): Promise<InesPoleSnapshot> {
     pole3: { requests: pole3Requests },
     pole4: { opportunities: pole4Opportunities },
     unreadNotifications,
+    readiness: buildInesReadiness(),
   };
 }
 
