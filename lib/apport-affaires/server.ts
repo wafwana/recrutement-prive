@@ -3,6 +3,8 @@ import { randomBytes } from "crypto";
 import { auth, getActiveSessionContext } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { POLE4_UNAVAILABLE, isPole4TableMissing } from "./business";
+import { getPole4CommercialEmail } from "./contact";
+import { sendEmail } from "@/lib/email/service";
 
 // Accès serveur Pôle 4. Permissions fail-closed revérifiées en base : le rôle
 // de session ne suffit jamais. Le cockpit, le réseau, l'arbitrage des
@@ -63,6 +65,19 @@ export async function auditPole4(
 // jamais coordonnées, montants détaillés ni contenu d'échange.
 export async function notifyOwnerPole4(title: string, message: string, senderRole: string) {
   await prisma.ownerNotification.create({ data: { title, message, senderRole } }).catch(() => undefined);
+}
+
+// Mail commercial Pôle 4 (si l'OWNER a configuré POLE4_COMMERCIAL_EMAIL) :
+// notification sobre, référence et domaine uniquement, jamais le contenu
+// de la demande ni l'identité de l'entreprise. Non bloquant.
+export async function notifyCommercialPole4(reference: string, domain: string) {
+  const to = getPole4CommercialEmail();
+  if (!to) return;
+  await sendEmail({
+    to,
+    subject: `Pôle 4 — nouvelle demande discrète ${reference}`,
+    html: `<p>Nouvelle demande entreprise Pôle 4 (domaine ${domain}), référence <strong>${reference}</strong>.</p><p>À qualifier dans le cockpit Pôle 4. Aucun détail de la demande ne transite par email, par discrétion.</p>`,
+  }).catch(() => undefined);
 }
 
 export function newOpportunityReference(): string {

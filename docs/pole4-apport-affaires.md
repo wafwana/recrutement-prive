@@ -176,3 +176,19 @@ le décide, notifications e-mail apporteurs.
   `test:owner-permissions-governance` (CI existante, workflows inchangés).
 - Reste OWNER : fusion de la pile, migration production avant déploiement,
   déploiement, vérification des parcours réels en production.
+
+## Discrétion entreprise et mail commercial
+
+La demande entreprise Pôle 4 est authentifiée et cloisonnée : visible par
+le seul compte déposant et par le cabinet (OWNER), jamais publiée, jamais
+transmise à une autre entreprise ni à un apporteur. Les propositions ne
+sont présentées qu'après validation OWNER, contrepartie anonymisée. La
+mention de discrétion est affichée sur la page publique `/apport-affaires`
+et dans l'espace entreprise.
+
+Mail commercial Pôle 4 : configurer `POLE4_COMMERCIAL_EMAIL` en production
+(adresse décidée par l'OWNER, aucune adresse par défaut). Configurée, elle
+est affichée comme canal discret sur la page publique et l'espace
+entreprise, et reçoit une notification sobre à chaque nouvelle demande
+(référence et domaine uniquement, jamais le contenu ni l'identité).
+Non configurée, rien n'est affiché ni envoyé.

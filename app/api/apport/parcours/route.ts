@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { parseQualifiedRequest, proposalView } from "@/lib/apport-affaires/parcours";
 import {
-  auditPole4, getPole4Actor, newOpportunityReference, notifyOwnerPole4,
+  auditPole4, getPole4Actor, newOpportunityReference, notifyCommercialPole4, notifyOwnerPole4,
   opportunitySelect, withPole4,
   pole4RateGuard, readPole4Json,
 } from "@/lib/apport-affaires/server";
@@ -87,6 +87,7 @@ export async function POST(request: Request) {
     await notifyOwnerPole4("Pôle 4 — nouvelle demande qualifiée",
       `Dossier ${opportunity.reference} (domaine ${opportunity.domain}, ${input.actorKind.toLowerCase()}) à qualifier dans le cockpit Pôle 4.`,
       actor.role);
+    await notifyCommercialPole4(opportunity.reference, opportunity.domain);
     return NextResponse.json({ available: true, opportunity }, { status: 201 });
   });
 }

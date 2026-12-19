@@ -2,11 +2,12 @@
 import { useEffect, useState } from "react";
 import { BUSINESS_DOMAINS, STATUS_LABELS } from "@/lib/apport-affaires/business";
 import { ACTOR_KINDS, ACTOR_LABELS, DOMAIN_QUALIFICATION } from "@/lib/apport-affaires/parcours";
+import { POLE4_CONFIDENTIALITY_NOTICE, pole4CommercialMailto } from "@/lib/apport-affaires/contact";
 
 const inputCls = "mt-1 w-full border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#F97316]";
 const labelCls = "block text-xs font-bold uppercase tracking-[0.12em] text-slate-600";
 
-export default function ParcoursActeur() {
+export default function ParcoursActeur({ commercialEmail = null }: { commercialEmail?: string | null }) {
   const [data, setData] = useState<any>(null);
   const [domain, setDomain] = useState("A");
   const [message, setMessage] = useState("");
@@ -38,6 +39,15 @@ export default function ParcoursActeur() {
           l&apos;un des sept domaines. Le cabinet qualifie, rapproche avec un matching expliqué et ne
           vous propose une mise en relation qu&apos;après validation humaine. Conditions financières
           contractualisées avant chaque opération, aucun tarif imposé.
+        </p>
+        <p className="mt-5 border-l-4 border-[#F97316] bg-white px-4 py-3 text-sm leading-6 text-slate-700">
+          <strong>En toute discrétion.</strong> {POLE4_CONFIDENTIALITY_NOTICE}
+          {commercialEmail && (
+            <> Canal commercial discret :{" "}
+              <a href={pole4CommercialMailto(commercialEmail)} className="font-bold text-[#081625] underline decoration-[#F97316] underline-offset-4">
+                {commercialEmail}
+              </a>.</>
+          )}
         </p>
         {message && <p role="status" className="mt-5 border-l-4 border-emerald-500 bg-emerald-50 px-4 py-3 text-sm">{message}</p>}
         {error && <p role="alert" className="mt-5 border-l-4 border-red-500 bg-red-50 px-4 py-3 text-sm">{error}</p>}
