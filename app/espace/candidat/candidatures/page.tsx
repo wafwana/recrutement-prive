@@ -1,3 +1,4 @@
+import RentableNextStep from "@/app/components/RentableNextStep";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { redirect } from "next/navigation";
@@ -44,7 +45,7 @@ export default async function CandidaturesPage() {
 
       <div className="mt-10 space-y-3">
         {applications.length === 0 ? (
-          <div className="border border-white/10 p-6 text-sm text-white/45">Aucune candidature enregistrée.</div>
+          <RentableNextStep title="Aucune candidature pour l'instant" detail="Vos offres compatibles sont classées par matching expliqué : candidater directement lance le dossier." href="/espace/candidat/offres" label="Voir mes offres compatibles" />
         ) : (
           applications.map((application) => (
             <Link
