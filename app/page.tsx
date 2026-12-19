@@ -6,6 +6,7 @@ import { useI18n } from "@/lib/i18n/context";
 import { getSectorVisual } from "@/lib/taxonomy/sector-visuals";
 import { getPublicSectors } from "@/lib/taxonomy/rp-taxonomy";
 import PublicLeadForm from "./components/PublicLeadForm";
+import PoleLogo from "./components/PoleLogo";
 
 const images = {
   hero: "/visuals/rp-global-skyline.webp?v=rp-global-skyline-20261014",
@@ -67,10 +68,11 @@ export default function HomePage() {
           <a href="#pole-1" className="border-2 border-[#F97316] bg-[#081625] px-4 py-2 text-[10px] font-bold uppercase tracking-[0.14em] text-white focus:outline-none focus:ring-2 focus:ring-[#F97316]">Pôle 1 · Recrutement</a>
           <a href="#pole-2" className="border border-slate-300 bg-white px-4 py-2 text-[10px] font-bold uppercase tracking-[0.14em] text-slate-600 focus:outline-none focus:ring-2 focus:ring-[#F97316]">Pôle 2 · Technologies</a>
           <a href="#pole-3" className="border border-slate-300 bg-white px-4 py-2 text-[10px] font-bold uppercase tracking-[0.14em] text-slate-600 focus:outline-none focus:ring-2 focus:ring-[#F97316]">Pôle 3 · Formation IA</a>
-          <a href="/apport-affaires" className="border-2 border-[#F97316] bg-[#081625] px-4 py-2 text-[10px] font-bold uppercase tracking-[0.14em] text-white focus:outline-none focus:ring-2 focus:ring-[#F97316]">Pôle 4 · Apport d’affaires</a>
+          <a href="/apport-affaires" className="border-2 border-[#F97316] bg-[#081625] px-4 py-2 text-[10px] font-bold uppercase tracking-[0.14em] text-white focus:outline-none focus:ring-2 focus:ring-[#F97316]">Pôle 4 · Apporteur d’affaires</a>
         </nav>
         <div className="grid gap-4 md:grid-cols-2">
           <article id="pole-1" className="group flex flex-col border-2 border-[#F97316] bg-[#081625] p-7 text-white shadow-lg md:p-8">
+            <img src="/visuals/rp-global-partners-seal.webp?v=rp-seal-20261014" alt="Logo officiel Recrutement Privé — RP Global Partners" width={512} height={512} loading="lazy" className="mb-5 h-28 w-28 shrink-0 rounded-full object-cover shadow-lg ring-1 ring-white/20" />
             <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#F97316]">Pôle 1 · Cœur de métier</span>
             <h3 className="mt-4 font-serif text-3xl">Cabinet de recrutement & chasse de têtes</h3>
             <p className="mt-3 text-sm leading-6 text-white/80">Identification de profils qualifiés, recrutement de cadres et profils rares, sourcing ciblé et matching fondé sur les compétences, l’expérience et les critères de mobilité.</p>
@@ -80,20 +82,23 @@ export default function HomePage() {
             </div>
           </article>
           <a id="pole-2" href="/solutions-technologiques" className="group border border-slate-200 bg-white p-5 text-[#081625] transition hover:-translate-y-1 hover:border-[#c7a15a] hover:shadow-lg md:p-6">
+            <PoleLogo pole={2} className="mb-5 h-24 w-24" />
             <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#9b793d]">Pôle 2 · Expertise complémentaire</span>
             <h3 className="mt-4 font-serif text-xl">Solutions technologiques</h3>
             <p className="mt-3 text-sm leading-6 text-slate-600">Conception de sites, applications et plateformes métier adaptées aux processus des entreprises.</p>
             <span className="mt-6 inline-flex text-[10px] font-bold uppercase tracking-[0.12em] text-[#9b793d]">Découvrir cette expertise →</span>
           </a>
           <a id="pole-3" href="/inscription/entreprise" className="group border border-slate-200 bg-white p-5 text-[#081625] transition hover:-translate-y-1 hover:border-[#F97316] hover:shadow-lg md:p-6">
+            <PoleLogo pole={3} className="mb-5 h-24 w-24" />
             <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#F97316]">Pôle 3 · Expertise complémentaire</span>
             <h3 className="mt-4 font-serif text-xl">Formation & accompagnement IA</h3>
             <p className="mt-3 text-sm leading-6 text-slate-600">Accompagnement des organisations dans la compréhension et les usages professionnels de l’intelligence artificielle.</p>
             <span className="mt-6 inline-flex text-[10px] font-bold uppercase tracking-[0.12em] text-[#F97316]">Découvrir cette expertise →</span>
           </a>
           <article id="pole-4" className="group flex flex-col border-2 border-[#F97316] bg-[#081625] p-7 text-white shadow-lg md:p-8">
-            <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#F97316]">Pôle 4 · Pilier commercial</span>
-            <h3 className="mt-4 font-serif text-3xl">Apport d’affaires & développement commercial</h3>
+            <PoleLogo pole={4} className="mb-5 h-28 w-28" />
+            <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#F97316]">Pôle 4 · Apporteur d’affaires</span>
+            <h3 className="mt-4 font-serif text-3xl">Apporteur d’affaires & développement commercial</h3>
             <p className="mt-3 text-sm leading-6 text-white/80">Prospection B2B, fournisseurs et import-export, partenariats, investissements et rentabilité : besoins et offres rapprochés par un matching expliqué, validé par un humain, puis suivis jusqu’au contrat et au paiement.</p>
             <div className="mt-7 flex flex-wrap gap-3">
               <a href="/apport-affaires" className="inline-flex items-center bg-[#F97316] px-4 py-3 text-xs font-bold uppercase tracking-[0.08em] text-white transition hover:bg-[#e85b0b] focus:outline-none focus:ring-2 focus:ring-white">Présenter un besoin →</a>
@@ -184,6 +189,7 @@ export default function HomePage() {
     <section id="creation-plateforme" aria-labelledby="tech-offer-heading" className="bg-[#081625] px-5 py-16 text-white md:px-10">
       <div className="mx-auto grid max-w-6xl gap-8 md:grid-cols-[1fr_1.2fr] md:items-center">
         <div>
+          <PoleLogo pole={2} className="mb-6 h-32 w-32" />
           <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#c7a15a]">Pôle 2 · Solutions technologiques</p>
           <h2 id="tech-offer-heading" className="mt-3 font-serif text-3xl md:text-4xl">Création de plateformes personnalisées</h2>
         </div>
@@ -196,7 +202,8 @@ export default function HomePage() {
     <section id="formation-ia" aria-labelledby="ai-training-heading" className="bg-[#f8fafc] px-5 py-16 md:px-10">
       <div className="mx-auto grid max-w-6xl gap-8 md:grid-cols-[1fr_1.2fr] md:items-center">
         <div>
-          <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#F97316]">Pôle 3 · Formation & accompagnement</p>
+          <PoleLogo pole={3} className="mb-6 h-32 w-32" />
+          <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#F97316]">Pôle 3 · Formation IA</p>
           <h2 id="ai-training-heading" className="mt-3 font-serif text-3xl text-[#081625] md:text-4xl">Formation à l’intelligence artificielle</h2>
         </div>
         <div>
@@ -208,7 +215,8 @@ export default function HomePage() {
     <section id="apport-affaires" aria-labelledby="business-development-heading" className="bg-[#081625] px-5 py-16 text-white md:px-10">
       <div className="mx-auto grid max-w-6xl gap-8 md:grid-cols-[1.2fr_1fr] md:items-center">
         <div>
-          <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#F97316]">Pôle 4 · Apport d’affaires & développement commercial</p>
+          <PoleLogo pole={4} className="mb-6 h-36 w-36" />
+          <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#F97316]">Pôle 4 · Apporteur d’affaires & développement commercial</p>
           <h2 id="business-development-heading" className="mt-3 font-serif text-3xl md:text-4xl">Vos prochaines affaires, rapprochées et suivies jusqu’au paiement</h2>
           <p className="mt-4 text-sm leading-7 text-white/75">Sept domaines pilotés par le cabinet : prospection B2B, produits et fournisseurs import-export, partenariats, investissements et cessions, entreprises en difficulté, optimisation des coûts et des stocks, logiciels et IA. Chaque besoin et chaque offre sont qualifiés, rapprochés avec un matching expliqué — raisons et écarts à l’appui — et aucune mise en relation n’a lieu sans validation humaine. Conditions financières contractualisées avant chaque opération ; les opérations réglementées sont traitées avec les professionnels habilités requis.</p>
           <div className="mt-6 flex flex-wrap gap-3">

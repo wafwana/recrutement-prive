@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import PoleLogo from "@/app/components/PoleLogo";
 import { auth } from "@/auth";
 import { listTrainingRecords } from "@/lib/formation/request-store";
 import OwnerFormationBoard from "./OwnerFormationBoard";
@@ -11,7 +12,8 @@ export default async function OwnerFormationPage() {
   return (
     <main className="min-h-screen bg-[#081625] px-5 py-10 text-[#F8FAFC] sm:px-8">
       <div className="mx-auto max-w-6xl">
-        <p className="text-[10px] uppercase tracking-[0.24em] text-[#F97316]">Cockpit OWNER · Pôle 3</p>
+        <PoleLogo pole={3} className="h-28 w-28" />
+        <p className="mt-5 text-[10px] uppercase tracking-[0.24em] text-[#F97316]">Cockpit OWNER · Pôle 3 · Formation IA</p>
         <h1 className="mt-3 font-serif text-3xl">Formation & accompagnement IA</h1>
         <p className="mt-3 max-w-3xl text-sm leading-6 text-white/55">
           Demandes entreprises à qualifier et candidatures formateurs à vérifier. Les transitions sont fermées,

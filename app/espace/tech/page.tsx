@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
+import PoleLogo from "@/app/components/PoleLogo";
 import { hasPermission } from "@/lib/auth/permissions";
 
 const statusLabels: Record<string, string> = {
@@ -125,6 +126,7 @@ export default async function TechWorkspacePage() {
       <div className="mx-auto max-w-7xl space-y-10">
         <header className="relative overflow-hidden border border-white/10 bg-[radial-gradient(ellipse_at_top_right,_rgba(199,161,90,0.18),_transparent_48%),linear-gradient(120deg,#0d2235,#081625_65%)] p-7 sm:p-10">
           <div className="max-w-4xl">
+            <PoleLogo pole={2} className="mb-6 h-28 w-28" />
             <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-[#d8b875]">
               Pôle 2 · Solutions technologiques & plateformes sur mesure
             </p>

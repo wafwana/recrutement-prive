@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import PoleLogo from "@/app/components/PoleLogo";
 
 type Project = { id: string; reference: string; name: string; status: string; description: string | null; proposal: { title: string; status: string } | null; milestones: { id: string; title: string; status: string; dueAt: string | null }[] };
 type ProposalItem = { id: string; title: string; solution: string | null; deliverables: string[]; maintenance: string | null; approvedAt: string | null };
@@ -43,7 +44,8 @@ export default function CompanyTechWorkspace({ companyId, requests, projects, pr
 
   return <div className="mx-auto max-w-6xl space-y-10">
     <header className="border border-white/10 bg-[radial-gradient(ellipse_at_top_right,_rgba(199,161,90,0.16),_transparent_50%),#0d1d2b] p-8 sm:p-10">
-      <p className="text-[10px] uppercase tracking-[0.24em] text-[#c7a15a]">Pôle 2 · Espace client</p>
+      <PoleLogo pole={2} className="mb-6 h-28 w-28" />
+      <p className="text-[10px] uppercase tracking-[0.24em] text-[#c7a15a]">Pôle 2 · Solutions technologiques</p>
       <h1 className="mt-4 max-w-3xl font-serif text-3xl sm:text-4xl">Vos solutions technologiques</h1>
       <p className="mt-4 max-w-2xl text-sm leading-7 text-white/60">Présentez vos besoins numériques et retrouvez ici l'avancement de vos demandes et projets.</p>
       <a href="/espace/entreprise" className="mt-6 inline-block border border-white/20 px-4 py-2 text-xs text-white/75">← Retour à votre espace entreprise</a>

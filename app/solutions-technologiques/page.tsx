@@ -1,4 +1,5 @@
 import Link from "next/link";
+import PoleLogo from "@/app/components/PoleLogo";
 
 export const metadata = { title: "Solutions technologiques — Recrutement Privé" };
 
@@ -14,7 +15,8 @@ export default function SolutionsTechnologiquesPage() {
     <main className="min-h-screen bg-[#081625] px-5 py-16 text-white md:px-10">
       <div className="mx-auto max-w-5xl">
         <Link href="/" className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#e2c68d]">← Recrutement Privé</Link>
-        <p className="mt-10 text-[10px] font-bold uppercase tracking-[0.22em] text-[#c7a15a]">Pôle 2 · Solutions technologiques</p>
+        <PoleLogo pole={2} className="mt-10 h-36 w-36" />
+        <p className="mt-6 text-[10px] font-bold uppercase tracking-[0.22em] text-[#c7a15a]">Pôle 2 · Solutions technologiques</p>
         <h1 className="mt-3 font-serif text-4xl md:text-5xl">Vos outils numériques, conçus pour votre activité</h1>
         <p className="mt-5 max-w-3xl text-sm leading-7 text-white/70">Déposez une demande qualifiée depuis votre compte entreprise : budget indicatif, délai souhaité, utilisateurs et fonctionnalités clés. Vous recevez une proposition suivie dans votre espace, sans engagement et avec des conditions établies par devis.</p>
         <div className="mt-10 grid gap-4 md:grid-cols-2">

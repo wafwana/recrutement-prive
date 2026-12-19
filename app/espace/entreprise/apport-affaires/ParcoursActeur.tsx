@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { BUSINESS_DOMAINS, STATUS_LABELS } from "@/lib/apport-affaires/business";
 import { ACTOR_KINDS, ACTOR_LABELS, DOMAIN_QUALIFICATION } from "@/lib/apport-affaires/parcours";
 import { POLE4_CONFIDENTIALITY_NOTICE, pole4CommercialMailto } from "@/lib/apport-affaires/contact";
+import PoleLogo from "@/app/components/PoleLogo";
 
 const inputCls = "mt-1 w-full border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#F97316]";
 const labelCls = "block text-xs font-bold uppercase tracking-[0.12em] text-slate-600";
@@ -32,7 +33,8 @@ export default function ParcoursActeur({ commercialEmail = null }: { commercialE
   return (
     <main className="bg-[#f8fafc] px-5 py-12 text-[#081625] md:px-10">
       <div className="mx-auto max-w-6xl">
-        <p className="text-[10px] font-bold uppercase tracking-[0.24em] text-[#F97316]">Pôle 4 · Apport d&apos;affaires</p>
+        <PoleLogo pole={4} className="mb-6 h-32 w-32" />
+        <p className="text-[10px] font-bold uppercase tracking-[0.24em] text-[#F97316]">Pôle 4 · Apporteur d&apos;affaires</p>
         <h1 className="mt-3 font-serif text-4xl">Développez, sourcez, investissez — piloté par le cabinet.</h1>
         <p className="mt-3 max-w-3xl leading-7 text-slate-600">
           Entreprise, fournisseur, investisseur ou partenaire : présentez un besoin ou une offre dans

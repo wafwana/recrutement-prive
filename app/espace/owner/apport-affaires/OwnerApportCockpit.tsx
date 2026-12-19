@@ -7,6 +7,7 @@ import {
 } from "@/lib/apport-affaires/business";
 import BusinessWorldMap from "./BusinessWorldMap";
 import EcosystemPanel from "./EcosystemPanel";
+import PoleLogo from "@/app/components/PoleLogo";
 
 // Cockpit OWNER Pôle 4 orienté revenus et actions du jour : opportunités
 // chaudes, relances dues, négociations, commissions à valider/encaisser,
@@ -88,8 +89,9 @@ export default function OwnerApportCockpit({ data }: { data: Data }) {
 
   return (
     <section className="mx-auto w-[min(1280px,calc(100%-40px))] py-12 text-white md:w-[min(1280px,calc(100%-72px))] md:py-16">
-      <p className="text-[10px] font-bold uppercase tracking-[0.3em] text-[#F97316]">Pôle 4 · Cockpit OWNER personnel</p>
-      <h1 className="mt-3 font-serif text-4xl md:text-5xl">Apport d&apos;affaires & revenus</h1>
+      <PoleLogo pole={4} className="mb-6 h-32 w-32" />
+      <p className="text-[10px] font-bold uppercase tracking-[0.3em] text-[#F97316]">Pôle 4 · Apporteur d&apos;affaires · Cockpit OWNER personnel</p>
+      <h1 className="mt-3 font-serif text-4xl md:text-5xl">Apporteur d&apos;affaires & revenus</h1>
       <p className="mt-3 max-w-3xl text-sm leading-7 text-white/60">
         Vos affaires personnelles et celles des apporteurs externes, distinguées. Prévisionnel,
         contractuel, facturé et encaissé ne sont jamais mélangés. Aucun contact n&apos;est automatique :

@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { BUSINESS_DOMAINS, STATUS_LABELS, commissionAmount } from "@/lib/apport-affaires/business";
+import PoleLogo from "@/app/components/PoleLogo";
 
 type Row = Record<string, any>;
 const inputCls = "w-full border border-white/15 bg-[#0b0f14] px-3 py-2.5 text-sm text-white placeholder:text-white/35 focus:outline-none focus:ring-2 focus:ring-[#F97316]";
@@ -48,7 +49,8 @@ export default function ApporteurSpace({ data }: { data: { profile: Row | null; 
 
   return (
     <section className="mx-auto w-[min(1180px,calc(100%-40px))] py-12 text-white md:w-[min(1180px,calc(100%-72px))] md:py-16">
-      <p className="text-[10px] font-bold uppercase tracking-[0.3em] text-[#F97316]">Pôle 4 · Espace apporteur</p>
+      <PoleLogo pole={4} className="mb-6 h-32 w-32" />
+      <p className="text-[10px] font-bold uppercase tracking-[0.3em] text-[#F97316]">Pôle 4 · Apporteur d&apos;affaires</p>
       <h1 className="mt-3 font-serif text-4xl md:text-5xl">Vos affaires, votre suivi, vos commissions</h1>
       <p className="mt-3 max-w-3xl text-sm leading-7 text-white/60">
         Espace cloisonné : vous ne voyez que vos dossiers. Le cabinet qualifie chaque déclaration,

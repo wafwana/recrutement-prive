@@ -4,6 +4,7 @@ import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { recordTechnicalIncident } from "@/lib/monitoring/incident-history";
 import OwnerLogoutButton from "./OwnerLogoutButton";
+import PoleLogo from "@/app/components/PoleLogo";
 
 const applicationLabels: Record<string, string> = {
   SUBMITTED: "Soumises",
@@ -76,6 +77,7 @@ export default async function OwnerPage() {
 
       <section aria-label="Espace indépendant du Pôle 2" className="mt-6 border border-[#c7a15a]/30 bg-[#0b0f14] p-6 md:flex md:items-center md:justify-between md:gap-8">
         <div>
+          <PoleLogo pole={2} className="mb-4 h-24 w-24" />
           <p className="text-[10px] uppercase tracking-[0.22em] text-[#c7a15a]">Espace indépendant · Pôle 2</p>
           <h2 className="mt-2 font-serif text-2xl text-white">Solutions technologiques & plateformes sur mesure</h2>
           <p className="mt-2 max-w-3xl text-sm leading-6 text-white/55">Un environnement distinct pour la prospection technologique, les cahiers des charges, les propositions, les clients et le pilotage des projets. Ses dossiers et permissions restent séparés du Pôle 1.</p>
@@ -84,8 +86,9 @@ export default async function OwnerPage() {
       </section>
       <section aria-label="Espace indépendant du Pôle 3" className="mt-6 border border-[#F97316]/30 bg-[#0b0f14] p-6 md:flex md:items-center md:justify-between md:gap-8">
         <div>
+          <PoleLogo pole={3} className="mb-4 h-24 w-24" />
           <p className="text-[10px] uppercase tracking-[0.22em] text-[#F97316]">Espace indépendant · Pôle 3</p>
-          <h2 className="mt-2 font-serif text-2xl text-white">Formation & accompagnement IA</h2>
+          <h2 className="mt-2 font-serif text-2xl text-white">Formation IA</h2>
           <p className="mt-2 max-w-3xl text-sm leading-6 text-white/55">Demandes entreprises à qualifier et candidatures formateurs à vérifier, transitions journalisées réservées à l’OWNER.</p>
         </div>
         <Link href="/espace/owner/formation-ia" className="mt-5 inline-flex min-h-11 shrink-0 items-center border border-[#F97316] px-5 py-3 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#F97316] hover:bg-[#F97316]/10 md:mt-0">Ouvrir le Pôle 3 →</Link>
@@ -93,8 +96,9 @@ export default async function OwnerPage() {
 
       <section aria-label="Cockpit personnel du Pôle 4" className="mt-6 border-2 border-[#F97316] bg-[#081625] p-6 shadow-lg md:flex md:items-center md:justify-between md:gap-8">
         <div>
+          <PoleLogo pole={4} className="mb-4 h-24 w-24" />
           <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#F97316]">Pilier commercial · Pôle 4</p>
-          <h2 className="mt-2 font-serif text-3xl text-white">Apport d’affaires & revenus</h2>
+          <h2 className="mt-2 font-serif text-3xl text-white">Apporteur d’affaires & revenus</h2>
           <p className="mt-2 max-w-3xl text-sm leading-6 text-white/70">Au même niveau que le Pôle 1 : vos affaires personnelles et celles des apporteurs, actions du jour, relances, négociations, matching commercial expliqué, commissions à valider et à encaisser, indicateurs prévisionnel / contractuel / facturé / encaissé séparés.</p>
         </div>
         <Link href="/espace/owner/apport-affaires" className="mt-5 inline-flex min-h-11 shrink-0 items-center bg-[#F97316] px-5 py-3 text-[10px] font-bold uppercase tracking-[0.16em] text-white hover:bg-[#e85b0b] focus:outline-none focus:ring-2 focus:ring-white md:mt-0">Ouvrir le cockpit Pôle 4 →</Link>
