@@ -1,3 +1,4 @@
+import RentableNextStep from "@/app/components/RentableNextStep";
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { requireCompanyAccess } from "@/lib/company-access";
@@ -26,13 +27,13 @@ export default async function CompanyFormationPage({ searchParams }: { searchPar
             ouvrir vos missions de formation
           </a>.
         </p>
-        <section className="mt-8 border border-white/10 bg-[#0b1725] p-6" aria-label="Nouvelle demande">
+        <section id="nouvelle-demande" className="mt-8 border border-white/10 bg-[#0b1725] p-6" aria-label="Nouvelle demande">
           <TrainingRequestForm companyId={access.companyId} />
         </section>
         <section className="mt-10" aria-label="Vos demandes">
           <h2 className="font-serif text-2xl">Vos demandes ({mine.length})</h2>
           {mine.length === 0
-            ? <p className="mt-4 border border-white/10 p-5 text-sm text-white/45">Aucune demande de formation pour le moment.</p>
+            ? <div className="mt-4"><RentableNextStep title="Aucune demande pour l'instant" detail="Qualifiez votre besoin ci-dessus : le cabinet vous propose ensuite formateur et parcours, sans engagement préalable." href="#nouvelle-demande" label="Qualifier mon besoin" /></div>
             : <ul className="mt-4 space-y-3">{mine.map((r) => (
               <li key={r.id} className="border border-white/10 bg-[#0b1725] p-5 text-sm">
                 <span className="text-[#F97316]">{String(r.payload.family).replaceAll("_", " ")}</span>
