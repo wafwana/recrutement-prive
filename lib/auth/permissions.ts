@@ -26,10 +26,33 @@ export const PERMISSIONS = [
   "ENTERPRISE_OFFER_SOURCING",
   "PARTNERS_MANAGE",
   "TECH_SOLUTIONS_MANAGE",
+  "TECH_CRM_MANAGE",
+  "TECH_PROJECTS_MANAGE",
+  "TECH_SOURCING_MANAGE",
+  "TRAINING_REQUESTS_MANAGE",
+  "TRAINING_TRAINERS_VIEW",
+  "TRAINING_MISSIONS_MANAGE",
+  "TRAINING_MATCHING_VIEW",
+  "BUSINESS_OPPORTUNITIES_VIEW",
+  "BUSINESS_OPPORTUNITIES_MANAGE",
+  "BUSINESS_NETWORK_MANAGE",
+  "BUSINESS_SOURCING_MANAGE",
+  "BUSINESS_FINANCE_VIEW",
   "SECURE_CONTACTS_AUTHORIZE",
 ] as const;
 
 export type Permission = (typeof PERMISSIONS)[number];
+
+// Permissions granulaires par pôle (2, 3, 4) attribuées par l'OWNER seul aux
+// ADMIN et CONSULTANT. Aucune n'est accordée par défaut à la création.
+// Restent strictement OWNER, jamais délégables : affaires personnelles et
+// arbitrage des commissions Pôle 4, vérification des justificatifs formateur
+// Pôle 3, création/suspension/révocation des ADMIN et consultants, Ines.
+export const POLE_PERMISSION_GROUPS = {
+  pole2: ["TECH_SOLUTIONS_MANAGE", "TECH_CRM_MANAGE", "TECH_PROJECTS_MANAGE", "TECH_SOURCING_MANAGE"],
+  pole3: ["TRAINING_REQUESTS_MANAGE", "TRAINING_TRAINERS_VIEW", "TRAINING_MISSIONS_MANAGE", "TRAINING_MATCHING_VIEW"],
+  pole4: ["BUSINESS_OPPORTUNITIES_VIEW", "BUSINESS_OPPORTUNITIES_MANAGE", "BUSINESS_NETWORK_MANAGE", "BUSINESS_SOURCING_MANAGE", "BUSINESS_FINANCE_VIEW"],
+} as const satisfies Record<string, readonly Permission[]>;
 
 const LEGACY_PERMISSION_ALIASES: Record<string, Permission> = {
   CV_IMPORT: "CV_INTAKE",

@@ -34,6 +34,18 @@ const labels: Record<string, string> = {
   PARTNERS_MANAGE: "Partenaires & Sources",
   TECH_SOLUTIONS_MANAGE: "Solutions technologiques & plateformes sur mesure (Pôle 2)",
   SECURE_CONTACTS_AUTHORIZE: "Outreach & Contacts sécurisés",
+  TECH_CRM_MANAGE: "Pôle 2 — CRM solutions technologiques",
+  TECH_PROJECTS_MANAGE: "Pôle 2 — Projets et propositions technologiques",
+  TECH_SOURCING_MANAGE: "Pôle 2 — Sourcing technologique",
+  TRAINING_REQUESTS_MANAGE: "Pôle 3 — Demandes de formation IA",
+  TRAINING_TRAINERS_VIEW: "Pôle 3 — Voir les formateurs (anonymisés)",
+  TRAINING_MISSIONS_MANAGE: "Pôle 3 — Missions et sessions de formation",
+  TRAINING_MATCHING_VIEW: "Pôle 3 — Matching formateur-mission",
+  BUSINESS_OPPORTUNITIES_VIEW: "Pôle 4 — Voir les opportunités déléguées",
+  BUSINESS_OPPORTUNITIES_MANAGE: "Pôle 4 — Gérer les opportunités déléguées",
+  BUSINESS_NETWORK_MANAGE: "Pôle 4 — Réseau entreprises et partenaires",
+  BUSINESS_SOURCING_MANAGE: "Pôle 4 — Sourcing commercial",
+  BUSINESS_FINANCE_VIEW: "Pôle 4 — Voir commissions et facturation (lecture)",
 };
 
 export default function OwnerPermissionsPage() {
