@@ -31,7 +31,8 @@ test("discrétion : mention claire, demande cloisonnée, anonymisée avant valid
   assert.match(route, /notifyCommercialPole4\(opportunity\.reference, opportunity\.domain\)/);
   const server = read("lib/apport-affaires/server.ts");
   assert.match(server, /getPole4CommercialEmail\(\)/);
-  assert.doesNotMatch(server, /companyNameSnapshot|description.*sendEmail/);
+  const notify = server.slice(server.indexOf("notifyCommercialPole4"), server.indexOf("newOpportunityReference"));
+  assert.doesNotMatch(notify, /companyName|description|title/);
   for (const ui of ["app/apport-affaires/page.tsx", "app/espace/entreprise/apport-affaires/ParcoursActeur.tsx"]) {
     const source = read(ui);
     assert.match(source, /POLE4_CONFIDENTIALITY_NOTICE/, ui);
