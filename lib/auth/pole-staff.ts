@@ -40,6 +40,19 @@ export function staffPoleAccess(
   return result;
 }
 
+// Visibilité stricte par pôle : l'OWNER seul permet la visibilité d'un pôle
+// à un ADMIN/consultant, via ses permissions respectives. Autorisé Pôle 2
+// uniquement = il ne voit et n'administre que le Pôle 2 selon les
+// permissions accordées, aucun autre pôle visible ni accessible
+// (interface, assistant et gardes serveur partagent ce calcul).
+export function visiblePoles(
+  role: PoleStaffRole | undefined,
+  permissions: readonly Permission[],
+): Array<keyof typeof POLE_PERMISSION_GROUPS> {
+  if (role === "OWNER") return Object.keys(POLE_PERMISSION_GROUPS) as Array<keyof typeof POLE_PERMISSION_GROUPS>;
+  return staffAssistantPoles(role, permissions);
+}
+
 // L'assistant générique des ADMIN/consultants ne propose que les pôles
 // couverts par leurs permissions autorisées, jamais Ines ni les modules
 // OWNER (gouvernance, finances personnelles, arbitrage).

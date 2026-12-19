@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { PERMISSIONS, POLE_PERMISSION_GROUPS } from "../lib/auth/permissions";
-import { canStaffAccessPole, staffAssistantPoles, staffPoleAccess } from "../lib/auth/pole-staff";
+import { canStaffAccessPole, staffAssistantPoles, staffPoleAccess, visiblePoles } from "../lib/auth/pole-staff";
 import { getWorkspaceAssistantActions, getWorkspaceAssistantTopic } from "../lib/ai/workspace-assistant";
 
 test("catalogue Pôles 2, 3 et 4 dans les permissions attribuables par l'OWNER", () => {
@@ -50,4 +50,16 @@ test("matrice OWNER étiquette les permissions Pôles 2, 3 et 4", () => {
   assert.match(hub, /isPoleStaffRole/);
   assert.match(hub, /assistant générique/);
   assert.doesNotMatch(hub, /InesAssistant/);
+});
+
+test("cloisonnement strict : autorisé Pôle 2 uniquement, Pôles 3 et 4 invisibles et refusés", () => {
+  const permissions = ["TECH_SOLUTIONS_MANAGE"] as const;
+  assert.deepEqual(visiblePoles("ADMIN", [...permissions]), ["pole2"]);
+  assert.deepEqual(visiblePoles("CONSULTANT", [...permissions]), ["pole2"]);
+  assert.equal(canStaffAccessPole("ADMIN", [...permissions], "TRAINING_REQUESTS_MANAGE"), false);
+  assert.equal(canStaffAccessPole("ADMIN", [...permissions], "BUSINESS_OPPORTUNITIES_VIEW"), false);
+  assert.equal(getWorkspaceAssistantTopic("ADMIN", "formation ia", [...permissions]), "feature_unavailable");
+  assert.equal(getWorkspaceAssistantTopic("ADMIN", "apport d'affaires", [...permissions]), "feature_unavailable");
+  assert.deepEqual(visiblePoles("ADMIN", []), []);
+  assert.deepEqual(visiblePoles("ENTREPRISE", [...permissions]), []);
 });
