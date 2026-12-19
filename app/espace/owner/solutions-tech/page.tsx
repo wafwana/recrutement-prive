@@ -3,6 +3,7 @@ import Link from "next/link";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { hasPermission } from "@/lib/auth/permissions";
+import PoleLogo from "@/app/components/PoleLogo";
 
 export default async function OwnerSolutionsTechPage() {
   const session = await auth();
@@ -97,6 +98,7 @@ export default async function OwnerSolutionsTechPage() {
         {/* Header & Nav */}
         <div className="flex flex-col gap-4 border-b border-white/10 pb-6 md:flex-row md:items-end md:justify-between">
           <div>
+            <PoleLogo pole={2} className="mb-5 h-24 w-24" />
             <div className="flex items-center gap-2">
               <span className="border border-[#c7a15a]/40 bg-[#c7a15a]/10 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#c7a15a]">
                 Pôle 2 · Solutions Technologiques & Plateformes

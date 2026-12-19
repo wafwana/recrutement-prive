@@ -3,6 +3,7 @@ import { auth, getActiveSessionContext } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { getUserPermissions } from "@/lib/auth/permissions";
 import { isPoleStaffRole, staffPoleAccess } from "@/lib/auth/pole-staff";
+import PoleLogo from "@/app/components/PoleLogo";
 
 export const dynamic = "force-dynamic";
 
@@ -10,9 +11,9 @@ export const dynamic = "force-dynamic";
 // permissions attribuées par l'OWNER sont affichés. Aucun droit par défaut.
 // Ines reste réservée à l'OWNER seul ; ici, assistant générique uniquement.
 const POLES = [
-  { key: "pole2", title: "Pôle 2 — Solutions technologiques", href: "/espace/owner/solutions-tech" },
-  { key: "pole3", title: "Pôle 3 — Formation IA", href: "/formation-ia" },
-  { key: "pole4", title: "Pôle 4 — Apport d'affaires", href: "/apport-affaires" },
+  { key: "pole2", pole: 2, title: "Pôle 2 — Solutions technologiques", href: "/espace/owner/solutions-tech" },
+  { key: "pole3", pole: 3, title: "Pôle 3 — Formation IA", href: "/formation-ia" },
+  { key: "pole4", pole: 4, title: "Pôle 4 — Apporteur d'affaires", href: "/apport-affaires" },
 ] as const;
 
 export default async function StaffPolesPage() {
@@ -39,9 +40,12 @@ export default async function StaffPolesPage() {
       ) : (
         <ul className="mt-8 grid gap-4">
           {visible.map((pole) => (
-            <li key={pole.key} className="border p-6">
+            <li key={pole.key} className="flex items-center gap-5 border p-6">
+              <PoleLogo pole={pole.pole} className="h-20 w-20" />
+              <div>
               <a href={pole.href} className="font-serif text-2xl underline">{pole.title}</a>
               <p className="mt-2 text-xs uppercase tracking-wider opacity-60">{access[pole.key].join(" · ")}</p>
+              </div>
             </li>
           ))}
         </ul>

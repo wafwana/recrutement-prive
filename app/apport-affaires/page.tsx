@@ -2,13 +2,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { BUSINESS_DOMAINS } from "@/lib/apport-affaires/business";
 import { POLE4_CONFIDENTIALITY_NOTICE, getPole4CommercialEmail, pole4CommercialMailto } from "@/lib/apport-affaires/contact";
+import PoleLogo from "@/app/components/PoleLogo";
 
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Apport d'affaires & développement commercial — Recrutement Privé",
+  title: "Apporteur d'affaires & développement commercial — Recrutement Privé",
   description:
-    "Pôle 4 de Recrutement Privé : apport d'affaires, prospection B2B, fournisseurs, partenariats, investissements, rentabilité et transformation numérique. Besoins et offres rapprochés avec un matching expliqué, validé par un humain.",
+    "Pôle 4 de Recrutement Privé : apporteur d'affaires, prospection B2B, fournisseurs, partenariats, investissements, rentabilité et transformation numérique. Besoins et offres rapprochés avec un matching expliqué, validé par un humain.",
 };
 
 const steps = [
@@ -24,8 +25,9 @@ export default function ApportAffairesPage() {
     <main className="bg-[#f8fafc] text-[#081625]">
       <section className="bg-[#081625] px-5 py-16 text-white md:px-10 md:py-24" aria-labelledby="pole4-heading">
         <div className="mx-auto max-w-6xl">
+          <PoleLogo pole={4} className="mb-8 h-40 w-40" />
           <p className="text-[10px] font-bold uppercase tracking-[0.24em] text-[#F97316]">
-            Pôle 4 · Apport d&apos;affaires & développement commercial
+            Pôle 4 · Apporteur d&apos;affaires & développement commercial
           </p>
           <h1 id="pole4-heading" className="mt-4 max-w-3xl font-serif text-4xl leading-tight md:text-6xl">
             Vos prochaines affaires, rapprochées et suivies jusqu&apos;au paiement.

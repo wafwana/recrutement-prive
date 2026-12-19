@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { TRAINING_FAMILIES, TRAINING_FORMATS } from "@/lib/formation/training";
+import PoleLogo from "@/app/components/PoleLogo";
 
 export const metadata = { title: "Formation & accompagnement IA — Recrutement Privé" };
 const STEPS = ["Diagnostic", "Analyse des besoins", "Proposition de parcours", "Devis et planification", "Réalisation et suivi", "Évaluation et bilan"];
@@ -7,7 +8,8 @@ export default function FormationIaPage() {
   return (
     <main className="min-h-screen bg-[#081625] px-5 py-16 text-[#F8FAFC] sm:px-8">
       <div className="mx-auto max-w-6xl">
-        <p className="text-[10px] uppercase tracking-[0.24em] text-[#F97316]">Pôle 3 · Formation & accompagnement IA</p>
+        <PoleLogo pole={3} className="h-36 w-36" />
+        <p className="mt-6 text-[10px] uppercase tracking-[0.24em] text-[#F97316]">Pôle 3 · Formation IA</p>
         <h1 className="mt-4 font-serif text-4xl md:text-5xl">Former vos équipes à l&apos;IA, à partir de vos usages réels.</h1>
         <p className="mt-5 max-w-3xl text-sm leading-7 text-white/60">
           Recrutement Privé organise l&apos;offre, qualifie votre besoin, recommande un parcours et coordonne les intervenants.

@@ -211,3 +211,9 @@ Règles :
 - État : construit sur branche empilée #474, PR à publier, non fusionné, aucune migration nouvelle, production non vérifiée.
 - Périmètre : vérification parcours complets contre critères §16 (cycle, finance, indicateurs séparés, matching, anti-doublons, cloisonnement), guides OWNER/apporteur/entreprise intégrés aux trois espaces et documentés, matrice `docs/pole4-criteres-validation.md`.
 - Preuves locales : `test:pole-4-parcours-complets`, typecheck et build à confirmer dans la PR. Fusion, migration et production OWNER.
+
+## Logos Pôles 2, 3 et 4 (19/12/2026)
+
+- État : logos validés OWNER intégrés en PR, production non vérifiée avant fusion/déploiement.
+- Périmètre : logo officiel Pôle 1/ensemble inchangé ; déclinaisons hébergées `public/visuals/pole-2-solutions-technologiques.svg`, `pole-3-formation-ia.svg`, `pole-4-apporteur-d-affaires.svg` ; libellé exact Pôle 4 « Apporteur d'affaires » ; raccordement accueil ordre 1-2-3-4 avec Pôles 1 et 4 mis en avant, pages publiques et espaces entreprise/OWNER/apporteur/staff.
+- Preuves locales : `test:pole-logos`, typecheck et build à confirmer dans la PR.

@@ -85,7 +85,8 @@
     "test:pole-4-passerelles": "node --import tsx --test tests/pole-4-passerelles.test.ts",
     "test:pole-4-parcours-complets": "node --import tsx --test tests/pole-4-parcours-complets.test.ts",
     "test:pole-staff-permissions": "node --import tsx --test tests/pole-staff-permissions.test.ts",
-    "test:pole-4-discretion": "node --import tsx --test tests/pole-4-discretion.test.ts"
+    "test:pole-4-discretion": "node --import tsx --test tests/pole-4-discretion.test.ts",
+    "test:pole-logos": "node --import tsx --test tests/pole-logos.test.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"

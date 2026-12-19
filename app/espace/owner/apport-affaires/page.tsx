@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import PoleLogo from "@/app/components/PoleLogo";
 import { auth, getActiveSessionContext } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { computeBusinessIndicators, isPole4TableMissing } from "@/lib/apport-affaires/business";
@@ -56,7 +57,8 @@ export default async function OwnerApportPage() {
     if (!isPole4TableMissing(error)) throw error;
     return (
       <section className="mx-auto w-[min(900px,calc(100%-40px))] py-16 md:w-[min(900px,calc(100%-72px))]">
-        <p className="text-[10px] uppercase tracking-[0.3em] text-[#F97316]">Pôle 4 · Apport d&apos;affaires</p>
+        <PoleLogo pole={4} className="mb-6 h-32 w-32" />
+        <p className="text-[10px] uppercase tracking-[0.3em] text-[#F97316]">Pôle 4 · Apporteur d&apos;affaires</p>
         <h1 className="mt-4 font-serif text-4xl text-white">Cockpit en attente d&apos;activation</h1>
         <p className="mt-4 border-l-4 border-[#F97316] bg-white/5 px-5 py-4 text-sm leading-7 text-white/70">
           Le code du Pôle 4 est présent, mais ses tables ne le sont pas encore : la migration
