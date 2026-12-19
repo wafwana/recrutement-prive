@@ -4,7 +4,7 @@ import { FormEvent, useEffect, useMemo, useState } from "react";
 
 type Recipient = { id: string; name: string | null; email: string; role: string };
 type Message = { id: string; body: string; createdAt: string; sender: { id: string; name: string | null; email: string } };
-type Conversation = { id: string; subject: string; participants: { user: Recipient }[]; messages: Message[] };
+type Conversation = { id: string; subject: string; mode?: string; status?: string; participants: { user: Recipient }[]; messages: Message[] };
 
 export default function MessageCenter({ currentUserId, currentUserRole, recipients }: { currentUserId: string; currentUserRole: string; recipients: Recipient[] }) {
   const [conversations, setConversations] = useState<Conversation[]>([]);
@@ -18,12 +18,13 @@ export default function MessageCenter({ currentUserId, currentUserRole, recipien
   const [loading, setLoading] = useState(true);
   const [collaboratorUserId, setCollaboratorUserId] = useState("");
   const [transferScope, setTransferScope] = useState("");
+  const [pole, setPole] = useState(1);
 
   const isOwner = currentUserRole === "OWNER";
   const staffCollaborators = useMemo(() => recipients.filter((r) => (r.role === "ADMIN" || r.role === "CONSULTANT") && r.id !== currentUserId), [recipients, currentUserId]);
 
   const loadConversations = async () => {
-    const response = await fetch("/api/messages", { cache: "no-store" });
+    const response = await fetch(`/api/messages?pole=${pole}`, { cache: "no-store" });
     const data = await response.json();
     if (response.ok) setConversations(data.conversations ?? []);
     setLoading(false);
@@ -39,7 +40,7 @@ export default function MessageCenter({ currentUserId, currentUserRole, recipien
     }
   };
 
-  useEffect(() => { void loadConversations(); }, []);
+  useEffect(() => { setSelectedId(undefined); setMessages([]); void loadConversations(); }, [pole]);
 
   const selected = useMemo(() => conversations.find((conversation) => conversation.id === selectedId), [conversations, selectedId]);
   const selectedOther = selected?.participants.find((participant) => participant.user.id !== currentUserId)?.user;
@@ -54,6 +55,7 @@ export default function MessageCenter({ currentUserId, currentUserRole, recipien
         recipientId: selectedId ? undefined : recipientId,
         conversationId: selectedId,
         subject: subject || undefined,
+        pole,
         body,
       }),
     });
@@ -76,7 +78,11 @@ export default function MessageCenter({ currentUserId, currentUserRole, recipien
 
       <div className="mt-10 grid min-h-[620px] gap-px bg-white/10 lg:grid-cols-[360px_1fr]">
         <aside className="bg-[#111] p-6">
-          <div className="mb-6"><p className="text-[10px] uppercase tracking-[0.22em] text-white/35">Nouveau message</p>
+          <div className="mb-6"><p className="text-[10px] uppercase tracking-[0.22em] text-white/35">Pôle</p>
+            <select value={pole} onChange={(e)=>setPole(Number(e.target.value))} className="mb-4 mt-3 w-full border border-white/10 bg-[#0b0b0b] px-4 py-3 text-sm text-white outline-none">
+              <option value={1}>Pôle 1 · Recrutement</option><option value={2}>Pôle 2 · Solutions technologiques</option><option value={3}>Pôle 3 · Formation IA</option><option value={4}>Pôle 4 · Apporteur d'affaires</option>
+            </select>
+            <p className="text-[10px] uppercase tracking-[0.22em] text-white/35">Nouveau message</p>
             <select value={selectedId ? "" : recipientId} onChange={(event) => { setSelectedId(undefined); setRecipientId(event.target.value); }} className="mt-3 w-full border border-white/10 bg-[#0b0b0b] px-4 py-3 text-sm text-white outline-none">
               <option value="">Choisir un destinataire</option>
               {recipients.map((recipient) => <option key={recipient.id} value={recipient.id}>{recipient.name || recipient.email} — {recipient.role}</option>)}
@@ -100,6 +106,7 @@ export default function MessageCenter({ currentUserId, currentUserRole, recipien
 
         <main className="flex flex-col bg-[#0d0d0d] p-6 md:p-8">
           <div className="border-b border-white/10 pb-5"><p className="text-[10px] uppercase tracking-[0.22em] text-[#c7a15a]">{selectedOther ? selectedOther.role : "Nouveau message"}</p><h2 className="mt-2 font-serif text-2xl">{selectedOther?.name || selectedOther?.email || "Choisissez un destinataire"}</h2></div>
+          {selectedId && selected?.status === "PENDING_VALIDATION" && <div className="border-b border-white/10 py-4 text-xs text-amber-200">Identités anonymisées avant validation OWNER.{isOwner && <button type="button" className="ml-3 border border-[#c7a15a]/60 px-3 py-2 uppercase tracking-[0.14em] text-[#c7a15a]" onClick={async()=>{await fetch("/api/messages",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({conversationId:selectedId,action:"validate"})}); await loadConversations(); await loadConversation(selectedId);}}>Valider les identités</button>}</div>}
           {selectedId && isOwner && (
             <div className="border-b border-white/10 py-4">
               <p className="text-[10px] uppercase tracking-[0.2em] text-[#c7a15a]">Transmettre à un collaborateur (OWNER)</p>

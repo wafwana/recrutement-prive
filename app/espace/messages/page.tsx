@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import type { Role } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { hasPermission } from "@/lib/auth/permissions";
+import { getUserPermissions, hasPermission, POLE_PERMISSION_GROUPS } from "@/lib/auth/permissions";
 import { getMessageRecipientRoles } from "@/lib/messaging/recipient-scope";
 import MessageCenter from "./MessageCenter";
 
@@ -16,11 +16,13 @@ export default async function MessagesPage() {
       ? await hasPermission(session.user.id, role, "MESSAGING_CLIENTS_ENTERPRISE")
       : false;
 
-  if ((role === "ADMIN" || role === "CONSULTANT") && !canMessageClients) {
+  const permissions = (await getUserPermissions(session.user.id)) ?? [];
+  const hasPoleAccess = Object.values(POLE_PERMISSION_GROUPS).flat().some((perm) => permissions.includes(perm));
+  if ((role === "ADMIN" || role === "CONSULTANT") && !canMessageClients && !hasPoleAccess) {
     redirect(role === "ADMIN" ? "/espace/admin" : "/espace/consultant");
   }
 
-  const allowedRecipientRoles = getMessageRecipientRoles(role, canMessageClients);
+  const allowedRecipientRoles = (role === "ADMIN" || role === "CONSULTANT") ? ["OWNER","ADMIN","CONSULTANT","ENTREPRISE","CANDIDAT"] : (role === "ENTREPRISE" || role === "CANDIDAT" ? ["OWNER","ADMIN","CONSULTANT"] : getMessageRecipientRoles(role, canMessageClients));
   const users = await prisma.user.findMany({
     where: {
       id: { not: session.user.id },
