@@ -3,14 +3,15 @@ import Link from "next/link";
 import { BUSINESS_DOMAINS } from "@/lib/apport-affaires/business";
 import { POLE4_CONFIDENTIALITY_NOTICE, getPole4CommercialEmail, pole4CommercialMailto } from "@/lib/apport-affaires/contact";
 import PoleLogo from "@/app/components/PoleLogo";
+import { pageMetadata } from "@/lib/seo/metadata";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: "Apporteur d'affaires & développement commercial — Recrutement Privé",
-  description:
-    "Pôle 4 de Recrutement Privé : apporteur d'affaires, prospection B2B, fournisseurs, partenariats, investissements, rentabilité et transformation numérique. Besoins et offres rapprochés avec un matching expliqué, validé par un humain.",
-};
+export const metadata: Metadata = pageMetadata(
+  "/apport-affaires",
+  "Apporteur d'affaires & développement commercial — Recrutement Privé",
+  "Pôle 4 de Recrutement Privé : apporteur d'affaires, prospection B2B, fournisseurs, partenariats, investissements, rentabilité et transformation numérique. Besoins et offres rapprochés avec un matching expliqué, validé par un humain, en toute discrétion.",
+);
 
 const steps = [
   ["1", "Vous présentez un besoin ou une offre", "Entreprise, fournisseur, partenaire, investisseur ou apporteur : décrivez le dossier, son secteur, son pays et ce que vous cherchez. Rien n'est publié, rien n'est transmis sans votre accord."],

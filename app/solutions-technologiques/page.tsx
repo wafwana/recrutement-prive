@@ -1,7 +1,8 @@
 import Link from "next/link";
 import PoleLogo from "@/app/components/PoleLogo";
+import { pageMetadata } from "@/lib/seo/metadata";
 
-export const metadata = { title: "Solutions technologiques — Recrutement Privé" };
+export const metadata = pageMetadata("/solutions-technologiques", "Solutions technologiques — Recrutement Privé", "Pôle 2 de Recrutement Privé : plateformes métier, sites, applications, automatisation et IA, demande qualifiée et proposition suivie dans votre espace entreprise.");
 
 const offers = [
   ["Plateformes métier", "Espaces clients, CRM, outils internes et plateformes sur mesure adaptés à vos processus."],

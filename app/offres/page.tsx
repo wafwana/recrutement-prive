@@ -1,5 +1,8 @@
 import Link from "next/link";
 import { getPublicSectors } from "@/lib/taxonomy/rp-taxonomy";
+import { pageMetadata } from "@/lib/seo/metadata";
+
+export const metadata = pageMetadata("/offres", "Offres et secteurs — Recrutement Privé", "Secteurs et métiers suivis par Recrutement Privé, matching expliqué et mise en relation confidentielle entre entreprises et talents, en France et à l\u2019international.");
 
 export const dynamic = "force-static";
 
@@ -16,8 +19,8 @@ export default function OffersPage() {
         </Link>
         <nav className="rp-nav" aria-label="Navigation principale">
           <Link href="/">Accueil</Link>
-          <Link href="/#entreprises">Entreprises</Link>
-          <Link href="/#candidats">Candidats</Link>
+          <Link href="/inscription/entreprise">Entreprises</Link>
+          <Link href="/inscription">Candidats</Link>
           <Link href="/contact">Contact</Link>
         </nav>
         <Link className="rp-login" href="/espace">ESPACE CONNECTÉ</Link>

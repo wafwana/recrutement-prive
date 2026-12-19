@@ -6,6 +6,8 @@ const nextConfig: NextConfig = {
   // PDF parsers and generators rely on Node runtime module resolution.
   serverExternalPackages: ["pdf-parse", "@napi-rs/canvas", "pdfkit"],
   reactStrictMode: true,
+  compress: true,
+  poweredByHeader: false,
   experimental: {
     serverActions: {
       bodySizeLimit: "12mb",
@@ -28,7 +30,11 @@ const nextConfig: NextConfig = {
       });
     }
 
-    return [{ source: "/:path*", headers }];
+    return [
+      { source: "/:path*", headers },
+      // Visuels versionnés (?v=) : cache long sûr, aucune donnée personnelle.
+      { source: "/visuals/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
+    ];
   },
 };
 
