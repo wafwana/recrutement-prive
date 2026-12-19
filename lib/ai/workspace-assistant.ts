@@ -411,6 +411,8 @@ export function getWorkspaceAssistantFallback(locale: string, topic: WorkspaceAs
       consultant_sourcing: "Ouvrez votre file de sourcing avec le raccourci ci-dessous.",
       consultant_cv_intake: "Ouvrez la validation des CV avec le raccourci ci-dessous.",
       consultant_tech: "Ouvrez l’espace Solutions technologiques avec le raccourci ci-dessous.",
+      staff_training: "Ouvrez vos pôles autorisés avec le raccourci ci-dessous.",
+      staff_business: "Ouvrez vos pôles autorisés avec le raccourci ci-dessous.",
       company_dashboard: "Ouvrez votre espace entreprise avec le raccourci ci-dessous.",
       company_offers: "Ouvrez vos offres avec le raccourci ci-dessous.",
       company_applications: "Ouvrez les candidatures reçues avec le raccourci ci-dessous.",

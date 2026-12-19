@@ -28,6 +28,18 @@ const PERMISSION_LABELS: Record<Permission, { title: string; description: string
   ENTERPRISE_OFFER_SOURCING: { title: "Sourcing Offres Entreprises", description: "Collecte et qualification automatisée d'offres externes.", category: "Sourcing" },
   PARTNERS_MANAGE: { title: "Partenaires & Sources", description: "Gestion des partenaires institutionnels, éducatifs, associatifs et réseaux d'expatriés.", category: "Partenaires" },
   TECH_SOLUTIONS_MANAGE: { title: "Solutions technologiques & plateformes sur mesure", description: "Gestion des prospects, cahiers des charges et projets de solutions numériques.", category: "Pôle 2" },
+  TECH_CRM_MANAGE: { title: "Pôle 2 — CRM technologique", description: "Suivi prospects solutions technologiques.", category: "Pôle 2" },
+  TECH_PROJECTS_MANAGE: { title: "Pôle 2 — Projets technologiques", description: "Projets et propositions technologiques.", category: "Pôle 2" },
+  TECH_SOURCING_MANAGE: { title: "Pôle 2 — Sourcing technologique", description: "Sourcing solutions technologiques.", category: "Pôle 2" },
+  TRAINING_REQUESTS_MANAGE: { title: "Pôle 3 — Demandes formation IA", description: "Demandes entreprises formation IA.", category: "Pôle 3" },
+  TRAINING_TRAINERS_VIEW: { title: "Pôle 3 — Formateurs anonymisés", description: "Voir les formateurs anonymisés.", category: "Pôle 3" },
+  TRAINING_MISSIONS_MANAGE: { title: "Pôle 3 — Missions formation", description: "Missions et sessions de formation.", category: "Pôle 3" },
+  TRAINING_MATCHING_VIEW: { title: "Pôle 3 — Matching formateur", description: "Matching formateur-mission expliqué.", category: "Pôle 3" },
+  BUSINESS_OPPORTUNITIES_VIEW: { title: "Pôle 4 — Opportunités déléguées", description: "Voir les opportunités déléguées.", category: "Pôle 4" },
+  BUSINESS_OPPORTUNITIES_MANAGE: { title: "Pôle 4 — Gestion opportunités", description: "Gérer les opportunités déléguées.", category: "Pôle 4" },
+  BUSINESS_NETWORK_MANAGE: { title: "Pôle 4 — Réseau commercial", description: "Réseau entreprises et partenaires.", category: "Pôle 4" },
+  BUSINESS_SOURCING_MANAGE: { title: "Pôle 4 — Sourcing commercial", description: "Sourcing commercial gouverné.", category: "Pôle 4" },
+  BUSINESS_FINANCE_VIEW: { title: "Pôle 4 — Finance lecture", description: "Voir commissions et facturation, sans arbitrage.", category: "Pôle 4" },
   SECURE_CONTACTS_AUTHORIZE: { title: "Autorisation des contacts sécurisés", description: "Autoriser ou refuser les contacts sécurisés pour le compte du cabinet.", category: "Executive Search" },
 };
 
