@@ -1,5 +1,6 @@
-import RentableNextStep from "@/app/components/RentableNextStep";
 import { redirect } from "next/navigation";
+import PoleLogo from "@/app/components/PoleLogo";
+import RentableNextStep from "@/app/components/RentableNextStep";
 import { auth } from "@/auth";
 import { requireCompanyAccess } from "@/lib/company-access";
 import { listTrainingRecords } from "@/lib/formation/request-store";
@@ -15,7 +16,8 @@ export default async function CompanyFormationPage({ searchParams }: { searchPar
   return (
     <main className="min-h-screen bg-[#081625] px-5 py-10 text-[#F8FAFC] sm:px-8">
       <div className="mx-auto max-w-5xl">
-        <p className="text-[10px] uppercase tracking-[0.24em] text-[#F97316]">Pôle 3 · Formation & accompagnement IA</p>
+        <PoleLogo pole={3} className="h-28 w-28" />
+        <p className="mt-5 text-[10px] uppercase tracking-[0.24em] text-[#F97316]">Pôle 3 · Formation IA</p>
         <h1 className="mt-3 font-serif text-3xl">Votre demande de formation</h1>
         <p className="mt-3 max-w-3xl text-sm leading-6 text-white/55">
           Décrivez votre besoin : le cabinet qualifie la demande, puis vous propose un parcours. Aucun programme,
