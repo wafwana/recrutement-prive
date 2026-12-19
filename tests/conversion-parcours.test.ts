@@ -8,7 +8,7 @@ const offres = read("app/offres/page.tsx");
 const form = read("app/components/PublicLeadForm.tsx");
 
 test("Pôle 4 : CTA direct /apport-affaires depuis la navigation des pôles", () => {
-  assert.match(home, /href="\/apport-affaires"[^>]*>Pôle 4 · Apport d’affaires<\/a>/);
+  assert.match(home, /href="\/apport-affaires"[^>]*>Pôle 4 · Apporteur d’affaires<\/a>/);
   assert.match(home, /href="\/apport-affaires"[^>]*>Présenter un besoin/);
 });
 

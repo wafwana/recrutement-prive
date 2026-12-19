@@ -188,7 +188,7 @@ test("présentation publique : niveau Pôle 1, ordre 1-2-3-4, HERO préservé, s
   const pole1 = home.indexOf("Pôle 1 · Cœur de métier");
   const pole2 = home.indexOf("Pôle 2 · Expertise complémentaire");
   const pole3 = home.indexOf("Pôle 3 · Expertise complémentaire");
-  const pole4 = home.indexOf("Pôle 4 · Pilier commercial");
+  const pole4 = home.indexOf("Pôle 4 · Apporteur d’affaires</span>");
   assert.ok(pole1 > -1 && pole1 < pole2 && pole2 < pole3 && pole3 < pole4);
   assert.match(home, /id="apport-affaires"/);
   assert.match(home, /href="\/apport-affaires"/);
