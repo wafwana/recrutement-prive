@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { BUSINESS_DOMAINS } from "@/lib/apport-affaires/business";
+import { POLE4_CONFIDENTIALITY_NOTICE, getPole4CommercialEmail, pole4CommercialMailto } from "@/lib/apport-affaires/contact";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Apport d'affaires & développement commercial — Recrutement Privé",
@@ -16,6 +19,7 @@ const steps = [
 ] as const;
 
 export default function ApportAffairesPage() {
+  const commercialEmail = getPole4CommercialEmail();
   return (
     <main className="bg-[#f8fafc] text-[#081625]">
       <section className="bg-[#081625] px-5 py-16 text-white md:px-10 md:py-24" aria-labelledby="pole4-heading">
@@ -47,6 +51,15 @@ export default function ApportAffairesPage() {
           <p className="mt-5 text-sm leading-6 text-white/60">
             Conditions financières définies et contractualisées avant chaque opération — aucun tarif
             public, aucune commission appliquée sans accord écrit.
+          </p>
+          <p className="mt-4 max-w-3xl border-l-4 border-[#F97316] bg-white/5 px-4 py-3 text-sm leading-6 text-white/85">
+            <strong>En toute discrétion.</strong> {POLE4_CONFIDENTIALITY_NOTICE}
+            {commercialEmail && (
+              <> Vous préférez écrire d&apos;abord ? Canal commercial discret :{" "}
+                <a href={pole4CommercialMailto(commercialEmail)} className="font-bold text-white underline decoration-[#F97316] underline-offset-4 hover:text-[#F97316]">
+                  {commercialEmail}
+                </a>.</>
+            )}
           </p>
         </div>
       </section>
