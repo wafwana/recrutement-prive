@@ -39,3 +39,11 @@ test("rebond rentable : états vides candidat et entreprise Pôle 3 vers action"
   assert.match(form, /RentableNextStep/);
   assert.match(form, /Qualifier mon besoin/);
 });
+
+test("rentabilité : alerte 80% seuils OWNER, revue société, aucune décision fiscale", async () => {
+  const { profitabilityAlert } = await import("@/lib/automations/poles");
+  assert.equal(profitabilityAlert({ annualTurnoverHt: 1000, annualNetProfitEstimate: 0, companyTransitionReviewRevenue: 100000, companyTransitionReviewProfit: null, countries: 2 }), null);
+  const alert = profitabilityAlert({ annualTurnoverHt: 85000, annualNetProfitEstimate: 0, companyTransitionReviewRevenue: 100000, companyTransitionReviewProfit: null, countries: 5 });
+  assert.match(alert ?? "", /création de société/);
+  assert.match(alert ?? "", /5 pays/);
+});

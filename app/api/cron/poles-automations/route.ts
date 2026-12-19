@@ -4,6 +4,7 @@ import {
   polesAutomationDedupeTitle,
   polesAutomationMessage,
   polesAutomationTotal,
+  profitabilityAlert,
   type PolesAutomationCounts,
 } from "@/lib/automations/poles";
 
@@ -48,18 +49,36 @@ export async function GET(request: Request) {
     counts.pole4CommissionsToValidate = await prisma.businessCommission.count({ where: { status: "A_VALIDER" } });
     counts.pole4MatchesProposed = await prisma.businessMatch.count({ where: { status: "PROPOSE" } });
   });
+  let profitability: string | null = null;
+  await run("rentabilite", async () => {
+    const { getOwnerBillingLegalSettings } = await import("@/lib/owner/billing-legal-settings");
+    const legal = await getOwnerBillingLegalSettings();
+    const yearStart = new Date(now.getFullYear(), 0, 1);
+    const [recruitment, business, countries] = await Promise.all([
+      prisma.recruitmentInvoice.aggregate({ where: { issuedAt: { gte: yearStart }, status: { in: ["ISSUED", "PARTIALLY_PAID", "PAID"] } }, _sum: { amountHt: true } }),
+      prisma.businessInvoice.aggregate({ where: { issuedAt: { gte: yearStart }, status: { in: ["EMISE", "EN_ATTENTE_PAIEMENT", "PARTIELLEMENT_PAYEE", "PAYEE", "EN_RETARD"] } }, _sum: { amountHt: true } }).catch(() => ({ _sum: { amountHt: 0 } })),
+      prisma.businessOpportunity.findMany({ where: { country: { not: null } }, distinct: ["country"], select: { country: true } }).catch(() => []),
+    ]);
+    profitability = profitabilityAlert({
+      annualTurnoverHt: (recruitment._sum.amountHt ?? 0) + (business._sum.amountHt ?? 0) + legal.annualRevenueOutsidePlatform,
+      annualNetProfitEstimate: legal.annualNetProfitEstimate,
+      companyTransitionReviewRevenue: legal.companyTransitionReviewRevenue,
+      companyTransitionReviewProfit: legal.companyTransitionReviewProfit,
+      countries: countries.length,
+    });
+  });
   const total = polesAutomationTotal(counts);
   let notified = false;
-  if (total > 0) {
+  if (total > 0 || profitability) {
     const title = polesAutomationDedupeTitle(now.toISOString().slice(0, 10));
     const existing = await prisma.ownerNotification.findFirst({ where: { title }, select: { id: true } });
     if (!existing) {
       await prisma.ownerNotification.create({
-        data: { title, message: polesAutomationMessage(counts), senderRole: "SYSTEM" },
+        data: { title, message: [polesAutomationMessage(counts), profitability].filter(Boolean).join(" · "), senderRole: "SYSTEM" },
       });
       notified = true;
     }
   }
   console.log(JSON.stringify({ event: "cron.poles-automations", ...counts, total, notified, unavailable, durationMs: Date.now() - startedAt }));
-  return NextResponse.json({ ok: true, counts, total, notified, unavailable });
+  return NextResponse.json({ ok: true, counts, total, notified, unavailable, profitabilityAlert: Boolean(profitability) });
 }

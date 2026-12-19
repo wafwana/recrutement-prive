@@ -32,3 +32,20 @@ export function polesAutomationMessage(c: PolesAutomationCounts): string {
 export function polesAutomationDedupeTitle(day: string): string {
   return `Automatisations pôles — ${day}`;
 }
+
+// Rentabilité/expansion : alerte dès 80 % des seuils de gestion OWNER,
+// proposition de revue société/expert-comptable, aucune décision
+// juridique ou fiscale automatique.
+export function profitabilityAlert(input: {
+  annualTurnoverHt: number;
+  annualNetProfitEstimate: number;
+  companyTransitionReviewRevenue: number | null;
+  companyTransitionReviewProfit: number | null;
+  countries: number;
+}): string | null {
+  const near = (value: number, threshold: number | null) =>
+    threshold !== null && threshold > 0 && value >= threshold * 0.8;
+  if (!near(input.annualTurnoverHt, input.companyTransitionReviewRevenue) &&
+      !near(input.annualNetProfitEstimate, input.companyTransitionReviewProfit)) return null;
+  return `Seuil de gestion rentabilité approché ou atteint (activité sur ${input.countries} pays) : préparer la revue création de société et expansion internationale avec l'expert-comptable, sans plafond auto-entrepreneur comme objectif.`;
+}
