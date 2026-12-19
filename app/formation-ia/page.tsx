@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { TRAINING_FAMILIES, TRAINING_FORMATS } from "@/lib/formation/training";
 import PoleLogo from "@/app/components/PoleLogo";
+import { pageMetadata } from "@/lib/seo/metadata";
 
-export const metadata = { title: "Formation & accompagnement IA — Recrutement Privé" };
+export const metadata = pageMetadata("/formation-ia", "Formation & accompagnement IA — Recrutement Privé", "Pôle 3 de Recrutement Privé : formation et accompagnement IA à partir de vos usages réels, diagnostic, parcours qualifié et suivi jusqu\u2019au bilan.");
 const STEPS = ["Diagnostic", "Analyse des besoins", "Proposition de parcours", "Devis et planification", "Réalisation et suivi", "Évaluation et bilan"];
 export default function FormationIaPage() {
   return (
