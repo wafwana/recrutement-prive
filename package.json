@@ -87,7 +87,8 @@
     "test:pole-staff-permissions": "node --import tsx --test tests/pole-staff-permissions.test.ts",
     "test:pole-4-discretion": "node --import tsx --test tests/pole-4-discretion.test.ts",
     "test:pole-logos": "node --import tsx --test tests/pole-logos.test.ts",
-    "test:poles-automations": "node --import tsx --test tests/poles-automations.test.ts"
+    "test:poles-automations": "node --import tsx --test tests/poles-automations.test.ts",
+    "test:pole-mail-identities": "node --import tsx --test tests/pole-mail-identities.test.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"

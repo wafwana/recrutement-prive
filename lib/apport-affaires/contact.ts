@@ -1,3 +1,5 @@
+import { isPoleMailActive, poleMailIdentity } from "../email/pole-identities";
+
 // Pôle 4 — discrétion des demandes entreprise et mail commercial.
 //
 // La demande entreprise est authentifiée et cloisonnée : visible par le
@@ -20,8 +22,9 @@ export function getPole4CommercialEmail(
   env: Record<string, string | undefined> = process.env,
 ): string | null {
   const value = env.POLE4_COMMERCIAL_EMAIL?.trim().toLowerCase();
-  if (!value || value.length > 254 || !EMAIL_RE.test(value)) return null;
-  return value;
+  if (value && value.length <= 254 && EMAIL_RE.test(value)) return value;
+  // Identité mail Pôle 4, seulement après branchement prouvé (fail-closed).
+  return isPoleMailActive(4, env) ? poleMailIdentity(4).address : null;
 }
 
 export function pole4CommercialMailto(email: string): string {
