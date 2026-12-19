@@ -3,6 +3,9 @@
 // aucune donnée personnelle vers un fournisseur IA. Ines propose et prépare ;
 // toute action exige la validation explicite de l'OWNER et est journalisée.
 
+import type { InesReadinessItem } from "./ines-readiness";
+import { inesReadinessSummary } from "./ines-readiness";
+
 export const INES_NAME = "Ines";
 
 export type InesPoleSnapshot = {
@@ -11,6 +14,7 @@ export type InesPoleSnapshot = {
   pole3: { requests: number };
   pole4: { opportunities: number };
   unreadNotifications: number;
+  readiness?: InesReadinessItem[];
 };
 
 export type InesProposal = {
@@ -78,6 +82,18 @@ export function buildInesProposals(snapshot: InesPoleSnapshot): InesProposal[] {
       requiresOwnerValidation: true,
     });
   }
+  for (const item of snapshot.readiness ?? []) {
+    if (!item.ready) {
+      proposals.push({
+        id: `readiness-${item.id}`,
+        pole: 1,
+        title: `Finir : ${item.label}`,
+        detail: item.ownerAction,
+        href: item.href.startsWith("/espace/owner") ? item.href : "/espace/owner",
+        requiresOwnerValidation: true,
+      });
+    }
+  }
   if (snapshot.unreadNotifications > 0) {
     proposals.push({
       id: "owner-notifications",
@@ -117,6 +133,9 @@ export function buildInesAnswer(message: string, snapshot: InesPoleSnapshot): { 
   }
   if (snapshot.unreadNotifications > 0) {
     lines.push(`${snapshot.unreadNotifications} notifications OWNER non lues.`);
+  }
+  if (/rentab|branchement|encaiss|test|fonctionnel|termin/.test(text) && snapshot.readiness) {
+    lines.push(inesReadinessSummary(snapshot.readiness));
   }
   lines.push(
     proposals.length
