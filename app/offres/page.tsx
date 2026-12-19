@@ -18,7 +18,7 @@ export default function OffersPage() {
           <Link href="/">Accueil</Link>
           <Link href="/#entreprises">Entreprises</Link>
           <Link href="/#candidats">Candidats</Link>
-          <Link href="/#contact">Contact</Link>
+          <Link href="/contact">Contact</Link>
         </nav>
         <Link className="rp-login" href="/espace">ESPACE CONNECTÉ</Link>
       </header>
@@ -34,15 +34,19 @@ export default function OffersPage() {
       <section className="rp-white" style={{ padding: "10px 5vw 70px" }}>
         <div className="rp-grid-3">
           {sectors.map((sector) => (
-            <article className="rp-card" key={sector.code}>
+            <article className="rp-card" id={sector.code} key={sector.code}>
               <div className="rp-eyebrow">CATÉGORIE</div>
               <h2 style={{ fontSize: "20px", margin: "8px 0 12px" }}>{sector.name}</h2>
               <div style={{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
                 {sector.subcategories.slice(0, 6).map((job) => (
-                  <span key={job.code} style={{ border: "1px solid #e7e9ed", padding: "6px 8px", fontSize: "9px", color: "#667085" }}>
+                  <Link key={job.code} href={`/contact?demande=${encodeURIComponent(`Besoin ${sector.name} — ${job.name}`)}`} style={{ border: "1px solid #e7e9ed", padding: "6px 8px", fontSize: "9px", color: "#667085" }}>
                     {job.name}
-                  </span>
+                  </Link>
                 ))}
+              </div>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: "10px", marginTop: "16px" }}>
+                <Link className="rp-btn" href={`/contact?demande=${encodeURIComponent(`Besoin de recrutement — ${sector.name}`)}`}>CONFIER UN BESOIN →</Link>
+                <Link href="/inscription" style={{ alignSelf: "center", fontSize: "11px", fontWeight: 700 }}>Déposer mon CV →</Link>
               </div>
             </article>
           ))}

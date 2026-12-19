@@ -15,7 +15,7 @@ const images = {
   confidence: "https://images.unsplash.com/photo-1551836022-d5d88e9218df?auto=format&fit=crop&fm=jpg&q=88&w=1400",
 };
 
-const nav = [["nav_home", "#accueil"], ["nav_cabinet", "/qui-sommes-nous"], ["nav_enterprises", "/inscription/entreprise"], ["nav_candidates", "/inscription"], ["nav_tech", "/inscription/entreprise"], ["nav_contact", "#contact"]] as const;
+const nav = [["nav_home", "#accueil"], ["nav_cabinet", "/qui-sommes-nous"], ["nav_enterprises", "/inscription/entreprise"], ["nav_candidates", "/inscription"], ["nav_tech", "/inscription/entreprise"], ["nav_contact", "/contact"]] as const;
 const reasons = [["⌯", "reason_matching_title", "reason_matching_text"], ["▣", "reason_project_title", "reason_project_text"], ["♙", "reason_longterm_title", "reason_longterm_text"], ["◎", "reason_global_title", "reason_global_text"]] as const;
 const assurances = [["assurance_ai_title", "assurance_ai_text"], ["assurance_human_title", "assurance_human_text"], ["assurance_private_title", "assurance_private_text"], ["assurance_global_title", "assurance_global_text"]] as const;
 const featureCards = [["feature_talents_eyebrow", images.talents, "feature_talents_title", "feature_talents_text", "feature_talents_cta", "/inscription"], ["feature_enterprise_eyebrow", images.enterprise, "feature_enterprise_title", "feature_enterprise_text", "feature_enterprise_cta", "/inscription/entreprise"], ["feature_ai_eyebrow", images.intelligence, "feature_ai_title", "feature_ai_text", "feature_ai_cta", "/inscription"], ["feature_confidence_eyebrow", images.confidence, "feature_confidence_title", "feature_confidence_text", "feature_confidence_cta", "/inscription"]] as const;
@@ -67,7 +67,7 @@ export default function HomePage() {
           <a href="#pole-1" className="border-2 border-[#F97316] bg-[#081625] px-4 py-2 text-[10px] font-bold uppercase tracking-[0.14em] text-white focus:outline-none focus:ring-2 focus:ring-[#F97316]">Pôle 1 · Recrutement</a>
           <a href="#pole-2" className="border border-slate-300 bg-white px-4 py-2 text-[10px] font-bold uppercase tracking-[0.14em] text-slate-600 focus:outline-none focus:ring-2 focus:ring-[#F97316]">Pôle 2 · Technologies</a>
           <a href="#pole-3" className="border border-slate-300 bg-white px-4 py-2 text-[10px] font-bold uppercase tracking-[0.14em] text-slate-600 focus:outline-none focus:ring-2 focus:ring-[#F97316]">Pôle 3 · Formation IA</a>
-          <a href="#pole-4" className="border-2 border-[#F97316] bg-[#081625] px-4 py-2 text-[10px] font-bold uppercase tracking-[0.14em] text-white focus:outline-none focus:ring-2 focus:ring-[#F97316]">Pôle 4 · Apport d’affaires</a>
+          <a href="/apport-affaires" className="border-2 border-[#F97316] bg-[#081625] px-4 py-2 text-[10px] font-bold uppercase tracking-[0.14em] text-white focus:outline-none focus:ring-2 focus:ring-[#F97316]">Pôle 4 · Apport d’affaires</a>
         </nav>
         <div className="grid gap-4 md:grid-cols-2">
           <article id="pole-1" className="group flex flex-col border-2 border-[#F97316] bg-[#081625] p-7 text-white shadow-lg md:p-8">
@@ -132,6 +132,7 @@ export default function HomePage() {
               </ul>
             </div>
           </div>
+          <div className="mt-6 flex flex-wrap gap-3"><a href="/matching" className="inline-flex bg-[#F97316] px-5 py-3 text-[10px] font-bold uppercase tracking-[0.16em] text-white hover:bg-[#e85b0b] focus:outline-none focus:ring-2 focus:ring-[#081625]">Découvrir notre matching →</a><a href="/engagements" className="inline-flex border border-[#081625] px-5 py-3 text-[10px] font-bold uppercase tracking-[0.16em] text-[#081625] hover:border-[#F97316] hover:text-[#F97316] focus:outline-none focus:ring-2 focus:ring-[#F97316]">Nos engagements →</a></div>
           <p className="mt-4 text-xs leading-5 text-slate-500">Le rapprochement met en évidence les critères concordants et les points à vérifier avant toute mise en relation. Cet exemple explique la démarche ; il ne constitue ni un témoignage client ni un résultat de recrutement réel.</p>
         </section>
       </div>
@@ -144,7 +145,7 @@ export default function HomePage() {
         {publicSectorCards.map((sector) => {
           const visual = getSectorVisual(sector.code, sector.name);
           return (
-            <article key={sector.code} className="overflow-hidden border border-white/10 bg-[#111] transition hover:border-[#F97316]/50">
+            <a key={sector.code} href={`/offres#${sector.code}`} className="block overflow-hidden border border-white/10 bg-[#111] transition hover:border-[#F97316]/50">
               <div className="relative h-40 overflow-hidden bg-[#081625]">
                 <img
                   src={visual.src}
@@ -167,8 +168,9 @@ export default function HomePage() {
                     </span>
                   ))}
                 </div>
+                <span className="mt-5 inline-flex text-[10px] font-bold uppercase tracking-[0.14em] text-[#F97316]">Voir cette catégorie →</span>
               </div>
-            </article>
+            </a>
           );
         })}
       </div>
@@ -223,7 +225,7 @@ export default function HomePage() {
       </div>
     </section>
     <section id="contact" className="mx-auto w-[min(1180px,calc(100%-40px))] py-16 md:w-[min(1180px,calc(100%-72px))] md:py-20" aria-label="Demande de contact pour les quatre pôles"><PublicLeadForm /></section>
-    <section className="rp-final-cta"><div className="rp-final-icon" aria-hidden="true">●●●</div><div><strong>{t("final_cta_title")}</strong><span>{t("final_cta_text")}</span></div><ArrowButton href="#contact" outline>{t("final_cta_button")} &nbsp; →</ArrowButton></section>
-    <footer className="rp-footer"><div className="rp-footer-brand"><a href="#accueil" className="rp-brand"><span className="rp-logo">RP</span><span className="rp-brand-copy"><strong>RECRUTEMENT PRIVÉ</strong><small>EXPERT RECRUTEMENT</small></span></a><p>{t("footer_tagline_line_1")}<br />{t("footer_tagline_line_2")}</p><div className="rp-socials"><span>in</span><span>𝕏</span><span>◎</span><span>▶</span></div></div><div><h3>{t("footer_navigation")}</h3>{nav.map(([key, href]) => <a key={key} href={href}>{t(key)}</a>)}</div><div><h3>{t("footer_useful_links")}</h3><a href="/offres">{t("footer_jobs")}</a><a href="#candidats">{t("footer_training")}</a><a href="/espace/entreprise">{t("footer_company_space")}</a><a href="/espace">{t("footer_candidate_space")}</a><a href="/mentions-legales">{t("footer_legal")}</a><a href="/politique-confidentialite">{t("footer_privacy")}</a><a href="#accueil">{t("footer_sitemap")}</a></div><div><h3>{t("footer_contact")}</h3><a href="mailto:contact@recrutement-prive.com">✉ &nbsp; contact@recrutement-prive.com</a><span>⌖ &nbsp; Saint-Amand-les-Eaux, France</span></div><div className="rp-copyright">© 2026 Recrutement Privé. {t("footer_rights")}</div></footer>
+    <section className="rp-final-cta"><div className="rp-final-icon" aria-hidden="true">●●●</div><div><strong>{t("final_cta_title")}</strong><span>{t("final_cta_text")}</span></div><ArrowButton href="/contact" outline>{t("final_cta_button")} &nbsp; →</ArrowButton></section>
+    <footer className="rp-footer"><div className="rp-footer-brand"><a href="#accueil" className="rp-brand"><span className="rp-logo">RP</span><span className="rp-brand-copy"><strong>RECRUTEMENT PRIVÉ</strong><small>EXPERT RECRUTEMENT</small></span></a><p>{t("footer_tagline_line_1")}<br />{t("footer_tagline_line_2")}</p><div className="rp-socials"><span>in</span><span>𝕏</span><span>◎</span><span>▶</span></div></div><div><h3>{t("footer_navigation")}</h3>{nav.map(([key, href]) => <a key={key} href={href}>{t(key)}</a>)}</div><div><h3>{t("footer_useful_links")}</h3><a href="/offres">{t("footer_jobs")}</a><a href="/formation-ia">{t("footer_training")}</a><a href="/espace/entreprise">{t("footer_company_space")}</a><a href="/espace">{t("footer_candidate_space")}</a><a href="/mentions-legales">{t("footer_legal")}</a><a href="/politique-confidentialite">{t("footer_privacy")}</a><a href="#accueil">{t("footer_sitemap")}</a></div><div><h3>{t("footer_contact")}</h3><a href="mailto:contact@recrutement-prive.com">✉ &nbsp; contact@recrutement-prive.com</a><span>⌖ &nbsp; Saint-Amand-les-Eaux, France</span></div><div className="rp-copyright">© 2026 Recrutement Privé. {t("footer_rights")}</div></footer>
   </main>;
 }

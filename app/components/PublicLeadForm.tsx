@@ -5,7 +5,7 @@ import type { FormEvent } from "react";
 
 type Status = "idle" | "sending" | "sent" | "error";
 
-export default function PublicLeadForm() {
+export default function PublicLeadForm({ defaultMessage = "" }: { defaultMessage?: string }) {
   const [status, setStatus] = useState<Status>("idle");
   const [error, setError] = useState("");
 
@@ -49,7 +49,7 @@ export default function PublicLeadForm() {
           <p className="text-[10px] uppercase tracking-[0.24em] text-[#F97316]">Parlons de votre besoin</p>
           <h2 className="mt-3 font-serif text-3xl text-white md:text-4xl">Un projet à concrétiser ?</h2>
           <p className="mt-4 text-sm leading-7 text-white/60">
-            Décrivez votre besoin en recrutement, votre projet de plateforme ou votre objectif de formation à l’IA. Nous vous recontacterons pour qualifier votre demande et définir la prochaine étape.
+            Décrivez votre besoin en recrutement, votre projet de plateforme, votre objectif de formation à l’IA ou votre opportunité d’affaires. Nous vous recontacterons pour qualifier votre demande et définir la prochaine étape.
           </p>
           <p className="mt-6 text-sm text-white/70">Réponse directe : <a className="text-[#F97316] underline" href="mailto:contact@recrutement-prive.com">contact@recrutement-prive.com</a></p>
         </div>
@@ -61,6 +61,7 @@ export default function PublicLeadForm() {
               <option>Besoin de recrutement</option>
               <option>Recherche d'un profil rare / chasse de tête</option>
               <option>Partenariat entreprise</option>
+              <option>Apport d’affaires / développement commercial</option>
               <option>Création de plateforme personnalisée</option>
               <option>Formation et accompagnement à l’IA</option>
               <option>Candidature</option>
@@ -85,7 +86,7 @@ export default function PublicLeadForm() {
           </label>
           <label className="sm:col-span-2">
             <span className={labelClass}>Votre besoin *</span>
-            <textarea name="message" required minLength={10} maxLength={4500} rows={5} className={fieldClass} placeholder="Intitulé du poste, compétences recherchées, localisation, délai ou contexte de votre projet..." />
+            <textarea name="message" required minLength={10} maxLength={4500} rows={5} className={fieldClass} defaultValue={defaultMessage} placeholder="Intitulé du poste, compétences recherchées, localisation, délai ou contexte de votre projet..." />
           </label>
           <div className="sm:col-span-2">
             <button type="submit" disabled={status === "sending"} className="border border-[#F97316] bg-[#F97316] px-6 py-3 text-[10px] font-bold uppercase tracking-[0.18em] text-[#081625] transition hover:bg-transparent hover:text-[#F97316] disabled:cursor-wait disabled:opacity-60">
