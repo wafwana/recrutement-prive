@@ -91,7 +91,8 @@
     "test:seo-performance": "node --import tsx --test tests/seo-performance.test.ts",
     "test:pole-mail-identities": "node --import tsx --test tests/pole-mail-identities.test.ts",
     "test:ines-readiness": "node --import tsx --test tests/ines-readiness.test.ts",
-    "test:pole-messaging": "node --import tsx --test tests/pole-messaging.test.ts"
+    "test:pole-messaging": "node --import tsx --test tests/pole-messaging.test.ts",
+    "test:communication-networks": "node --import tsx --test tests/communication-networks.test.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
