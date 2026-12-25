@@ -14,6 +14,7 @@ export type InesPoleSnapshot = {
   pole3: { requests: number };
   pole4: { opportunities: number };
   unreadNotifications: number;
+  trouvaillesPending?: number;
   readiness?: InesReadinessItem[];
 };
 
@@ -32,6 +33,16 @@ export function isInesAvailableForRole(role: string | null | undefined): boolean
 
 export function buildInesProposals(snapshot: InesPoleSnapshot): InesProposal[] {
   const proposals: InesProposal[] = [];
+  if ((snapshot.trouvaillesPending ?? 0) > 0) {
+    proposals.push({
+      id: "ines-trouvailles",
+      pole: 1,
+      title: `Valider ${snapshot.trouvaillesPending} trouvaille(s) d'Ines (offres et profils)`,
+      detail: "Acceptez ou refusez chaque trouvaille : accepté = dossier créé directement et processus lancé, refus motivé journalisé, aucun contact automatique.",
+      href: "/espace/owner/ines/trouvailles",
+      requiresOwnerValidation: true,
+    });
+  }
   if (snapshot.pole1.cvIntakesPending > 0) {
     proposals.push({
       id: "p1-cv-intakes",

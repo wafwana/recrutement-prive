@@ -57,7 +57,7 @@
     "test:owner-candidates-directory": "node --import tsx --test tests/owner-candidates-directory.test.ts tests/owner-cvtheque-search.test.ts",
     "test:admin-owner-security-access": "node --import tsx --test tests/admin-owner-security-access.test.ts",
     "test:candidate-sourcing-config": "node --import tsx --test tests/candidate-sourcing-config.test.ts",
-    "test:owner-workspace-navigation": "node --import tsx --test tests/owner-workspace-navigation.test.ts",
+    "test:owner-workspace-navigation": "node --import tsx --test tests/owner-workspace-navigation.test.ts tests/ines-trouvailles.test.ts",
     "test:partner-sourcing-usability": "node --import tsx --test tests/partner-sourcing-usability.test.ts",
     "test:role-workspace-navigation": "node --import tsx --test tests/role-workspace-navigation.test.ts",
     "test:workspace-navigation-locales": "node --import tsx --test tests/workspace-navigation-locales.test.ts",
@@ -94,7 +94,8 @@
     "test:pole-messaging": "node --import tsx --test tests/pole-messaging.test.ts",
     "test:communication-networks": "node --import tsx --test tests/communication-networks.test.ts",
     "test:owner-registration-alerts": "node --import tsx --test tests/owner-registration-alerts.test.ts",
-    "test:assistant-ia-technique": "node --import tsx --test tests/assistant-ia-technique.test.ts"
+    "test:assistant-ia-technique": "node --import tsx --test tests/assistant-ia-technique.test.ts",
+    "test:ines-trouvailles": "node --import tsx --test tests/ines-trouvailles.test.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"

@@ -41,6 +41,7 @@ async function loadSnapshot(): Promise<InesPoleSnapshot> {
   const [
     candidates, companies, openJobs, applications, cvIntakesPending,
     prospects, projects, proposals, pole3Requests, pole4Opportunities, unreadNotifications,
+    pendingOffers, pendingProfiles,
   ] = await Promise.all([
     prisma.candidateProfile.count(),
     prisma.company.count(),
@@ -53,6 +54,13 @@ async function loadSnapshot(): Promise<InesPoleSnapshot> {
     countSettingEntries("pole3:"),
     countSettingEntries("pole4:"),
     prisma.ownerNotification.count({ where: { status: "UNREAD" } }),
+    prisma.externalJobOpportunity.count({ where: { status: { in: ["QUALIFIED", "MATCHING"] } } }),
+    prisma.sourcedCandidate.count({
+      where: {
+        status: { in: ["DETECTED", "REVIEWING", "MATCHED"] },
+        OR: [{ source: { not: "PLATFORM_CV_INTAKE" } }, { consentStatus: "AUTHORIZED" }],
+      },
+    }),
   ]);
   return {
     pole1: { candidates, companies, openJobs, applications, cvIntakesPending },
@@ -60,6 +68,7 @@ async function loadSnapshot(): Promise<InesPoleSnapshot> {
     pole3: { requests: pole3Requests },
     pole4: { opportunities: pole4Opportunities },
     unreadNotifications,
+    trouvaillesPending: pendingOffers + pendingProfiles,
     readiness: buildInesReadiness(),
   };
 }
