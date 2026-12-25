@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { isRecruitmentPlatform, PartnerStatusCode } from "./taxonomy";
 import type { Prisma } from "@prisma/client";
+import { createRegistrationAlert } from "@/lib/owner/registration-alerts";
 
 export interface PartnerSearchParams {
   q?: string;
@@ -269,6 +270,7 @@ export async function createPartner(
     },
   });
 
+  await createRegistrationAlert("PARTENAIRE", partner.officialName, partner.id);
   return partner;
 }
 

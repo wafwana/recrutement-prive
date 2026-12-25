@@ -15,7 +15,8 @@ const applicationLabels: Record<string, string> = {
   HIRED: "Recrutées",
 };
 
-export default async function OwnerPage() {
+export default async function OwnerPage({ searchParams }: { searchParams: Promise<{ entreprise?: string }> }) {
+  const entrepriseId = (await searchParams).entreprise;
   const session = await auth();
   const role = session?.user?.role;
   if (!session?.user?.id || role !== "OWNER") redirect("/connexion");
@@ -208,7 +209,7 @@ export default async function OwnerPage() {
           <Link href="/espace/owner/entreprises/nouvelle" className="border border-[#c7a15a] bg-[#c7a15a]/10 px-4 py-3 text-[10px] uppercase tracking-[0.16em] text-[#c7a15a]">Ajouter une entreprise →</Link>
         </div>
         <div className="mt-5 space-y-2">
-          {companies.slice(0, 12).map((company) => (
+          {(entrepriseId ? companies.filter((c) => c.id === entrepriseId) : companies.slice(0, 12)).map((company) => (
             <div key={company.id} className="flex flex-col gap-2 border border-white/10 bg-[#111] p-4 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <p className="text-sm text-white/80">{company.name}</p>

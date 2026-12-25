@@ -7,6 +7,7 @@ import { z } from "zod";
 import { validateUploadedDocument } from "@/lib/security/file-validation";
 import { requireFileScanInProduction, scanBufferWithClamAV } from "@/lib/security/file-scan";
 import { notifyUserAsync, registrationCandidateContent } from "@/lib/notifications/service";
+import { createRegistrationAlertTx } from "@/lib/owner/registration-alerts";
 
 const registerSchema = z.object({
   name: z.string().trim().min(2, "Le nom doit comporter au moins 2 caractères.").max(100),
@@ -102,6 +103,7 @@ export async function registerCandidate(formData: FormData) {
           details: { documentName: safeName, provenance: "CANDIDATE_SELF_REGISTRATION" },
         },
       });
+      await createRegistrationAlertTx(tx, "CANDIDAT", name, user.id);
       return user;
     });
 

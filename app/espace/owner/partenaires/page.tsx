@@ -34,6 +34,7 @@ export default async function OwnerPartenairesPage({
   const country = typeof sp.country === "string" ? sp.country : "";
   const priority = typeof sp.priority === "string" ? sp.priority : "";
 
+  const ficheId = typeof sp.fiche === "string" && /^[A-Za-z0-9_-]{1,80}$/.test(sp.fiche) ? sp.fiche : "";
   const results = await searchPartners({
     q,
     category,
@@ -45,7 +46,8 @@ export default async function OwnerPartenairesPage({
     take: 100,
   });
 
-  const totalCount = results.total;
+  if (ficheId) results.items = results.items.filter((item) => item.id === ficheId);
+  const totalCount = ficheId ? results.items.length : results.total;
   const validatedCount = results.items.filter((item) => item.status === "VALIDATED_PARTNER").length;
   const expatCount = results.items.filter((item) => item.category === "RESEAUX_EXPATRIES").length;
   const univCount = results.items.filter((item) => item.category === "UNIVERSITES_ECOLES").length;

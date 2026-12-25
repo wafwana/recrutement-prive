@@ -98,7 +98,7 @@ function NavLink({ item, pathname, t }: { item: NavItem; pathname: string; t: (k
   );
 }
 
-export default function OwnerWorkspaceNavigation() {
+export default function OwnerWorkspaceNavigation({ newRegistrationsCount = 0 }: { newRegistrationsCount?: number }) {
   const { t } = useI18n();
   const pathname = usePathname() || "/espace/owner";
   if (pathname.startsWith("/espace/owner/solutions-tech") || pathname.startsWith("/espace/tech")) return <TechOwnerNavigation />;
@@ -116,6 +116,13 @@ export default function OwnerWorkspaceNavigation() {
             <p className="mt-1 text-sm text-white/55">{t("ws_owner_description")}</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            <Link
+              href="/espace/owner/nouvelles-inscriptions"
+              className="relative inline-flex min-h-10 items-center rounded-md border border-[#F97316] bg-[#F97316]/15 px-3 py-2 text-sm font-bold text-[#F97316] hover:bg-[#F97316]/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F97316]"
+            >
+              Nouvelles inscriptions
+              {newRegistrationsCount > 0 ? <span aria-label={`${newRegistrationsCount} non lues`} className="ml-2 inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-[#F97316] px-1.5 text-xs font-bold text-white">{newRegistrationsCount}</span> : null}
+            </Link>
             <Link
               href="/espace/owner/muse"
               className="inline-flex min-h-10 items-center rounded-md border border-[#c7a15a]/60 bg-[#c7a15a]/10 px-3 py-2 text-sm font-semibold text-[#f1ce8b] hover:bg-[#c7a15a]/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f1ce8b]"
