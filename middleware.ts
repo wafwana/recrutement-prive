@@ -8,6 +8,14 @@ const MAINTENANCE_MODE = process.env.MAINTENANCE_MODE === "true";
 const PUBLIC_PATHS = new Set([
   "/",
   "/offres",
+  // Pages publiques des pôles et de conversion (sitemap) : accessibles sans
+  // compte, chacune rebondit vers une inscription ou une demande qualifiée.
+  "/apport-affaires",
+  "/solutions-technologiques",
+  "/formation-ia",
+  "/matching",
+  "/engagements",
+  "/contact",
   "/qui-sommes-nous",
   "/mentions-legales",
   "/politique-confidentialite",

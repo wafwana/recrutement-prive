@@ -16,6 +16,17 @@ test("robots bloque espaces privés et API, sitemap public uniquement", () => {
   assert.ok(urls.every((u) => !u.includes("/espace") && !u.includes("/api")));
 });
 
+test("chaque page du sitemap est réellement publique dans le middleware", () => {
+  const middleware = read("middleware.ts");
+  for (const entry of sitemap()) {
+    const path = new URL(entry.url).pathname;
+    if (path.startsWith("/inscription")) continue; // préfixe public du middleware
+    assert.ok(middleware.includes(`"${path}"`), `${path} absent de PUBLIC_PATHS : l'anonyme serait redirigé vers /connexion`);
+  }
+  // Les espaces privés restent protégés : aucun élargissement.
+  assert.doesNotMatch(middleware, /"\/espace|"\/api/);
+});
+
 test("image partage officielle HERO sur tous canaux, métadonnées par pôle", () => {
   const m = pageMetadata("/formation-ia", "T", "D");
   assert.equal(m.alternates?.canonical, "/formation-ia");
