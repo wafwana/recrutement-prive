@@ -223,3 +223,9 @@ Règles :
 - Défaut prouvé en production : `/apport-affaires`, `/solutions-technologiques`, `/formation-ia`, `/matching`, `/engagements`, `/contact` (pages du sitemap, liées depuis l'accueil) redirigeaient l'anonyme vers `/connexion`, absentes de `PUBLIC_PATHS` dans `middleware.ts`. Cul-de-sac de conversion pour les prospects des Pôles 2, 3 et 4.
 - Correction : ajout des six chemins publics au middleware, aucun élargissement aux espaces privés (`/espace`, `/api` restent protégés, fail-closed inchangé).
 - Preuve : test de non-régression dans `tests/seo-performance.test.ts` (chaque page du sitemap présente dans le middleware). Production à revérifier après fusion/déploiement.
+
+## Rôle ASSISTANT_IA_TECHNIQUE (25/12/2026)
+
+- État : construit en PR, non fusionné au moment de l'écriture ; migration additive préparée, non appliquée en production ; attribution à assistant@recrutement-prive.com par l'OWNER seul après migration, production non vérifiée.
+- Périmètre : directive OWNER du 25/12/2026. Rôle distinct, jamais OWNER ni ADMIN, ne surpasse ni l'OWNER ni Inès. Permissions plafonnées en lecture/préparation (candidats, vivier, bibliothèque CV, métiers, sourcing, matching, offres, présentations, documents) ; finance, tarifs, facturation, permissions, sécurité, suppression et secrets interdits sans exception, refus serveur même si attribués. Attribution OWNER seul depuis un compte candidat (profil préservé), bouton d'arrêt OWNER (suspension immédiate + connexion bloquée), réactivation, révocation, journal d'audit visible OWNER seul, espace assistant en lecture auditée.
+- Preuves locales : `test:assistant-ia-technique`, typecheck et build à confirmer dans la PR.

@@ -69,6 +69,7 @@ const navGroups: NavGroup[] = [
     links: [
       { href: "/espace/owner/admins", labelKey: "ws_owner_admin_management" },
       { href: "/espace/owner/consultants", labelKey: "ws_owner_consultants" },
+      { href: "/espace/owner/assistant-ia", labelKey: "ws_owner_assistant_ia" },
       { href: "/owner/permissions", labelKey: "ws_owner_permissions" },
       { href: "/espace/messages", labelKey: "ws_messages" },
     ],

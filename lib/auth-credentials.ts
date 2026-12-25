@@ -8,6 +8,9 @@ export async function authenticateCredentials(credentials?: Record<string, unkno
 
   const user = await prisma.user.findUnique({ where: { email } });
   if (!user?.passwordHash || !(await verifyPassword(password, user.passwordHash))) return null;
+  // Bouton d'arrêt OWNER : un compte ASSISTANT_IA_TECHNIQUE suspendu ou
+  // révoqué ne peut plus se connecter. Les autres rôles sont inchangés.
+  if (user.role === "ASSISTANT_IA_TECHNIQUE" && user.status !== "ACTIVE") return null;
 
   return { id: user.id, name: user.name, email: user.email, role: user.role };
 }

@@ -9,6 +9,7 @@ const spaces = [
   { href: "/espace/candidat", role: "CANDIDAT", eyebrow: "Espace candidat", title: "Pilotez votre parcours.", text: "Profil, candidatures, documents et échanges réunis dans un espace confidentiel." },
   { href: "/espace/entreprise", role: "ENTREPRISE", eyebrow: "Espace entreprise", title: "Pilotez vos recrutements.", text: "Offres, profils proposés et suivi des missions dans une interface simple et claire." },
   { href: "/espace/consultant", role: "CONSULTANT", eyebrow: "Espace consultant", title: "Centralisez votre activité.", text: "Pipeline, candidats, entreprises, rendez-vous et reporting au même endroit." },
+  { href: "/espace/assistant-ia", role: "ASSISTANT_IA_TECHNIQUE", eyebrow: "Assistant IA technique", title: "Lecture et préparation, sous validation OWNER.", text: "Candidats, vivier, offres et entreprises en lecture ; aucune action sensible sans validation de l'OWNER." },
 ];
 
 export default async function EspacePage() {
