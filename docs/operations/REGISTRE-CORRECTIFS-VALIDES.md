@@ -217,3 +217,9 @@ Règles :
 - État : logos validés OWNER intégrés en PR, production non vérifiée avant fusion/déploiement.
 - Périmètre : logo officiel Pôle 1/ensemble inchangé ; déclinaisons hébergées `public/visuals/pole-2-solutions-technologiques.svg`, `pole-3-formation-ia.svg`, `pole-4-apporteur-d-affaires.svg` ; libellé exact Pôle 4 « Apporteur d'affaires » ; raccordement accueil ordre 1-2-3-4 avec Pôles 1 et 4 mis en avant, pages publiques et espaces entreprise/OWNER/apporteur/staff.
 - Preuves locales : `test:pole-logos`, typecheck et build à confirmer dans la PR.
+
+## Pages publiques des pôles accessibles sans compte (25/12/2026)
+
+- Défaut prouvé en production : `/apport-affaires`, `/solutions-technologiques`, `/formation-ia`, `/matching`, `/engagements`, `/contact` (pages du sitemap, liées depuis l'accueil) redirigeaient l'anonyme vers `/connexion`, absentes de `PUBLIC_PATHS` dans `middleware.ts`. Cul-de-sac de conversion pour les prospects des Pôles 2, 3 et 4.
+- Correction : ajout des six chemins publics au middleware, aucun élargissement aux espaces privés (`/espace`, `/api` restent protégés, fail-closed inchangé).
+- Preuve : test de non-régression dans `tests/seo-performance.test.ts` (chaque page du sitemap présente dans le middleware). Production à revérifier après fusion/déploiement.
