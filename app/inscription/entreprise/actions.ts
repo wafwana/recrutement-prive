@@ -6,6 +6,7 @@ import { validatePassword } from "@/lib/password-policy";
 import { lookupCompanyBySiren, lookupCompanyBySiret } from "@/lib/company/public-registry";
 import { z } from "zod";
 import { notifyUserAsync, registrationCompanyContent } from "@/lib/notifications/service";
+import { createRegistrationAlertTx } from "@/lib/owner/registration-alerts";
 
 const registerCompanySchema = z.object({
   companyName: z.string().trim().min(2, "Le nom de l'entreprise doit comporter au moins 2 caractères.").max(120),
@@ -177,7 +178,9 @@ export async function registerCompany(formData: FormData) {
             },
           },
         },
+        include: { companyLinks: { select: { companyId: true } } },
       });
+      await createRegistrationAlertTx(tx, "ENTREPRISE", companyName, user.companyLinks[0]?.companyId ?? user.id);
       return user;
     });
 

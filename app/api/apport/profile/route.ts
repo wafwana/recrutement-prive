@@ -5,6 +5,7 @@ import {
   auditPole4, getPole4Actor, newReferrerCode, notifyOwnerPole4, withPole4,
   pole4RateGuard, readPole4Json,
 } from "@/lib/apport-affaires/server";
+import { createRegistrationAlert } from "@/lib/owner/registration-alerts";
 
 // Profil complémentaire apporteur rattaché au compte existant : aucun nouveau
 // rôle. OWNER/ADMIN n'ont pas de profil apporteur. L'activation (VALIDE) est
@@ -47,11 +48,7 @@ export async function POST(request: Request) {
       select: profileSelect,
     });
     await auditPole4(actor, "POLE4_REFERRER_PROFILE_REQUESTED", "ReferrerProfile", profile.id, {});
-    await notifyOwnerPole4(
-      "Pôle 4 — demande de profil apporteur",
-      `Profil ${profile.displayCode} en attente de validation dans le cockpit Pôle 4.`,
-      actor.role,
-    );
+    await createRegistrationAlert("APPORTEUR", `Profil ${profile.displayCode}`, profile.id);
     return NextResponse.json({ available: true, profile }, { status: 201 });
   });
 }

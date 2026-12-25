@@ -30,6 +30,7 @@ type PageProps = {
     mode?: string;
     tri?: string;
     page?: string;
+    fiche?: string;
   }>;
 };
 
@@ -124,8 +125,10 @@ export default async function OwnerCandidatesPage({ searchParams }: PageProps) {
         ],
       }
     : { role: "CANDIDAT", status: "ARCHIVED" };
+  const ficheId = typeof params.fiche === "string" && /^[A-Za-z0-9_-]{1,80}$/.test(params.fiche) ? params.fiche : null;
   const where = {
     ...baseWhere,
+    ...(ficheId ? { id: ficheId } : {}),
     AND: candidateDirectoryConditions(filters, {
       primaryCategoryId: resolvedPrimaryCategoryId,
       subCategoryId: resolvedSubCategoryId,

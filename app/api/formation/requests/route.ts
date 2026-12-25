@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { requireCompanyAccess } from "@/lib/company-access";
 import { parseCompanyTrainingInput, parseTrainerApplicationInput } from "@/lib/formation/training";
 import { listTrainingRecords, saveTrainingRecords, type TrainingRecord } from "@/lib/formation/request-store";
+import { createRegistrationAlert } from "@/lib/owner/registration-alerts";
 
 export async function GET() {
   const session = await auth();
@@ -51,11 +52,11 @@ export async function POST(request: Request) {
   }
 
   await saveTrainingRecords([record, ...records]);
-  await prisma.ownerNotification.create({ data: {
-    title: record.kind === "ENTREPRISE" ? "Pôle 3 — nouvelle demande de formation entreprise" : "Pôle 3 — nouvelle candidature formateur",
-    message: `Demande ${record.id} en statut ${record.status}. Ouvrir le cockpit Pôle 3 pour la qualifier.`,
-    senderRole: session.user.role,
-  } }).catch(() => undefined);
+  await createRegistrationAlert(
+    record.kind === "ENTREPRISE" ? "FORMATION_ENTREPRISE" : "FORMATEUR",
+    session.user.name || "Nouvelle demande Pôle 3",
+    record.id,
+  );
   await prisma.auditLog.create({ data: {
     actorUserId: session.user.id, actorRole: session.user.role,
     action: record.kind === "ENTREPRISE" ? "POLE3_TRAINING_REQUEST_CREATED" : "POLE3_TRAINER_APPLICATION_CREATED",
