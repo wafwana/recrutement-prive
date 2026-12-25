@@ -1,8 +1,8 @@
 // Identités mail par pôle — Recrutement Privé.
 //
 // Pôle 1 déjà configuré : contact@recrutement-prive.com (inchangé).
-// Pôles 2, 3 et 4 : adresses contact@ sur sous-domaines du domaine
-// existant, aucun achat. Toutes sont routées (MX / fournisseur) vers la
+// Pôles 2, 3 et 4 : adresses contact.<pôle>@ sur le domaine existant, aucun achat.
+// Redirections Namecheap créées par l'OWNER le 19/12/2026 vers la
 // boîte OWNER recrutement.prive@hotmail.com ; Ines trie par provenance
 // exacte et prépare la réponse sous l'identité du pôle concerné.
 //
@@ -36,21 +36,21 @@ export const POLE_MAIL_IDENTITIES: readonly PoleMailIdentity[] = [
   {
     pole: 2,
     label: "Solutions technologiques",
-    address: "contact@solutions-technologiques.recrutement-prive.com",
+    address: "contact.solutions-technologiques@recrutement-prive.com",
     displayName: "Recrutement Privé — Solutions technologiques",
     activationEnv: "POLE_MAIL_2_ACTIVE",
   },
   {
     pole: 3,
     label: "Formation IA",
-    address: "contact@formation-ia.recrutement-prive.com",
+    address: "contact.formation-ia@recrutement-prive.com",
     displayName: "Recrutement Privé — Formation IA",
     activationEnv: "POLE_MAIL_3_ACTIVE",
   },
   {
     pole: 4,
     label: "Apporteur d'affaires",
-    address: "contact@apporteur-affaires.recrutement-prive.com",
+    address: "contact.apporteur-affaires@recrutement-prive.com",
     displayName: "Recrutement Privé — Apporteur d'affaires",
     activationEnv: "POLE_MAIL_4_ACTIVE",
   },
