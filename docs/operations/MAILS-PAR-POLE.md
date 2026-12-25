@@ -7,21 +7,18 @@ Adresses (domaine existant, aucun achat), toutes routées vers
 | Pôle | Adresse | État |
 |---|---|---|
 | 1 Recrutement Privé | `contact@recrutement-prive.com` | déjà configuré, inchangé |
-| 2 Solutions technologiques | `contact@solutions-technologiques.recrutement-prive.com` | à brancher |
-| 3 Formation IA | `contact@formation-ia.recrutement-prive.com` | à brancher |
-| 4 Apporteur d'affaires | `contact@apporteur-affaires.recrutement-prive.com` | à brancher |
+| 2 Solutions technologiques | `contact.solutions-technologiques@recrutement-prive.com` | redirection Namecheap créée 19/12/2026, réception à prouver |
+| 3 Formation IA | `contact.formation-ia@recrutement-prive.com` | redirection Namecheap créée 19/12/2026, réception à prouver |
+| 4 Apporteur d'affaires | `contact.apporteur-affaires@recrutement-prive.com` | redirection Namecheap créée 19/12/2026, réception à prouver |
 
-## Branchement exact (geste OWNER, par sous-domaine)
+## Branchement exact (geste OWNER)
 
-1. Chez l'hébergeur DNS du domaine `recrutement-prive.com`, pour chaque
-   sous-domaine (`solutions-technologiques`, `formation-ia`,
-   `apporteur-affaires`) : créer les enregistrements MX du fournisseur
-   mail choisi (redirection/alias acceptant `contact@…` et transférant
-   vers `recrutement.prive@hotmail.com`, en préservant l'en-tête
-   `Delivered-To`/`X-Original-To` pour le triage Ines).
-2. Ajouter SPF, DKIM et DMARC du fournisseur d'envoi pour chaque
-   sous-domaine (réponses sous identité pôle sans usurpation).
-3. Vérifier le domaine/sous-domaine chez le fournisseur d'envoi de la
+1. Réception : redirections Namecheap déjà créées vers
+   `recrutement.prive@hotmail.com` ; envoyer un mail test à chaque
+   adresse et confirmer l'arrivée avec provenance lisible.
+2. Ajouter SPF, DKIM et DMARC du fournisseur d'envoi sur le domaine
+   (réponses sous identité pôle sans usurpation).
+3. Vérifier le domaine chez le fournisseur d'envoi de la
    plateforme (Resend) avant tout envoi.
 4. Test réel : envoyer un mail à chaque adresse, confirmer l'arrivée
    dans la boîte Hotmail avec provenance lisible, répondre sous

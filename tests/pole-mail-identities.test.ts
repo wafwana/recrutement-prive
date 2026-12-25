@@ -16,9 +16,9 @@ test("adresses contact@ par pôle, Pôle 1 inchangé, boîte OWNER commune", () 
     POLE_MAIL_IDENTITIES.map((i) => i.address),
     [
       "contact@recrutement-prive.com",
-      "contact@solutions-technologiques.recrutement-prive.com",
-      "contact@formation-ia.recrutement-prive.com",
-      "contact@apporteur-affaires.recrutement-prive.com",
+      "contact.solutions-technologiques@recrutement-prive.com",
+      "contact.formation-ia@recrutement-prive.com",
+      "contact.apporteur-affaires@recrutement-prive.com",
     ],
   );
   assert.equal(OWNER_INBOX, "recrutement.prive@hotmail.com");
@@ -43,16 +43,16 @@ test("fail-closed avant branchement prouvé, actives après attestation OWNER", 
 
 test("triage Ines par provenance exacte, inconnu jamais deviné", () => {
   assert.equal(
-    poleFromRecipient(["Contact <CONTACT@Formation-IA.recrutement-prive.com>"])?.pole,
+    poleFromRecipient(["Contact <CONTACT.FORMATION-IA@recrutement-prive.com>"])?.pole,
     3,
   );
   assert.equal(
-    poleFromRecipient([null, "contact+test@apporteur-affaires.recrutement-prive.com"])?.pole,
+    poleFromRecipient([null, "contact.apporteur-affaires+test@recrutement-prive.com"])?.pole,
     4,
   );
   assert.equal(poleFromRecipient(["recrutement.prive@hotmail.com"]), null);
   const triage = triageIncomingMail([
-    "contact@solutions-technologiques.recrutement-prive.com",
+    "contact.solutions-technologiques@recrutement-prive.com",
   ]);
   assert.equal(triage.inbox, OWNER_INBOX);
   assert.match(triage.tag, /Pôle 2/);
@@ -64,7 +64,7 @@ test("mail commercial Pôle 4 : identité pôle si active, surcharge OWNER prior
   assert.equal(getPole4CommercialEmail({}), null);
   assert.equal(
     getPole4CommercialEmail({ POLE_MAIL_4_ACTIVE: "true" }),
-    "contact@apporteur-affaires.recrutement-prive.com",
+    "contact.apporteur-affaires@recrutement-prive.com",
   );
   assert.equal(
     getPole4CommercialEmail({
