@@ -13,6 +13,7 @@ enum Role {
   CONSULTANT
   ADMIN
   OWNER
+  ASSISTANT_IA_TECHNIQUE
 }
 
 enum EntityStatus {

@@ -344,6 +344,7 @@ export const WORKSPACE_NAV_TRANSLATIONS: Record<Locale, Record<string, string>> 
     "ws_owner_group_team_governance": "Équipe & gouvernance",
     "ws_owner_admin_management": "Gestion des ADMIN",
     "ws_owner_consultants": "Consultants",
+    "ws_owner_assistant_ia": "Assistant IA technique",
     "ws_owner_permissions": "Permissions"
   },
   "en": {
@@ -469,6 +470,7 @@ export const WORKSPACE_NAV_TRANSLATIONS: Record<Locale, Record<string, string>> 
     "ws_owner_group_team_governance": "Team & governance",
     "ws_owner_admin_management": "ADMIN management",
     "ws_owner_consultants": "Consultants",
+    "ws_owner_assistant_ia": "Assistant IA technique",
     "ws_owner_permissions": "Permissions"
   },
   "es": {
@@ -594,6 +596,7 @@ export const WORKSPACE_NAV_TRANSLATIONS: Record<Locale, Record<string, string>> 
     "ws_owner_group_team_governance": "Equipo y gobernanza",
     "ws_owner_admin_management": "Gestión de ADMIN",
     "ws_owner_consultants": "Consultores",
+    "ws_owner_assistant_ia": "Assistant IA technique",
     "ws_owner_permissions": "Permisos"
   },
   "de": {
@@ -719,6 +722,7 @@ export const WORKSPACE_NAV_TRANSLATIONS: Record<Locale, Record<string, string>> 
     "ws_owner_group_team_governance": "Team & Governance",
     "ws_owner_admin_management": "ADMIN-Verwaltung",
     "ws_owner_consultants": "Berater",
+    "ws_owner_assistant_ia": "Assistant IA technique",
     "ws_owner_permissions": "Berechtigungen"
   },
   "it": {
@@ -844,6 +848,7 @@ export const WORKSPACE_NAV_TRANSLATIONS: Record<Locale, Record<string, string>> 
     "ws_owner_group_team_governance": "Team e governance",
     "ws_owner_admin_management": "Gestione ADMIN",
     "ws_owner_consultants": "Consulenti",
+    "ws_owner_assistant_ia": "Assistant IA technique",
     "ws_owner_permissions": "Permessi"
   },
   "ar": {
@@ -969,6 +974,7 @@ export const WORKSPACE_NAV_TRANSLATIONS: Record<Locale, Record<string, string>> 
     "ws_owner_group_team_governance": "الفريق والحوكمة",
     "ws_owner_admin_management": "إدارة ADMIN",
     "ws_owner_consultants": "المستشارون",
+    "ws_owner_assistant_ia": "Assistant IA technique",
     "ws_owner_permissions": "الصلاحيات"
   },
   "nl": {
@@ -1094,6 +1100,7 @@ export const WORKSPACE_NAV_TRANSLATIONS: Record<Locale, Record<string, string>> 
     "ws_owner_group_team_governance": "Team en bestuur",
     "ws_owner_admin_management": "ADMIN-beheer",
     "ws_owner_consultants": "Consultants",
+    "ws_owner_assistant_ia": "Assistant IA technique",
     "ws_owner_permissions": "Machtigingen"
   }
 };

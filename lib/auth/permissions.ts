@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import type { Role } from "@prisma/client";
+import { isAssistantIaAllowedPermission, isAssistantIaRole } from "@/lib/auth/assistant-ia";
 
 export const PERMISSIONS = [
   "CANDIDATES_VIEW",
@@ -88,6 +89,9 @@ export async function getUserPermissions(userId: string): Promise<Permission[] |
 
 export async function hasPermission(userId: string, role: Role | string | undefined, permission: Permission): Promise<boolean> {
   if (role === "OWNER") return true;
+  // Plafond du rôle ASSISTANT_IA_TECHNIQUE : hors liste autorisée, refus
+  // systématique, même si la permission figure dans son enregistrement.
+  if (isAssistantIaRole(role) && !isAssistantIaAllowedPermission(permission)) return false;
   const permissions = await getUserPermissions(userId);
   if (permissions === null) return false;
   return permissions.includes(permission);
