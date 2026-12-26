@@ -41,26 +41,18 @@ function notifyCandidate(userId: string, accepted: boolean, reason?: string) {
 // Accepter en un clic : scan relancé d'abord. Scan propre = acceptation.
 // Scan indisponible = acceptation seulement via le bouton explicite
 // « décision OWNER tracée » (force=1), jamais en silence, jamais partagé avant.
+// L'OWNER n'est jamais bloqué pour accepter un document : un dossier
+// incomplet (attestation de formation manquante) n'empêche pas
+// l'acceptation du CV ; la candidate est prévenue du document manquant et
+// la validation de l'espace complet attendra. Chaque issue redirige vers
+// #resultat pour un retour visible, jamais un clic sans effet.
 export async function acceptQuarantinedDocument(formData: FormData) {
   const ownerId = await requireOwner();
   const documentId = String(formData.get("documentId") ?? "");
   const force = String(formData.get("force") ?? "") === "1";
   const doc = await loadQuarantined(documentId);
-  if (!doc || !doc.fileData) redirect("/espace/owner/cv-en-attente?erreur=introuvable");
-  // OWNER valide seulement quand l'espace est complet (CV + attestation
-  // de formation ; diplôme scolaire non obligatoire).
+  if (!doc || !doc.fileData) redirect("/espace/owner/cv-en-attente?erreur=introuvable#resultat");
   const completeness = candidateCompleteness(doc!.candidate.documents.filter((d) => d.fileData).map((d) => d.docType));
-  if (!completeness.complete) {
-    const missingLabel = completeness.missing.map((m) => m.label).join(", ");
-    notifyUserAsync(doc!.candidate.userId, "decision", {
-      subject: `Document manquant : ${missingLabel}`,
-      heading: "Votre dossier n'est pas encore complet",
-      paragraphs: [`Il manque : ${missingLabel}. Déposez-le dans Documents & CVs ; votre dossier sera validé une fois complet. Le diplôme scolaire n'est pas obligatoire.`],
-      ctaLabel: "Compléter mon dossier",
-      ctaPath: "/espace/candidat",
-    });
-    redirect("/espace/owner/cv-en-attente?erreur=dossier-incomplet");
-  }
   const scan = await scanBufferWithClamAV(Buffer.from(doc!.fileData!));
   if (scan.status === "infected") {
     await prisma.candidateDocument.update({
@@ -68,10 +60,11 @@ export async function acceptQuarantinedDocument(formData: FormData) {
       data: { fileData: null, isPrimaryCv: false, analysis: { antivirus: { status: "INFECTED", scannedAt: new Date().toISOString(), decidedBy: ownerId } } },
     });
     notifyCandidate(doc!.candidate.userId, false, "fichier bloqué par le contrôle antivirus");
-    redirect("/espace/owner/cv-en-attente?resultat=infecte");
+    revalidatePath("/espace/owner/cv-en-attente");
+    redirect("/espace/owner/cv-en-attente?resultat=infecte#resultat");
   }
   if (scan.status === "unavailable" && !force) {
-    redirect(`/espace/owner/cv-en-attente?erreur=scan-indisponible#doc-${doc!.id}`);
+    redirect("/espace/owner/cv-en-attente?erreur=scan-indisponible#resultat");
   }
   const ownerOverride = scan.status === "unavailable";
   await prisma.$transaction([
@@ -81,8 +74,6 @@ export async function acceptQuarantinedDocument(formData: FormData) {
         folderPath: doc!.docType === "CV" ? "CANDIDATS/A_CLASSER/A_VERIFIER/CV" : "CANDIDATS/A_CLASSER/A_VERIFIER",
         analysis: {
           antivirus: { status: ownerOverride ? "OWNER_ACCEPTED_SCAN_UNAVAILABLE" : "CLEAN", scannedAt: new Date().toISOString(), decidedBy: ownerId },
-          // Diplômes/certificats/attestations : authenticité vérifiée
-          // seulement après acceptation OWNER tracée.
           ...(["DIPLOME", "CERTIFICAT", "ATTESTATION"].includes(doc!.docType)
             ? { authenticity: { status: "VERIFIED_BY_OWNER", decidedBy: ownerId, decidedAt: new Date().toISOString() } }
             : {}),
@@ -95,12 +86,21 @@ export async function acceptQuarantinedDocument(formData: FormData) {
         actorUserId: ownerId, actorRole: "OWNER",
         action: ownerOverride ? "QUARANTINE_OWNER_OVERRIDE_ACCEPT" : "QUARANTINE_ACCEPT_CLEAN_SCAN",
         targetType: "CANDIDATE_DOCUMENT", targetId: doc!.id,
-        details: { candidateId: doc!.candidateId, scanStatus: scan.status },
+        details: { candidateId: doc!.candidateId, scanStatus: scan.status, dossierComplet: completeness.complete },
       },
     }),
   ]);
   notifyCandidate(doc!.candidate.userId, true);
-  // Cohérence niveau/domaine vérifiée avec le CV : signalée, jamais bloquante.
+  if (!completeness.complete) {
+    const missingLabel = completeness.missing.map((m) => m.label).join(", ");
+    notifyUserAsync(doc!.candidate.userId, "decision", {
+      subject: `Document manquant : ${missingLabel}`,
+      heading: "Votre dossier n'est pas encore complet",
+      paragraphs: [`Votre document déposé est accepté. Il manque encore : ${missingLabel}. Déposez-le dans Documents & CVs ; votre espace sera validé une fois complet. Le diplôme scolaire n'est pas obligatoire.`],
+      ctaLabel: "Compléter mon dossier",
+      ctaPath: "/espace/candidat",
+    });
+  }
   if (doc!.docType === "CV") {
     const edu = educationFromPreferences(doc!.candidate.preferences);
     const text = await extractTextFromCvBuffer(Buffer.from(doc!.fileData!), "application/pdf", doc!.name).catch(() => null);
@@ -120,7 +120,11 @@ export async function acceptQuarantinedDocument(formData: FormData) {
     }
   }
   revalidatePath("/espace/owner/cv-en-attente");
-  redirect("/espace/owner/cv-en-attente?resultat=accepte");
+  if (!completeness.complete) {
+    const missingLabel = completeness.missing.map((m) => m.label).join(", ");
+    redirect(`/espace/owner/cv-en-attente?resultat=accepte-incomplet&manquant=${encodeURIComponent(missingLabel)}#resultat`);
+  }
+  redirect("/espace/owner/cv-en-attente?resultat=accepte#resultat");
 }
 
 export async function refuseQuarantinedDocument(formData: FormData) {
@@ -128,8 +132,8 @@ export async function refuseQuarantinedDocument(formData: FormData) {
   const documentId = String(formData.get("documentId") ?? "");
   const reason = String(formData.get("reason") ?? "").trim().slice(0, 300);
   const doc = await loadQuarantined(documentId);
-  if (!doc) redirect("/espace/owner/cv-en-attente?erreur=introuvable");
-  if (!reason) redirect(`/espace/owner/cv-en-attente?erreur=motif-requis#doc-${doc!.id}`);
+  if (!doc) redirect("/espace/owner/cv-en-attente?erreur=introuvable#resultat");
+  if (!reason) redirect("/espace/owner/cv-en-attente?erreur=motif-requis#resultat");
   await prisma.$transaction([
     prisma.candidateDocument.update({
       where: { id: doc!.id },
@@ -145,5 +149,5 @@ export async function refuseQuarantinedDocument(formData: FormData) {
   ]);
   notifyCandidate(doc!.candidate.userId, false, reason);
   revalidatePath("/espace/owner/cv-en-attente");
-  redirect("/espace/owner/cv-en-attente?resultat=refuse");
+  redirect("/espace/owner/cv-en-attente?resultat=refuse#resultat");
 }

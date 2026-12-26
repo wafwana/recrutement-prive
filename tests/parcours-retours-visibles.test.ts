@@ -37,3 +37,21 @@ test("inscription entreprise : erreurs françaises, bouton expliqué, statut", (
   assert.match(actions, /Le SIRET doit comporter 14 chiffres/);
   assert.doesNotMatch(actions, /\.url\(\)\.or/);
 });
+test("CV en attente : clic acceptation jamais sans effet visible, OWNER jamais bloqué par dossier incomplet", () => {
+  const page = read("app/espace/owner/cv-en-attente/page.tsx");
+  const actions = read("app/espace/owner/cv-en-attente/actions.ts");
+  const button = read("app/espace/owner/cv-en-attente/SubmitButton.tsx");
+  // État en cours visible pendant l'action
+  assert.match(button, /useFormStatus/);
+  assert.match(page, /Scan et acceptation en cours/);
+  assert.match(page, /Acceptation en cours/);
+  // Succès/erreur visibles, ancrés sur le message
+  assert.match(page, /id="resultat"/);
+  assert.match(page, /accepte-incomplet/);
+  assert.match(actions, /resultat=accepte-incomplet/);
+  assert.match(actions, /#resultat/);
+  // Dossier incomplet ne bloque plus l'acceptation du document
+  assert.doesNotMatch(actions, /erreur=dossier-incomplet/);
+  assert.match(actions, /Document manquant/);
+  assert.match(page, /Vous pouvez quand même accepter ce document maintenant/);
+});
