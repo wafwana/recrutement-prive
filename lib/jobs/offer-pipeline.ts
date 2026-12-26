@@ -3,6 +3,7 @@ import { analyzeExternalOffer } from "@/lib/sourcing/offer-analyzer";
 import { matchCandidateToJob } from "@/lib/matching/candidate-job";
 import { translateJobOfferToFrench } from "@/lib/jobs/translation";
 import { matchingContent, notifyUserAsync } from "@/lib/notifications/service";
+import { normalizeTaxonomyPair } from "@/lib/taxonomy/normalize-pair";
 
 export type QualificationResult = {
   success: boolean;
@@ -141,6 +142,13 @@ export async function qualifyAndMatchExternalOffer(
   } else if (offer.subCategoryCode && validCodes.has(offer.subCategoryCode)) {
     subCategoryCode = offer.subCategoryCode;
   }
+
+  // Cohérence taxonomie : catégorie et sous-catégorie choisies séparément
+  // peuvent appartenir à deux branches (ex. OPERATIONS + SUPPLY_CHAIN).
+  // La sous-catégorie précise détermine sa parente, jamais de paire bloquante.
+  const normalizedPair = normalizeTaxonomyPair(taxonomy, categoryCode, subCategoryCode);
+  categoryCode = normalizedPair.categoryCode;
+  subCategoryCode = normalizedPair.subCategoryCode;
 
   const inPlatformScope = analysis
     ? analysis.inPlatformScope && Boolean(categoryCode)
