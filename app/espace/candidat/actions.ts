@@ -150,7 +150,20 @@ export async function deleteCandidateDocument(documentId: string) {
   try { revalidatePath("/espace/candidat"); } catch { /* test context */ }
 }
 
-export async function uploadCandidateDocument(formData: FormData) {
+export async function uploadCandidateDocument(formData: FormData): Promise<{ ok: boolean; message: string }> {
+  try {
+    await uploadCandidateDocumentInner(formData);
+    return { ok: true, message: "Document ajouté. Si c'est un CV, vérifiez la proposition d'intégration ci-dessous : rien n'est ajouté à votre profil sans votre validation." };
+  } catch (error) {
+    // Ne jamais laisser Next masquer le message en production (digest anglais) :
+    // renvoyer un résultat structuré, en français et actionnable.
+    const message = error instanceof Error && /[àâéèêëîïôöùûüç]/i.test(error.message)
+      ? error.message
+      : "Le document n'a pas pu être ajouté. Vérifiez le format (PDF, DOC ou DOCX, 10 Mo maximum), puis réessayez. Si le problème persiste, réessayez plus tard : le contrôle de sécurité doit valider chaque document avant enregistrement.";
+    return { ok: false, message };
+  }
+}
+async function uploadCandidateDocumentInner(formData: FormData) {
   let session = getActiveSessionContext();
   if (!session) {
     try { session = await auth(); } catch { /* test context */ }

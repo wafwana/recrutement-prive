@@ -13,3 +13,12 @@ test("chaque candidat rectifie son propre espace, cloisonné par session",()=>{
  assert.match(form,/Profil enregistré\./);
  assert.match(form,/pending/);
 });
+
+test("dépôt document : message français actionnable, jamais digest anglais",()=>{
+ const actions=read("app/espace/candidat/actions.ts");
+ const manager=read("app/espace/candidat/DocumentManager.tsx");
+ assert.match(actions,/ok: boolean; message: string/);
+ assert.match(actions,/contrôle de sécurité doit valider/);
+ assert.match(actions,/antivirus unavailable; upload blocked/);
+ assert.doesNotMatch(manager,/error\.message/);
+});

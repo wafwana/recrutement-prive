@@ -36,10 +36,10 @@ export default function DocumentManager({ documents }: { documents: Doc[] }) {
   const [isDeleting, startTransition] = useTransition();
   const [uploadState, uploadAction, uploadPending] = useActionState(async (_prev: string, formData: FormData) => {
     try {
-      await uploadCandidateDocument(formData);
-      return "Document ajouté. Si c'est un CV, vérifiez la proposition d'intégration ci-dessous : rien n'est ajouté à votre profil sans votre validation.";
-    } catch (error) {
-      return error instanceof Error ? error.message : "Erreur lors de l'ajout du document.";
+      const result = await uploadCandidateDocument(formData);
+      return result.message;
+    } catch {
+      return "Le document n'a pas pu être ajouté. Vérifiez le format (PDF, DOC ou DOCX, 10 Mo maximum), puis réessayez plus tard si le contrôle de sécurité est indisponible.";
     }
   }, "");
 
@@ -48,8 +48,8 @@ export default function DocumentManager({ documents }: { documents: Doc[] }) {
     startTransition(async () => {
       try {
         await deleteCandidateDocument(docId);
-      } catch (error) {
-        alert(error instanceof Error ? error.message : "Impossible de supprimer le document.");
+      } catch {
+        alert("Impossible de supprimer le document. Réessayez plus tard.");
       }
     });
   };
