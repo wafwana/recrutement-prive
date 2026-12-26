@@ -40,7 +40,7 @@ test("PDF extraction reads text from a valid synthetic PDF in the Node runtime",
   assert.match(text, /SQL/);
 });
 
-test("CV intake upload accepts synthetic TXT/MD only for the CV-specific allowlist and rejects malformed text", async () => {
+test("formats OWNER : TXT accepté, MD hors liste refusé, texte malformé refusé", async () => {
   const cvAllowed = new Set([
     "application/pdf",
     "application/msword",
@@ -56,11 +56,11 @@ test("CV intake upload accepts synthetic TXT/MD only for the CV-specific allowli
   const empty = new File(["   \n"], "synthetic-cv.txt", { type: "text/plain" });
 
   assert.equal((await validateUploadedDocument(txt, { allowedTypes: cvAllowed })).ok, true);
-  assert.equal((await validateUploadedDocument(md, { allowedTypes: cvAllowed })).ok, true);
+  assert.equal((await validateUploadedDocument(md, { allowedTypes: cvAllowed })).ok, false);
   assert.equal((await validateUploadedDocument(binaryText, { allowedTypes: cvAllowed })).ok, false);
   assert.equal((await validateUploadedDocument(mismatchedName, { allowedTypes: cvAllowed })).ok, false);
   assert.equal((await validateUploadedDocument(empty, { allowedTypes: cvAllowed })).ok, false);
-  assert.equal((await validateUploadedDocument(txt)).ok, false, "The generic document deposit must not expand supported types");
+  assert.equal((await validateUploadedDocument(txt)).ok, true, "TXT fait partie des formats OWNER autorisés");
 });
 
 

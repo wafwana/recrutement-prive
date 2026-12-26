@@ -39,7 +39,7 @@ export default function DocumentManager({ documents }: { documents: Doc[] }) {
       const result = await uploadCandidateDocument(formData);
       return result.message;
     } catch {
-      return "Le document n'a pas pu être ajouté. Vérifiez le format (PDF, DOC ou DOCX, 10 Mo maximum), puis réessayez plus tard si le contrôle de sécurité est indisponible.";
+      return "Le document n'a pas pu être ajouté. Vérifiez le format (PDF, Word, texte ou photo/scan JPG/PNG/HEIC, 10 Mo maximum), puis réessayez plus tard si le contrôle de sécurité est indisponible.";
     }
   }, "");
 
@@ -129,7 +129,7 @@ export default function DocumentManager({ documents }: { documents: Doc[] }) {
       </div>
 
       <form action={uploadAction} className="mt-8 border-t border-white/10 pt-6">
-        <p className="text-xs uppercase tracking-[0.18em] text-white/50">Ajouter un document (PDF, Word - 10 Mo max)</p>
+        <p className="text-xs uppercase tracking-[0.18em] text-white/50">Ajouter un document (PDF, Word, texte ou photo/scan JPG/PNG/HEIC - 10 Mo max)</p>
         {uploadState ? <p aria-live="polite" className="mt-2 text-xs text-[#c7a15a]">{uploadState}</p> : null}
 
         <div className="mt-4 grid gap-3">
@@ -155,7 +155,7 @@ export default function DocumentManager({ documents }: { documents: Doc[] }) {
           <input
             type="file"
             name="document"
-            accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+            accept=".pdf,.doc,.docx,.odt,.rtf,.txt,.xls,.xlsx,.ppt,.pptx,.csv,.jpg,.jpeg,.png,.gif,.webp,.heic,.heif,.bmp,.tif,.tiff,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.oasis.opendocument.text,application/rtf,text/plain,image/jpeg,image/png,image/gif,image/webp,image/heic,image/heif,image/bmp,image/tiff"
             required
             className="w-full border border-white/10 bg-transparent px-4 py-2 text-xs text-white/70 file:mr-4 file:border-0 file:bg-white/10 file:px-3 file:py-1 file:text-xs file:text-white hover:file:bg-white/20"
           />

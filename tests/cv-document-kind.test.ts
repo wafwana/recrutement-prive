@@ -171,12 +171,12 @@ test("fichier renommé trompeur : DOCX déclaré PDF rejeté, jamais analysé", 
   assert.equal(calls.length, 0);
 });
 
-test("ZIP/XLSX renommé .docx rejeté : la signature PK seule ne suffit pas", async () => {
+test("XLSX reconnu comme xlsx ; renommé .docx rejeté (MIME incohérent)", async () => {
   const xlsxLike = syntheticZip({
     "[Content_Types].xml": '<?xml version="1.0"?><Types/>',
     "xl/workbook.xml": "<workbook/>",
   });
-  assert.equal(detectDocumentFormat(xlsxLike), null);
+  assert.equal(detectDocumentFormat(xlsxLike), "xlsx");
   const result = await classifyCvUpload({
     fileName: "cv.docx",
     declaredMime: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
@@ -228,12 +228,17 @@ test("sans type explicite, une facture nommée cv.pdf devient AUTRE, pas un CV a
   assert.equal(calls.length, 0);
 });
 
-test("JPEG déclaré CV rejeté ; exécutable renommé .pdf rejeté", async () => {
+test("photo JPG/PNG/HEIC de CV acceptée ; exécutable renommé .pdf rejeté", async () => {
   const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46]);
   const photo = await classifyCvUpload({
     fileName: "cv.jpg", declaredMime: "image/jpeg", buffer: jpeg, explicitDocType: "CV",
   });
-  assert.equal(photo.ok, false);
+  assert.equal(photo.ok, true);
+  assert.equal(photo.detectedFormat, "jpeg");
+  const png = Buffer.from([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a,0,0,0,0]);
+  assert.equal(detectDocumentFormat(png), "png");
+  const heic = Buffer.concat([Buffer.from([0,0,0,24]), Buffer.from("ftypheic"), Buffer.alloc(8)]);
+  assert.equal(detectDocumentFormat(heic), "heic");
   const exe = Buffer.concat([Buffer.from("MZ"), Buffer.alloc(64, 1)]);
   const renamed = await classifyCvUpload({
     fileName: "cv.pdf", declaredMime: "application/pdf", buffer: exe, explicitDocType: "CV",

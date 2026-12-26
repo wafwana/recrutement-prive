@@ -1,11 +1,8 @@
+import { detectDocumentFormat, formatForMime, MIME_BY_FORMAT } from "@/lib/cv/document-kind";
+
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
 
-export const ALLOWED_DOCUMENT_TYPES = new Set([
-  "application/pdf",
-  "application/msword",
-  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-  "image/jpeg",
-]);
+export const ALLOWED_DOCUMENT_TYPES = new Set(Object.values(MIME_BY_FORMAT));
 
 function hasPrefix(bytes: Uint8Array, prefix: number[]) {
   return prefix.every((value, index) => bytes[index] === value);
@@ -22,8 +19,8 @@ export async function validateUploadedDocument(file: File, options: { allowedTyp
     return { ok: false as const, error: "Format de document non accepté." };
   }
 
-  if (file.type === "text/plain" || file.type === "text/markdown") {
-    const expectedExtension = file.type === "text/plain" ? /\.txt$/i : /\.(md|markdown)$/i;
+  if (file.type === "text/plain" || file.type === "text/csv") {
+    const expectedExtension = file.type === "text/plain" ? /\.txt$/i : /\.csv$/i;
     if (!expectedExtension.test(file.name)) {
       return { ok: false as const, error: "L’extension du fichier ne correspond pas à son type texte." };
     }
@@ -38,21 +35,11 @@ export async function validateUploadedDocument(file: File, options: { allowedTyp
     }
   }
 
-  const bytes = new Uint8Array(await file.slice(0, 8).arrayBuffer());
-  const isPdf = hasPrefix(bytes, [0x25, 0x50, 0x44, 0x46, 0x2d]);
-  const isOle = hasPrefix(bytes, [0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]);
-  const isZip = hasPrefix(bytes, [0x50, 0x4b, 0x03, 0x04]);
-  const isJpeg = hasPrefix(bytes, [0xff, 0xd8, 0xff]);
-
-  const signatureMatches =
-    (file.type === "application/pdf" && isPdf) ||
-    (file.type === "application/msword" && isOle) ||
-    (file.type === "application/vnd.openxmlformats-officedocument.wordprocessingml.document" && isZip) ||
-    (file.type === "image/jpeg" && isJpeg);
-
-  if (!signatureMatches) {
+  const buffer = Buffer.from(await file.arrayBuffer());
+  const detected = detectDocumentFormat(buffer);
+  const declared = formatForMime(file.type);
+  if (!detected || !declared || detected !== declared) {
     return { ok: false as const, error: "Le contenu réel du fichier ne correspond pas à son type déclaré." };
   }
-
   return { ok: true as const };
 }

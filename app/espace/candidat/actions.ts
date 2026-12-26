@@ -161,7 +161,7 @@ export async function uploadCandidateDocument(formData: FormData): Promise<{ ok:
     // renvoyer un résultat structuré, en français et actionnable.
     const message = error instanceof Error && /[àâéèêëîïôöùûüç]/i.test(error.message)
       ? error.message
-      : "Le document n'a pas pu être ajouté. Vérifiez le format (PDF, DOC ou DOCX, 10 Mo maximum), puis réessayez. Si le problème persiste, réessayez plus tard : le contrôle de sécurité doit valider chaque document avant enregistrement.";
+      : "Le document n'a pas pu être ajouté. Vérifiez le format (PDF, Word, texte ou photo/scan JPG/PNG/HEIC, 10 Mo maximum), puis réessayez. Si le problème persiste, réessayez plus tard : le contrôle de sécurité doit valider chaque document avant enregistrement.";
     return { ok: false, message };
   }
 }
@@ -184,8 +184,8 @@ async function uploadCandidateDocumentInner(formData: FormData) {
   // déclaré incohérent avec le contenu reste rejeté par la validation.
   const buffer = Buffer.from(await file.arrayBuffer());
   const detectedFormat = detectDocumentFormat(buffer);
-  if (!detectedFormat || detectedFormat === "text") {
-    throw new Error("Format de document non accepté ou contenu illisible. Utilisez un fichier PDF, DOC ou DOCX valide.");
+  if (!detectedFormat) {
+    throw new Error("Format de document non accepté ou contenu illisible. Déposez un PDF, un Word, un texte ou une photo/scan (JPG, PNG, HEIC…) valide.");
   }
   const declaredMime = file.type.trim().toLowerCase();
   const effectiveMime = !declaredMime || declaredMime === "application/octet-stream"
@@ -195,9 +195,6 @@ async function uploadCandidateDocumentInner(formData: FormData) {
     effectiveMime === declaredMime ? file : new File([new Uint8Array(buffer)], file.name, { type: effectiveMime }),
   );
   if (!validation.ok) throw new Error(validation.error);
-  if (detectedFormat === "jpeg" && explicitDocType.trim().toUpperCase() === "CV") {
-    throw new Error("Format de document non accepté pour un CV. Utilisez un fichier PDF, DOC ou DOCX valide.");
-  }
 
   let profile = await prisma.candidateProfile.findUnique({ where: { userId: session.user.id } });
   if (!profile) {

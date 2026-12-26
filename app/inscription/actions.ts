@@ -4,7 +4,8 @@ import { prisma } from "@/lib/prisma";
 import { hashPassword } from "@/lib/password-crypto";
 import { validatePassword } from "@/lib/password-policy";
 import { z } from "zod";
-import { validateUploadedDocument } from "@/lib/security/file-validation";
+import { validateUploadedDocument, ALLOWED_DOCUMENT_TYPES } from "@/lib/security/file-validation";
+import { detectDocumentFormat, MIME_BY_FORMAT } from "@/lib/cv/document-kind";
 import { requireFileScanInProduction, scanBufferWithClamAV } from "@/lib/security/file-scan";
 import { notifyUserAsync, registrationCandidateContent } from "@/lib/notifications/service";
 import { createRegistrationAlertTx } from "@/lib/owner/registration-alerts";
@@ -41,16 +42,15 @@ export async function registerCandidate(formData: FormData) {
     if (!earlyParse.success) return { ok: false, error: earlyParse.error.issues[0]?.message || "Données d'inscription invalides." };
     const earlyPass = validatePassword(password);
     if (!earlyPass.isValid) return { ok: false, error: `Le mot de passe ne respecte pas les critères : ${earlyPass.errors.join(" ")}` };
-    const validation = await validateUploadedDocument(cv, {
-      allowedTypes: new Set([
-        "application/pdf",
-        "application/msword",
-        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-      ]),
-    });
-    if (!validation.ok) return { ok: false, error: validation.error };
-
     const buffer = Buffer.from(await cv.arrayBuffer());
+    const detectedFormat = detectDocumentFormat(buffer);
+    if (!detectedFormat) return { ok: false, error: "Format de CV non accepté ou contenu illisible. Déposez un PDF, un Word, un texte ou une photo/scan (JPG, PNG, HEIC…) valide." };
+    const effectiveMime = MIME_BY_FORMAT[detectedFormat];
+    const validation = await validateUploadedDocument(
+      new File([new Uint8Array(buffer)], cv.name, { type: effectiveMime }),
+      { allowedTypes: ALLOWED_DOCUMENT_TYPES },
+    );
+    if (!validation.ok) return { ok: false, error: validation.error };
     let quarantined = false;
     if (requireFileScanInProduction()) {
       const scan = await scanBufferWithClamAV(buffer);
@@ -101,7 +101,7 @@ export async function registerCandidate(formData: FormData) {
           candidateId: user.candidat.id,
           name: safeName,
           fileData: buffer,
-          type: cv.type,
+          type: effectiveMime,
           docType: "CV",
           folderPath: quarantined ? QUARANTINE_FOLDER : "CANDIDATS/A_CLASSER/A_VERIFIER/CV",
           analysis: quarantined ? quarantineAnalysis() : undefined,

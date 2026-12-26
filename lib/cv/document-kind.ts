@@ -7,20 +7,39 @@ import { inflateSync, inflateRawSync } from "node:zlib";
 
 export const MAX_CV_FILE_SIZE = 10 * 1024 * 1024;
 
-export type DocumentFormat = "pdf" | "doc" | "docx" | "text" | "jpeg";
+export type DocumentFormat = "pdf" | "doc" | "docx" | "odt" | "rtf" | "text" | "xlsx" | "pptx" | "jpeg" | "png" | "gif" | "webp" | "heic" | "bmp" | "tiff";
+
+export const ACCEPTED_DOCUMENT_ACCEPT = ".pdf,.doc,.docx,.odt,.rtf,.txt,.xls,.xlsx,.ppt,.pptx,.csv,.jpg,.jpeg,.png,.gif,.webp,.heic,.heif,.bmp,.tif,.tiff,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.oasis.opendocument.text,application/rtf,text/rtf,text/plain,text/csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.oasis.opendocument.spreadsheet,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation,image/jpeg,image/png,image/gif,image/webp,image/heic,image/heif,image/bmp,image/tiff";
+export const ACCEPTED_DOCUMENT_LABEL = "PDF, Word, ODT, RTF, texte, Excel, PowerPoint ou photo/scan (JPG, PNG, HEIC…) — 10 Mo maximum";
 
 export const MIME_BY_FORMAT: Record<DocumentFormat, string> = {
   pdf: "application/pdf",
   doc: "application/msword",
   docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  odt: "application/vnd.oasis.opendocument.text",
+  rtf: "application/rtf",
   text: "text/plain",
+  xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
   jpeg: "image/jpeg",
+  png: "image/png",
+  gif: "image/gif",
+  webp: "image/webp",
+  heic: "image/heic",
+  bmp: "image/bmp",
+  tiff: "image/tiff",
 };
 
 const FORMAT_BY_MIME = new Map<string, DocumentFormat>(
   Object.entries(MIME_BY_FORMAT).map(([format, mime]) => [mime, format as DocumentFormat]),
 );
-FORMAT_BY_MIME.set("text/markdown", "text");
+FORMAT_BY_MIME.set("text/csv", "text");
+FORMAT_BY_MIME.set("text/rtf", "rtf");
+FORMAT_BY_MIME.set("image/jpg", "jpeg");
+FORMAT_BY_MIME.set("image/heif", "heic");
+FORMAT_BY_MIME.set("image/x-ms-bmp", "bmp");
+FORMAT_BY_MIME.set("application/vnd.ms-excel", "doc");
+FORMAT_BY_MIME.set("application/vnd.ms-powerpoint", "doc");
 
 export const CANDIDATE_DOC_TYPES = ["CV", "DIPLOME", "CERTIFICAT", "ATTESTATION", "IDENTITE", "AUTRE"] as const;
 export type CandidateDocType = (typeof CANDIDATE_DOC_TYPES)[number];
@@ -92,9 +111,21 @@ export function detectDocumentFormat(buffer: Buffer): DocumentFormat | null {
     if (!entries) return null;
     const names = new Set(entries.map((entry) => entry.name));
     if (names.has("[Content_Types].xml") && names.has("word/document.xml")) return "docx";
+    if (names.has("[Content_Types].xml") && names.has("xl/workbook.xml")) return "xlsx";
+    if (names.has("[Content_Types].xml") && names.has("ppt/presentation.xml")) return "pptx";
+    const mimeEntry = entries.find((entry) => entry.name === "mimetype");
+    const mime = mimeEntry ? readZipEntry(buffer, mimeEntry)?.toString("utf8").trim() : null;
+    if (mime === "application/vnd.oasis.opendocument.text") return "odt";
     return null;
   }
   if (hasPrefix(buffer, [0xff, 0xd8, 0xff])) return "jpeg";
+  if (hasPrefix(buffer, [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) return "png";
+  if (buffer.subarray(0, 4).toString("latin1") === "GIF8") return "gif";
+  if (buffer.subarray(0, 4).toString("latin1") === "RIFF" && buffer.subarray(8, 12).toString("latin1") === "WEBP") return "webp";
+  if (hasPrefix(buffer, [0x42, 0x4d])) return "bmp";
+  if (hasPrefix(buffer, [0x49, 0x49, 0x2a, 0x00]) || hasPrefix(buffer, [0x4d, 0x4d, 0x00, 0x2a])) return "tiff";
+  if (buffer.subarray(4, 8).toString("latin1") === "ftyp" && /^(heic|heix|hevc|mif1|mif2|heim|heis|hevm|hevs)$/.test(buffer.subarray(8, 12).toString("latin1"))) return "heic";
+  if (buffer.subarray(0, 5).toString("latin1") === "{\\rtf") return "rtf";
   // Texte brut : UTF-8 strict, sans octet de contrôle (mêmes règles que
   // la branche texte de validateUploadedDocument, sans exiger l'extension).
   try {
@@ -243,7 +274,7 @@ export async function classifyCvUpload(input: ClassifyCvUploadInput): Promise<Cl
   }
   const detectedFormat = detectDocumentFormat(buffer);
   if (!detectedFormat) {
-    return reject("Format de document non accepté ou contenu illisible. Utilisez un fichier PDF, DOC ou DOCX valide.");
+    return reject("Format de document non accepté ou contenu illisible. Déposez un PDF, un Word, un texte ou une photo/scan (JPG, PNG, HEIC…) valide.");
   }
   const declaredFormat = declaredMime ? formatForMime(declaredMime) : null;
   if (declaredMime && !declaredFormat) return reject("Format de document non accepté.", detectedFormat);
@@ -251,10 +282,8 @@ export async function classifyCvUpload(input: ClassifyCvUploadInput): Promise<Cl
     return reject("Le contenu réel du fichier ne correspond pas à son type déclaré.", detectedFormat);
   }
   const requestedType = typeof explicitDocType === "string" ? explicitDocType.trim().toUpperCase() : "";
-  // Un JPEG peut être une pièce d'identité, jamais un CV analysable ici.
-  if (detectedFormat === "jpeg" && (expectedCv || requestedType === "CV")) {
-    return reject("Format de document non accepté pour un CV. Utilisez un fichier PDF, DOC ou DOCX valide.", detectedFormat);
-  }
+  // Règle OWNER : photo/scan de CV accepté (JPG, PNG, HEIC…) ;
+  // analyse différée si le texte n'est pas extractible.
   if (input.scanRequired) {
     if (typeof input.scan !== "function") {
       return reject("Le contrôle antivirus est temporairement indisponible. Votre document n’a pas été enregistré. Réessayez ultérieurement.", detectedFormat);
@@ -270,7 +299,7 @@ export async function classifyCvUpload(input: ClassifyCvUploadInput): Promise<Cl
   if ("error" in resolved) return reject(resolved.error, detectedFormat);
   const { docType, contentScore } = resolved;
   if (expectedCv && text && contentScore.looksLikeNonCv) {
-    return reject("Ce document ne semble pas être un CV. Déposez votre CV au format PDF, DOC ou DOCX.", detectedFormat);
+    return reject("Ce document ne semble pas être un CV. Déposez votre CV en PDF, Word, texte ou photo/scan.", detectedFormat);
   }
   const shouldAnalyze = docType === "CV";
   let analysis: unknown = null;
