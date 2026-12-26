@@ -55,3 +55,11 @@ test("CV en attente : clic acceptation jamais sans effet visible, OWNER jamais b
   assert.match(actions, /Document manquant/);
   assert.match(page, /Vous pouvez quand même accepter ce document maintenant/);
 });
+
+test("espace candidat : accès immédiat, liste à fournir et progression, aucun blocage", () => {
+  const page = read("app/espace/candidat/page.tsx");
+  assert.match(page, /espace est ouvert, accès immédiat/);
+  assert.match(page, /Progression du dossier/);
+  assert.match(page, /Attestation de formation \(à ajouter plus tard/);
+  assert.match(page, /Rien ne bloque votre accès/);
+});

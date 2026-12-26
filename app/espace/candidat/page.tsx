@@ -217,10 +217,26 @@ export default async function CandidatPage({ searchParams }: Props) {
         <div className="flex flex-col items-end gap-3"><div className="border border-white/10 px-5 py-4 text-right text-[10px] uppercase tracking-[0.18em] text-white/45">{session.user.email}</div><a href="#rectifier-mon-espace" className="border border-[#F97316] px-5 py-3 text-[10px] uppercase tracking-[0.18em] text-[#F97316]">✏️ Rectifier mon espace candidat</a></div>
       </div>
 
-      {(() => { const c = candidateCompleteness(documents.map((d) => d.docType)); const edu = educationFromPreferences(profile?.preferences); return (
-        <div className={c.complete && edu.level && edu.field ? "mt-10 border-2 border-emerald-500 bg-emerald-500/10 p-5" : "mt-10 border-2 border-[#F97316] bg-[#F97316]/10 p-5"}>
-          <p className="font-semibold text-white">{c.complete ? "✅ Dossier complet" : `⚠️ Document manquant : ${c.missing.map((m) => m.label).join(", ")}`}</p>
-          <p className="mt-2 text-sm text-white/70">CV et attestation de formation obligatoires · diplôme scolaire non obligatoire · niveau d&apos;études : {edu.level || "à indiquer"} · domaine : {edu.field || "à indiquer (en quoi)"}. Validation une fois le dossier complet.</p>
+      {(() => { const c = candidateCompleteness(documents.map((d) => d.docType)); const edu = educationFromPreferences(profile?.preferences);
+        const items = [
+          { label: "CV déposé", done: !c.missing.some((m) => m.docType === "CV") },
+          { label: "Attestation de formation (à ajouter plus tard si vous ne l'avez pas encore)", done: !c.missing.some((m) => m.docType === "ATTESTATION") },
+          { label: `Niveau d'études${edu.level ? ` : ${edu.level}` : " : à indiquer"}`, done: Boolean(edu.level) },
+          { label: `Domaine d'études (en quoi)${edu.field ? ` : ${edu.field}` : " : à indiquer"}`, done: Boolean(edu.field) },
+        ];
+        const doneCount = items.filter((i) => i.done).length;
+        const pct = Math.round((doneCount / items.length) * 100);
+        return (
+        <div className={pct === 100 ? "mt-10 border-2 border-emerald-500 bg-emerald-500/10 p-5" : "mt-10 border-2 border-[#F97316] bg-[#F97316]/10 p-5"}>
+          <p className="font-semibold text-white">{pct === 100 ? "✅ Dossier complet" : `✅ Votre espace est ouvert, accès immédiat — dossier complété à ${pct} %`}</p>
+          <div className="mt-3 h-3 w-full bg-white/10" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Progression du dossier">
+            <div className="h-3 bg-emerald-500" style={{ width: `${pct}%` }} />
+          </div>
+          <ul className="mt-4 grid gap-2 text-sm text-white/85">
+            {items.map((i) => <li key={i.label}>{i.done ? "✅" : "⬜"} {i.label}</li>)}
+            <li>ℹ️ Diplôme scolaire : non obligatoire, beaucoup ne l&apos;ont plus.</li>
+          </ul>
+          <p className="mt-3 text-sm text-white/70">Rien ne bloque votre accès : revenez compléter quand vous aurez les pièces, depuis Documents &amp; CVs ci-dessous. La validation complète se fera ensuite.</p>
         </div> ); })()}
 
       <div className="mt-12 grid gap-px bg-white/10 md:grid-cols-3">
