@@ -124,6 +124,15 @@ export async function registerCandidate(formData: FormData) {
     });
 
     notifyUserAsync(created.id, "inscription", registrationCandidateContent(), { dedupeKey: `inscription:candidate:${created.id}` });
+    if (quarantined) {
+      notifyUserAsync(created.id, "decision", {
+        subject: "Votre espace candidat est ouvert, CV bien reçu",
+        heading: "Espace ouvert, CV bien reçu",
+        paragraphs: ["Votre compte est créé et votre CV est bien reçu. Contrôle de sécurité en cours : vous serez prévenu dès son acceptation, ou avec le motif en cas de refus."],
+        ctaLabel: "Ouvrir mon espace candidat",
+        ctaPath: "/espace/candidat",
+      }, { dedupeKey: `quarantine:candidate:${created.id}` });
+    }
     return { ok: true, email: created.email, warning: quarantined ? QUARANTINE_MESSAGE : undefined };
   } catch (error) {
     console.error("[registerCandidate] error:", error instanceof Error ? error.name : "UnknownError");
