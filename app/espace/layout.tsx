@@ -8,9 +8,8 @@ import OwnerWorkspaceNavigation from "@/components/owner/OwnerWorkspaceNavigatio
 import RoleWorkspaceNavigation from "@/components/workspace/RoleWorkspaceNavigation";
 import WorkspaceAssistant from "@/components/workspace/WorkspaceAssistant";
 import InesAssistant from "@/components/owner/InesAssistant";
-import NewRegistrationsAlert from "@/components/owner/NewRegistrationsAlert";
-import QuarantineAlert from "@/components/owner/QuarantineAlert";
-import { countUnreadRegistrationAlerts } from "@/lib/owner/registration-alerts";
+import OwnerAlertsBanner from "@/components/owner/OwnerAlertsBanner";
+import { ownerAlertsSummary } from "@/lib/owner/alertes-ines";
 import { getUserPermissions, type Permission } from "@/lib/auth/permissions";
 import ReturnToSiteLink from "@/components/navigation/ReturnToSiteLink";
 
@@ -31,7 +30,7 @@ export default async function EspaceLayout({ children }: { children: ReactNode }
     role === "CANDIDAT" || role === "ENTREPRISE" || role === "CONSULTANT"
       ? role
       : null;
-  const newRegistrationsCount = role === "OWNER" ? await countUnreadRegistrationAlerts().catch(() => 0) : 0;
+  const newRegistrationsCount = role === "OWNER" ? (await ownerAlertsSummary().catch(() => ({ total: 0 }))).total : 0;
   const assistantRole =
     role === "OWNER" || role === "ADMIN" || role === "CONSULTANT" || role === "ENTREPRISE" || role === "CANDIDAT"
       ? role
@@ -50,7 +49,7 @@ export default async function EspaceLayout({ children }: { children: ReactNode }
         </div>
       </header>
       <CollaboratorActivityTracker />
-      {role === "OWNER" ? <><QuarantineAlert /><NewRegistrationsAlert /><OwnerWorkspaceNavigation newRegistrationsCount={newRegistrationsCount} /></> : null}
+      {role === "OWNER" ? <><OwnerAlertsBanner /><OwnerWorkspaceNavigation newRegistrationsCount={newRegistrationsCount} /></> : null}
       {role === "ADMIN" ? <AdminWorkspaceNavigation permissions={adminPermissions} /> : null}
       {workspaceRole ? <RoleWorkspaceNavigation role={workspaceRole} techSolutionsAllowed={consultantPermissions.includes("TECH_SOLUTIONS_MANAGE")} /> : null}
       <ContextBackButton />

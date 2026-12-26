@@ -125,6 +125,13 @@ export default function OwnerWorkspaceNavigation({ newRegistrationsCount = 0 }: 
               {newRegistrationsCount > 0 ? <span aria-label={`${newRegistrationsCount} non lues`} className="ml-2 inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-[#F97316] px-1.5 text-xs font-bold text-white">{newRegistrationsCount}</span> : null}
             </Link>
             <Link
+              href="/espace/owner/alertes-ines"
+              className="relative inline-flex min-h-10 items-center rounded-md border border-[#F97316] bg-[#F97316] px-3 py-2 text-sm font-bold text-white hover:bg-[#e85b0b] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+            >
+              🔔 Alertes Ines
+              {newRegistrationsCount > 0 ? <span aria-label={`${newRegistrationsCount} alertes`} className="ml-2 inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-white px-1.5 text-xs font-bold text-[#F97316]">{newRegistrationsCount}</span> : null}
+            </Link>
+            <Link
               href="/espace/owner/antivirus"
               className="inline-flex min-h-10 items-center rounded-md border border-red-400/70 bg-red-400/15 px-3 py-2 text-sm font-bold text-red-200 hover:bg-red-400/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-300"
             >
