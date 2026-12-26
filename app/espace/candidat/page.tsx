@@ -213,7 +213,7 @@ export default async function CandidatPage({ searchParams }: Props) {
           <h1 className="font-serif text-5xl sm:text-6xl">Votre parcours, en un regard.</h1>
           <p className="mt-5 max-w-2xl text-sm leading-7 text-white/50">Vos informations, votre CV et vos candidatures sont reliés à votre compte sécurisé. Cet espace personnel ne donne accès qu’à votre propre dossier.</p>
         </div>
-        <div className="border border-white/10 px-5 py-4 text-right text-[10px] uppercase tracking-[0.18em] text-white/45">{session.user.email}</div>
+        <div className="flex flex-col items-end gap-3"><div className="border border-white/10 px-5 py-4 text-right text-[10px] uppercase tracking-[0.18em] text-white/45">{session.user.email}</div><a href="#rectifier-mon-espace" className="border border-[#F97316] px-5 py-3 text-[10px] uppercase tracking-[0.18em] text-[#F97316]">✏️ Rectifier mon espace candidat</a></div>
       </div>
 
       <div className="mt-12 grid gap-px bg-white/10 md:grid-cols-3">
@@ -250,7 +250,8 @@ export default async function CandidatPage({ searchParams }: Props) {
 
       <CandidateJobMatches matches={candidateMatches} />
 
-      <div className="mt-10 grid gap-8 lg:grid-cols-[1.1fr_0.9fr]">
+      <div id="rectifier-mon-espace" className="mt-10 scroll-mt-24"><h2 className="font-serif text-3xl">Rectifier mon espace candidat</h2><p className="mt-2 text-sm text-white/50">Corrigez votre profil, vos compétences et l'extraction de votre CV. Vous ne pouvez modifier que votre propre espace ; chaque enregistrement affiche une confirmation visible.</p></div>
+      <div className="mt-6 grid gap-8 lg:grid-cols-[1.1fr_0.9fr]">
         <div className="space-y-8">
           <ProfileForm profile={profileForForm} categories={categories} />
           <DocumentManager documents={documents.map((doc) => ({ id: doc.id, name: doc.name, createdAt: doc.createdAt, docType: doc.docType, analysis: doc.analysis }))} />

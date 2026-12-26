@@ -75,12 +75,59 @@ function safeUrl(raw:string){let u:URL;try{u=new URL(raw)}catch{throw new Error(
  const h=u.hostname.toLowerCase(); if(h==="localhost"||h.endsWith(".local")||h==="0.0.0.0")throw new Error("URL locale refusée.");
  if(isIP(h)){const p=h.split(".").map(Number);const privateV4=h.startsWith("10.")||h.startsWith("127.")||h.startsWith("169.254.")||h.startsWith("192.168.")||(p[0]===172&&p[1]>=16&&p[1]<=31);if(privateV4||h==="::1")throw new Error("Adresse privée refusée.");} return u;}
 
+export type ExtractedOfferDocument={text:string;title:string|null;companyName:string|null;city:string|null;country:string|null;sourceUrl:string|null};
+function jobPostingFrom(value:unknown):Record<string,unknown>|null{
+ if(Array.isArray(value)){for(const v of value){const f=jobPostingFrom(v);if(f)return f;}return null;}
+ if(!value||typeof value!=="object")return null;const o=value as Record<string,unknown>;
+ if(o["@type"]==="JobPosting")return o;
+ if(Array.isArray(o["@graph"]))return jobPostingFrom(o["@graph"]);
+ return null;
+}
+export function extractOfferDocument(raw:string):ExtractedOfferDocument{
+ const input=raw.slice(0,2000000);let posting:Record<string,unknown>|null=null;
+ const trimmed=input.trim();
+ if(trimmed.startsWith("{")||trimmed.startsWith("[")){try{posting=jobPostingFrom(JSON.parse(trimmed));}catch{}}
+ if(!posting){for(const m of input.matchAll(/<script[^>]+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)){try{posting=jobPostingFrom(JSON.parse(m[1]));}catch{}if(posting)break;}}
+ if(posting){
+  const org=(posting.hiringOrganization&&typeof posting.hiringOrganization==="object")?posting.hiringOrganization as Record<string,unknown>:{};
+  const loc=(posting.jobLocation&&typeof posting.jobLocation==="object")?posting.jobLocation as Record<string,unknown>:{};
+  const addr=(loc.address&&typeof loc.address==="object")?loc.address as Record<string,unknown>:{};
+  const sal=(posting.baseSalary&&typeof posting.baseSalary==="object")?posting.baseSalary as Record<string,unknown>:{};
+  const salVal=(sal.value&&typeof sal.value==="object")?sal.value as Record<string,unknown>:{};
+  const title=clean(posting.title),companyName=clean(org.name),city=clean(addr.addressLocality),country=clean(addr.addressCountry);
+  const salary=[salVal.minValue,salVal.maxValue].filter((x)=>typeof x==="number").join(" à ");
+  const header=[title?`Titre : ${title}`:"",companyName?`Entreprise : ${companyName}`:"",[city,country].filter(Boolean).length?`Lieu : ${[city,country].filter(Boolean).join(", ")}`:"",
+   Array.isArray(posting.employmentType)?`Contrat : ${posting.employmentType.join(", ")}`:clean(posting.employmentType)?`Contrat : ${clean(posting.employmentType)}`:"",
+   salary?`Salaire : ${salary} ${clean(sal.currency)||""} ${clean(salVal.unitText)||""}`.trim():"",
+   clean(posting.datePosted)?`Date de publication : ${clean(posting.datePosted)}`:""].filter(Boolean).join("\n");
+  const description=typeof posting.description==="string"?htmlText(posting.description):"";
+  return{text:`${header}\n\n${description}`.trim().slice(0,30000),title,companyName,city,country,sourceUrl:clean(posting.url)};
+ }
+ const titleMatch=input.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+ const title=titleMatch?htmlText(titleMatch[1]).replace(/\s*[-|]\s*(Indeed\.com|Indeed)\s*$/i,"").trim()||null:null;
+ // Ne jamais tronquer le HTML brut avant extraction : sur une page Indeed
+ // sauvegardée, l'offre commence après ~200 000 caractères de CSS/scripts.
+ return{text:htmlText(input).slice(0,30000),title,companyName:null,city:null,country:null,sourceUrl:null};
+}
+function deterministicAnalysis(input:{rawText:string;source:{title?:string|null;companyName?:string|null;country?:string|null;city?:string|null;sourceUrl?:string|null}}):RawOfferAnalysis{
+ const field=(label:string)=>{const m=input.rawText.match(new RegExp(`^${label} : (.+)$`,"mi"));return m?m[1].trim():null;};
+ const title=clean(input.source.title)||field("Titre")||input.rawText.split("\n").map((x)=>x.trim()).find(Boolean)?.slice(0,160)||"Offre à qualifier";
+ const companyName=clean(input.source.companyName)||field("Entreprise");
+ const lieu=field("Lieu");
+ return{title,companyName,companySiret:null,country:clean(input.source.country),city:clean(input.source.city),
+ location:lieu||[input.source.city,input.source.country].filter(Boolean).join(", ")||null,skills:[],experienceYears:null,language:null,
+ missionType:field("Contrat"),categoryCode:null,subCategoryCode:null,summary:input.rawText.slice(0,1000),
+ companyActivitySummary:"",companyNeedSummary:"",difficultRoles:[],contactEmail:extractEmailFromText(input.rawText),website:null,
+ inPlatformScope:Boolean(companyName),scopeReason:companyName?"Offre rentrée manuellement par l'OWNER, extraction déterministe sans fournisseur IA.":"Entreprise non identifiée dans le document fourni.",
+ confidence:companyName?0.6:0.3,outreachSubject:"Recrutement — échange sur votre besoin",
+ outreachBody:companyName?`Bonjour,\n\nNous avons pris connaissance de votre besoin pour le poste ${title}. Recrutement Privé peut vous accompagner dans cette recherche, en toute discrétion et avec validation humaine.\n\nSeriez-vous ouvert à un bref échange ?`:""};
+}
 export async function fetchPublicOfferUrl(raw:string){const u=safeUrl(raw);const r=await fetch(u,{redirect:"follow",cache:"no-store",headers:{accept:"text/html,text/plain,application/xhtml+xml","user-agent":"Recrutement-Prive/1.0 (+https://recrutement-prive.com)"},signal:AbortSignal.timeout(15000)});
  if(!r.ok)throw new Error(`Impossible de lire l'offre (HTTP ${r.status}).`);const ct=r.headers.get("content-type")||"";if(!/text\/(html|plain)|application\/xhtml\+xml/i.test(ct))throw new Error("Source non textuelle.");
- const text=htmlText((await r.text()).slice(0,500000)).slice(0,30000);if(text.length<80)throw new Error("Contenu d'offre insuffisant.");return{url:r.url,text};}
+ const text=extractOfferDocument(await r.text()).text;if(text.length<80)throw new Error("Contenu d'offre insuffisant.");return{url:r.url,text};}
 
 export async function analyzeRawOffer(input:{rawText:string;source:{title?:string|null;companyName?:string|null;country?:string|null;city?:string|null;sourceUrl?:string|null};taxonomy:{code:string;name:string;parentCode?:string|null}[]}):Promise<RawOfferAnalysis|null>{
- if(!getActiveAiProvider())return null;
+ if(!getActiveAiProvider())return deterministicAnalysis(input);
  const taxonomy=input.taxonomy.map(x=>`${x.code} — ${x.name}${x.parentCode?` (parent: ${x.parentCode})`:""}`).join("\n");
  const promptText=`Analyse cette offre brute pour Recrutement Privé, sans inventer de faits.
 Structure le poste, identifie l'entreprise seulement si elle est réellement mentionnée, extrait compétences/expérience/localisation/type de mission, classe avec la taxonomie fournie et résume le besoin.
@@ -106,7 +153,7 @@ ${taxonomy||"(aucune)"}`;
    },
  });
 
- if(!res.data)return null;const p=res.data;
+ if(!res.data)return deterministicAnalysis(input);const p=res.data;
  return {title:clean(p.title)||input.source.title||"Offre à qualifier",companyName:clean(p.companyName)||clean(input.source.companyName),
  companySiret:siret(clean(p.companySiret)),country:clean(p.country)||clean(input.source.country),city:clean(p.city)||clean(input.source.city),
  location:clean(p.location),skills:strings(p.skills).slice(0,30),experienceYears:typeof p.experienceYears==="number"&&Number.isFinite(p.experienceYears)?Math.max(0,Math.min(60,Math.round(p.experienceYears))):null,

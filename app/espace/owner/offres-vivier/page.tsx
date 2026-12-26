@@ -29,7 +29,7 @@ const statusLabels: Record<string, string> = {
 export default async function OfferPoolPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; status?: string; country?: string }>;
+  searchParams: Promise<{ q?: string; status?: string; country?: string; offreRentree?: string; offreId?: string; titre?: string }>;
 }) {
   const session = await auth();
   const id = session?.user?.id;
@@ -82,6 +82,13 @@ export default async function OfferPoolPage({
   return (
     <section className="mx-auto w-[min(1400px,calc(100%-40px))] py-12 md:py-20">
       <BackButton />
+      {params.offreRentree === "1" && (
+        <div role="status" className="mt-6 border border-emerald-500/50 bg-emerald-500/10 p-5 text-sm text-emerald-100">
+          <p className="font-semibold">✅ Offre rentrée{params.titre ? ` : ${params.titre}` : ""}</p>
+          <p className="mt-2 text-white/75">Responsable : Emery — OWNER. Elle est surlignée ci-dessous dans le vivier, dossier et matching lancés.</p>
+          {params.offreId && <a href={`#offre-${params.offreId}`} className="mt-3 inline-block border border-emerald-400/60 px-4 py-2 text-[10px] uppercase tracking-[0.16em] text-emerald-200">Voir l'offre créée ↓</a>}
+        </div>
+      )}
       <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
         <div>
           <p className="text-[10px] uppercase tracking-[0.35em] text-[#c7a15a]">Owner · Vivier des offres</p>
@@ -177,7 +184,7 @@ export default async function OfferPoolPage({
           const matchingStatus = getOfferMatchingStatus(offer);
 
           return (
-            <article key={offer.id} className="grid grid-cols-1 gap-3 border-b border-white/10 px-5 py-5 last:border-b-0 md:grid-cols-[2fr_1.1fr_1fr_1fr_1fr] md:items-center">
+            <article key={offer.id} id={`offre-${offer.id}`} className={`grid grid-cols-1 gap-3 border-b border-white/10 px-5 py-5 last:border-b-0 md:grid-cols-[2fr_1.1fr_1fr_1fr_1fr] md:items-center ${params.offreId===offer.id?"bg-emerald-500/10 outline outline-1 outline-emerald-500/50":""}`}>
               <div>
                 <p className="text-sm text-white/85">{offer.title}</p>
                 <Link href={"/espace/owner/offres-vivier/" + offer.id} className="mt-2 inline-block text-[10px] uppercase tracking-[0.12em] text-[#c7a15a] underline underline-offset-4">Consulter le détail complet</Link>
