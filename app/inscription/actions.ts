@@ -29,9 +29,9 @@ export async function registerCandidate(formData: FormData) {
     const phoneInput = String(formData.get("phone") ?? "").trim();
     const educationLevel = String(formData.get("educationLevel") ?? "").trim().slice(0, 80);
     const educationField = String(formData.get("educationField") ?? "").trim().slice(0, 120);
-    if (!educationLevel || !educationField) {
-      return { ok: false, error: "Indiquez votre niveau d'études et votre domaine (en quoi) : ils seront vérifiés avec votre CV." };
-    }
+    // Étape 1 (création du compte + CV déposé) toujours acceptée, espace
+    // ouvert en attente. Niveau/domaine manquants = notification, jamais
+    // blocage de création. Étape 2 = validation OWNER du dossier complet.
     const cv = formData.get("cv");
 
     if (!(cv instanceof File) || cv.size === 0) {
@@ -90,7 +90,7 @@ export async function registerCandidate(formData: FormData) {
             country: country || "France",
             phonePrefix: phonePrefix || "+33",
             phone: fullPhone,
-            preferences: { educationLevel, educationField },
+            preferences: educationLevel || educationField ? { educationLevel, educationField } : undefined,
           } },
         },
         include: { candidat: true },
@@ -132,9 +132,9 @@ export async function registerCandidate(formData: FormData) {
     notifyUserAsync(created.id, "inscription", registrationCandidateContent(), { dedupeKey: `inscription:candidate:${created.id}` });
     // Document manquant nommé directement au candidat : attestation obligatoire.
     notifyUserAsync(created.id, "decision", {
-      subject: "Document manquant : attestation de formation",
+      subject: "Compte créé, espace ouvert en attente — document manquant : attestation de formation",
       heading: "Il manque votre attestation de formation",
-      paragraphs: ["Votre espace est ouvert. Pour compléter votre dossier, déposez votre attestation de formation dans Documents & CVs. Le diplôme scolaire n'est pas obligatoire. Votre dossier sera validé une fois complet."],
+      paragraphs: ["Étape 1 terminée : compte créé, CV déposé, espace ouvert en attente. Étape 2 : validation par Recrutement Privé une fois le dossier complet. Pour compléter votre dossier, déposez votre attestation de formation dans Documents & CVs. Le diplôme scolaire n'est pas obligatoire. Votre dossier sera validé une fois complet."],
       ctaLabel: "Déposer mon attestation",
       ctaPath: "/espace/candidat",
     }, { dedupeKey: `missing-attestation:${created.id}` });
