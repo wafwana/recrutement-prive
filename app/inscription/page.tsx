@@ -134,12 +134,12 @@ export default function InscriptionPage() {
             <input
               name="cv"
               type="file"
-              accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+              accept=".pdf,.doc,.docx,.odt,.rtf,.txt,.xls,.xlsx,.ppt,.pptx,.csv,.jpg,.jpeg,.png,.gif,.webp,.heic,.heif,.bmp,.tif,.tiff,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.oasis.opendocument.text,application/rtf,text/plain,image/jpeg,image/png,image/gif,image/webp,image/heic,image/heif,image/bmp,image/tiff"
               required
               onChange={(event) => setCvSelected(Boolean(event.target.files?.[0]))}
               className="mt-2 block w-full border border-white/10 bg-transparent px-4 py-3 text-sm text-white file:mr-3 file:border-0 file:bg-[#c7a15a] file:px-3 file:py-2 file:text-xs file:text-black"
             />
-            <span className="mt-2 block text-[10px] normal-case tracking-normal text-white/40">PDF, DOC ou DOCX — 10 Mo maximum. Votre compte sera créé uniquement après l’enregistrement effectif du CV.</span>
+            <span className="mt-2 block text-[10px] normal-case tracking-normal text-white/40">PDF, Word, texte ou photo/scan (JPG, PNG, HEIC…) — 10 Mo maximum. Votre compte sera créé uniquement après l’enregistrement effectif du CV.</span>
           </label>
 
           <div className="grid gap-4 sm:grid-cols-2">
