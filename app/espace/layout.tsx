@@ -9,6 +9,7 @@ import RoleWorkspaceNavigation from "@/components/workspace/RoleWorkspaceNavigat
 import WorkspaceAssistant from "@/components/workspace/WorkspaceAssistant";
 import InesAssistant from "@/components/owner/InesAssistant";
 import NewRegistrationsAlert from "@/components/owner/NewRegistrationsAlert";
+import QuarantineAlert from "@/components/owner/QuarantineAlert";
 import { countUnreadRegistrationAlerts } from "@/lib/owner/registration-alerts";
 import { getUserPermissions, type Permission } from "@/lib/auth/permissions";
 import ReturnToSiteLink from "@/components/navigation/ReturnToSiteLink";
@@ -49,7 +50,7 @@ export default async function EspaceLayout({ children }: { children: ReactNode }
         </div>
       </header>
       <CollaboratorActivityTracker />
-      {role === "OWNER" ? <><NewRegistrationsAlert /><OwnerWorkspaceNavigation newRegistrationsCount={newRegistrationsCount} /></> : null}
+      {role === "OWNER" ? <><QuarantineAlert /><NewRegistrationsAlert /><OwnerWorkspaceNavigation newRegistrationsCount={newRegistrationsCount} /></> : null}
       {role === "ADMIN" ? <AdminWorkspaceNavigation permissions={adminPermissions} /> : null}
       {workspaceRole ? <RoleWorkspaceNavigation role={workspaceRole} techSolutionsAllowed={consultantPermissions.includes("TECH_SOLUTIONS_MANAGE")} /> : null}
       <ContextBackButton />

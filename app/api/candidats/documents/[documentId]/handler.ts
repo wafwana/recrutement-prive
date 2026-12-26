@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { isIdentityUnlocked } from "@/lib/mission-lock";
 import { NextResponse } from "next/server";
 import { hasPermission } from "@/lib/auth/permissions";
+import { isDocumentQuarantined } from "@/lib/security/document-quarantine";
 
 export async function handleGetCandidateDocument(
   documentId: string,
@@ -31,11 +32,17 @@ export async function handleGetCandidateDocument(
 
   const document = await prisma.candidateDocument.findUnique({
     where: { id: documentId },
-    select: { id: true, name: true, type: true, docType: true, fileData: true, candidateId: true, candidate: { select: { id: true, userId: true } } },
+    select: { id: true, name: true, type: true, docType: true, fileData: true, analysis: true, folderPath: true, candidateId: true, candidate: { select: { id: true, userId: true } } },
   });
 
   if (!document || !document.fileData) {
     return NextResponse.json({ error: "Document non trouvé" }, { status: 404 });
+  }
+  if (isDocumentQuarantined(document)) {
+    return NextResponse.json(
+      { error: "Document en attente de contrôle antivirus : il n'est pas encore consultable ni téléchargeable." },
+      { status: 423 },
+    );
   }
 
   if (userRole === "CANDIDAT") {

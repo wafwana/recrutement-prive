@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import ProfileForm from "./ProfileForm";
 import DocumentManager from "./DocumentManager";
+import { candidateCompleteness, educationFromPreferences } from "@/lib/candidate/completeness";
 import ApplicationsList from "./ApplicationsList";
 import CandidateJobApplication from "./CandidateJobApplication";
 import CandidateJobMatches from "./CandidateJobMatches";
@@ -215,6 +216,12 @@ export default async function CandidatPage({ searchParams }: Props) {
         </div>
         <div className="flex flex-col items-end gap-3"><div className="border border-white/10 px-5 py-4 text-right text-[10px] uppercase tracking-[0.18em] text-white/45">{session.user.email}</div><a href="#rectifier-mon-espace" className="border border-[#F97316] px-5 py-3 text-[10px] uppercase tracking-[0.18em] text-[#F97316]">✏️ Rectifier mon espace candidat</a></div>
       </div>
+
+      {(() => { const c = candidateCompleteness(documents.map((d) => d.docType)); const edu = educationFromPreferences(profile?.preferences); return (
+        <div className={c.complete && edu.level && edu.field ? "mt-10 border-2 border-emerald-500 bg-emerald-500/10 p-5" : "mt-10 border-2 border-[#F97316] bg-[#F97316]/10 p-5"}>
+          <p className="font-semibold text-white">{c.complete ? "✅ Dossier complet" : `⚠️ Document manquant : ${c.missing.map((m) => m.label).join(", ")}`}</p>
+          <p className="mt-2 text-sm text-white/70">CV et attestation de formation obligatoires · diplôme scolaire non obligatoire · niveau d&apos;études : {edu.level || "à indiquer"} · domaine : {edu.field || "à indiquer (en quoi)"}. Validation une fois le dossier complet.</p>
+        </div> ); })()}
 
       <div className="mt-12 grid gap-px bg-white/10 md:grid-cols-3">
         {stats.map(([label, value, description]) => (

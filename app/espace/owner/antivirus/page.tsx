@@ -23,11 +23,12 @@ export default async function AntivirusPage() {
           {ok
             ? "Scan propre prouvé : les inscriptions candidates avec CV peuvent reprendre."
             : configured
-              ? "Antivirus configuré mais scan non propre : le service ClamAV doit être démarré, à jour et joignable depuis la production. Les dépôts de CV restent bloqués par sécurité."
-              : "CLAMAV_HOST n'est pas posé en production : les dépôts de CV restent bloqués par sécurité. Posez CLAMAV_HOST (+ CLAMAV_PORT si différent de 3310) dans les variables Production de Vercel, redéployez, puis revenez sur cette page."}
+              ? "Antivirus configuré mais scan non propre : le service ClamAV doit être démarré, à jour et joignable depuis la production. Les CV déposés sont en quarantaine, à accepter ou refuser dans « CV en attente de contrôle »."
+              : "CLAMAV_HOST n'est pas posé en production : les CV déposés partent en quarantaine, à accepter ou refuser dans « CV en attente de contrôle ». Posez CLAMAV_HOST (+ CLAMAV_PORT si différent de 3310) dans les variables Production de Vercel, redéployez, puis revenez sur cette page."}
         </p>
         <p className="mt-3 text-xs text-white/50">Configuré : {configured ? "oui" : "non"} · Statut : {scan?.status ?? "unavailable"}</p>
       </div>
+      <Link href="/espace/owner/cv-en-attente" className="mt-6 mr-3 inline-flex min-h-10 items-center bg-[#F97316] px-4 py-2 text-sm font-bold text-white">CV en attente de contrôle →</Link>
       <Link href="/espace/owner" className="mt-6 inline-flex min-h-10 items-center border border-white/20 px-4 py-2 text-sm text-white/80">← Retour espace OWNER</Link>
     </section>
   );

@@ -10,7 +10,7 @@ test("role workspaces get persistent navigation without changing the OWNER gate"
   const layout = read("app/espace/layout.tsx");
   assert.ok(layout.includes('import RoleWorkspaceNavigation from "@/components/workspace/RoleWorkspaceNavigation"'));
   assert.ok(layout.includes('import AdminWorkspaceNavigation from "@/components/admin/AdminWorkspaceNavigation"'));
-  assert.ok(layout.includes('role === "OWNER" ? <><NewRegistrationsAlert /><OwnerWorkspaceNavigation newRegistrationsCount={newRegistrationsCount} /></> : null'));
+  assert.ok(layout.includes('role === "OWNER" ? <><QuarantineAlert /><NewRegistrationsAlert /><OwnerWorkspaceNavigation newRegistrationsCount={newRegistrationsCount} /></> : null'));
   assert.ok(layout.includes('role === "ADMIN" ? <AdminWorkspaceNavigation permissions={adminPermissions} /> : null'));
   assert.ok(layout.includes("getUserPermissions(session.user.id)"));
   assert.ok(layout.includes("?? []"));
