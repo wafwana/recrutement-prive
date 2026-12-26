@@ -95,8 +95,8 @@ export async function acceptQuarantinedDocument(formData: FormData) {
     const missingLabel = completeness.missing.map((m) => m.label).join(", ");
     notifyUserAsync(doc!.candidate.userId, "decision", {
       subject: `Document manquant : ${missingLabel}`,
-      heading: "Votre dossier n'est pas encore complet",
-      paragraphs: [`Votre document déposé est accepté. Il manque encore : ${missingLabel}. Déposez-le dans Documents & CVs ; votre espace sera validé une fois complet. Le diplôme scolaire n'est pas obligatoire.`],
+      heading: "Votre espace est ouvert — attestation à ajouter",
+      paragraphs: [`Votre inscription est acceptée et votre espace est ouvert. Il reste simplement à ajouter plus tard : ${missingLabel}, depuis Documents & CVs, quand vous l'aurez. Aucune urgence, votre parcours continue ; la validation complète se fera ensuite. Le diplôme scolaire n'est pas obligatoire.`],
       ctaLabel: "Compléter mon dossier",
       ctaPath: "/espace/candidat",
     });

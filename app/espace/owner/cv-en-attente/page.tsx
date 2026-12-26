@@ -39,11 +39,11 @@ export default async function CvEnAttentePage({
         « Accepter » relance le scan : propre = activé. Si le scan est indisponible, vous pouvez accepter par
         décision OWNER tracée, en connaissance de cause. Refus motivé = candidat prévenu.
         Accepter un CV ne valide pas encore l&apos;espace complet : si l&apos;attestation de formation manque,
-        le candidat est prévenu et la validation de l&apos;espace attendra le dossier complet.
+        le candidat est prévenu de l&apos;ajouter plus tard, son espace reste ouvert et la validation complète se fera ensuite.
       </p>
       <div id="resultat">
       {params.resultat === "accepte" && <p role="status" className="mt-6 border-2 border-emerald-500 bg-emerald-500/10 p-4 font-semibold text-white">✅ Document accepté et activé, candidat prévenu. La carte a disparu de la liste ci-dessous.</p>}
-      {params.resultat === "accepte-incomplet" && <p role="status" className="mt-6 border-2 border-emerald-500 bg-emerald-500/10 p-4 font-semibold text-white">✅ Document accepté et activé, candidat prévenu. ⚠️ Dossier encore incomplet : il manque {params.manquant ?? "un document obligatoire"} — le candidat a reçu la notification du document manquant ; l&apos;espace sera validé une fois complet (diplôme scolaire non obligatoire).</p>}
+      {params.resultat === "accepte-incomplet" && <p role="status" className="mt-6 border-2 border-emerald-500 bg-emerald-500/10 p-4 font-semibold text-white">✅ Document accepté et activé, candidat prévenu. ⚠️ Dossier encore incomplet : il manque {params.manquant ?? "un document obligatoire"} — le candidat a reçu une relance douce pour l&apos;ajouter plus tard, son espace est ouvert ; validation complète ensuite (diplôme scolaire non obligatoire).</p>}
       {params.resultat === "refuse" && <p role="status" className="mt-6 border-2 border-[#F97316] bg-[#F97316]/10 p-4 font-semibold text-white">Document refusé, candidat prévenu avec le motif.</p>}
       {params.resultat === "infecte" && <p role="alert" className="mt-6 border-2 border-red-400 bg-red-400/10 p-4 font-semibold text-white">⛔ Fichier infecté : contenu supprimé définitivement, candidat prévenu.</p>}
       {params.erreur === "scan-indisponible" && <p role="alert" className="mt-6 border-2 border-[#F97316] bg-[#F97316]/10 p-4 font-semibold text-white">⚠️ Scan antivirus indisponible : le document reste en quarantaine, rien n&apos;a été accepté. Cliquez le bouton orange « Accepter malgré scan indisponible » sur la carte ci-dessous pour accepter par décision OWNER tracée.</p>}
@@ -64,7 +64,7 @@ export default async function CvEnAttentePage({
                 <p className="mt-3 border border-[#F97316]/60 bg-[#F97316]/10 p-3 text-sm font-semibold text-white">
                   ⚠️ Dossier incomplet : il manque {completeness.missing.map((m) => m.label).join(", ")}.
                   Vous pouvez quand même accepter ce document maintenant ; le candidat sera prévenu du document
-                  manquant et l&apos;espace ne sera validé qu&apos;une fois complet.
+                  manquant à ajouter plus tard ; son espace reste ouvert, validation complète ensuite.
                 </p>
               )}
               <div className="mt-5 flex flex-wrap items-start gap-3">
