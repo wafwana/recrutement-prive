@@ -112,6 +112,23 @@ export default function InscriptionPage() {
             />
           </label>
 
+          <div className="grid gap-4 sm:grid-cols-2">
+            <label className="block text-xs uppercase tracking-[0.18em] text-white/40">
+              Niveau d&apos;études *
+              <select name="educationLevel" required defaultValue="" className="mt-2 w-full border border-white/10 bg-[#111] px-4 py-3 text-sm text-white outline-none">
+                <option value="" disabled>Choisissez votre niveau</option>
+                <option>Sans diplôme</option><option>CAP / BEP</option><option>Bac</option>
+                <option>Bac+2</option><option>Bac+3 (Licence)</option><option>Bac+5 (Master)</option>
+                <option>Doctorat</option><option>Formation professionnelle / certifiante</option>
+              </select>
+            </label>
+            <label className="block text-xs uppercase tracking-[0.18em] text-white/40">
+              Domaine d&apos;études / formation — en quoi ? *
+              <input name="educationField" type="text" required maxLength={120} placeholder="ex: ressources humaines, commerce, informatique" className="mt-2 w-full border border-white/10 bg-transparent px-4 py-3 text-sm text-white outline-none" />
+            </label>
+          </div>
+          <p className="text-xs leading-6 text-white/45">Diplôme scolaire non obligatoire. Attestation de formation obligatoire : vous pourrez la déposer dans votre espace candidat juste après l&apos;inscription.</p>
+
           <label className="block text-xs uppercase tracking-[0.18em] text-white/60">
             CV obligatoire *
             <input

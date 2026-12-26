@@ -38,6 +38,7 @@ export default async function CvEnAttentePage({
       {params.resultat === "refuse" && <p role="status" className="mt-6 border-2 border-[#F97316] bg-[#F97316]/10 p-4 font-semibold text-white">Document refusé, candidat prévenu avec le motif.</p>}
       {params.resultat === "infecte" && <p role="alert" className="mt-6 border-2 border-red-400 bg-red-400/10 p-4 font-semibold text-white">⛔ Fichier infecté : contenu supprimé définitivement, candidat prévenu.</p>}
       {params.erreur === "scan-indisponible" && <p role="alert" className="mt-6 border-2 border-[#F97316] bg-[#F97316]/10 p-4 font-semibold text-white">⚠️ Scan antivirus indisponible : le document reste en quarantaine. Vous pouvez attendre le service, ou accepter par décision OWNER tracée avec le bouton orange ci-dessous.</p>}
+      {params.erreur === "dossier-incomplet" && <p role="alert" className="mt-6 border-2 border-[#F97316] bg-[#F97316]/10 p-4 font-semibold text-white">⚠️ Dossier incomplet : validation seulement quand l&apos;espace est complet (CV + attestation de formation ; diplôme scolaire non obligatoire). Le candidat a été prévenu du document manquant, nommé précisément.</p>}
       {params.erreur === "motif-requis" && <p role="alert" className="mt-6 border-2 border-red-400 bg-red-400/10 p-4 font-semibold text-white">Écrivez le motif du refus, le candidat le recevra.</p>}
       {docs.length === 0 ? (
         <p className="mt-10 border border-white/10 p-6 text-white/70">✅ Aucun CV en attente de contrôle. Tout est à jour.</p>

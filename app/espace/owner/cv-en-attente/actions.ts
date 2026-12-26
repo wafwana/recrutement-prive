@@ -7,6 +7,8 @@ import { prisma } from "@/lib/prisma";
 import { scanBufferWithClamAV } from "@/lib/security/file-scan";
 import { QUARANTINE_FOLDER } from "@/lib/security/document-quarantine";
 import { notifyUserAsync } from "@/lib/notifications/service";
+import { candidateCompleteness, educationFieldInCv, educationFromPreferences } from "@/lib/candidate/completeness";
+import { extractTextFromCvBuffer } from "@/lib/cv/analyzer";
 
 async function requireOwner() {
   const session = await auth();
@@ -19,7 +21,7 @@ async function loadQuarantined(documentId: string) {
     where: { id: documentId, folderPath: { startsWith: QUARANTINE_FOLDER } },
     select: {
       id: true, name: true, docType: true, fileData: true, candidateId: true,
-      candidate: { select: { userId: true, user: { select: { name: true } } } },
+      candidate: { select: { userId: true, preferences: true, user: { select: { name: true } }, documents: { select: { docType: true, fileData: true } } } },
     },
   });
 }
@@ -45,6 +47,20 @@ export async function acceptQuarantinedDocument(formData: FormData) {
   const force = String(formData.get("force") ?? "") === "1";
   const doc = await loadQuarantined(documentId);
   if (!doc || !doc.fileData) redirect("/espace/owner/cv-en-attente?erreur=introuvable");
+  // OWNER valide seulement quand l'espace est complet (CV + attestation
+  // de formation ; diplôme scolaire non obligatoire).
+  const completeness = candidateCompleteness(doc!.candidate.documents.filter((d) => d.fileData).map((d) => d.docType));
+  if (!completeness.complete) {
+    const missingLabel = completeness.missing.map((m) => m.label).join(", ");
+    notifyUserAsync(doc!.candidate.userId, "decision", {
+      subject: `Document manquant : ${missingLabel}`,
+      heading: "Votre dossier n'est pas encore complet",
+      paragraphs: [`Il manque : ${missingLabel}. Déposez-le dans Documents & CVs ; votre dossier sera validé une fois complet. Le diplôme scolaire n'est pas obligatoire.`],
+      ctaLabel: "Compléter mon dossier",
+      ctaPath: "/espace/candidat",
+    });
+    redirect("/espace/owner/cv-en-attente?erreur=dossier-incomplet");
+  }
   const scan = await scanBufferWithClamAV(Buffer.from(doc!.fileData!));
   if (scan.status === "infected") {
     await prisma.candidateDocument.update({
@@ -84,6 +100,25 @@ export async function acceptQuarantinedDocument(formData: FormData) {
     }),
   ]);
   notifyCandidate(doc!.candidate.userId, true);
+  // Cohérence niveau/domaine vérifiée avec le CV : signalée, jamais bloquante.
+  if (doc!.docType === "CV") {
+    const edu = educationFromPreferences(doc!.candidate.preferences);
+    const text = await extractTextFromCvBuffer(Buffer.from(doc!.fileData!), "application/pdf", doc!.name).catch(() => null);
+    if (!edu.level || !edu.field || educationFieldInCv(edu.field, text) === false) {
+      await prisma.ownerNotification.create({ data: {
+        title: "⚠️ Cohérence études/CV à vérifier",
+        message: `${doc!.candidate.user.name} : niveau « ${edu.level || "manquant"} », domaine « ${edu.field || "manquant"} » non retrouvé tel quel dans le CV. À vérifier, dépôt non bloqué.`,
+        senderRole: "SYSTEM",
+      } }).catch(() => undefined);
+      notifyUserAsync(doc!.candidate.userId, "decision", {
+        subject: "Vérifiez votre niveau et domaine d'études",
+        heading: "Cohérence à vérifier",
+        paragraphs: ["Votre domaine d'études déclaré n'a pas été retrouvé tel quel dans votre CV. Rectifiez votre espace candidat si besoin ; votre dépôt n'est pas bloqué."],
+        ctaLabel: "Rectifier mon espace",
+        ctaPath: "/espace/candidat",
+      });
+    }
+  }
   revalidatePath("/espace/owner/cv-en-attente");
   redirect("/espace/owner/cv-en-attente?resultat=accepte");
 }

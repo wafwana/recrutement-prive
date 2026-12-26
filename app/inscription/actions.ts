@@ -27,6 +27,11 @@ export async function registerCandidate(formData: FormData) {
     const country = String(formData.get("country") ?? "France").trim();
     const phonePrefix = String(formData.get("phonePrefix") ?? "+33").trim();
     const phoneInput = String(formData.get("phone") ?? "").trim();
+    const educationLevel = String(formData.get("educationLevel") ?? "").trim().slice(0, 80);
+    const educationField = String(formData.get("educationField") ?? "").trim().slice(0, 120);
+    if (!educationLevel || !educationField) {
+      return { ok: false, error: "Indiquez votre niveau d'études et votre domaine (en quoi) : ils seront vérifiés avec votre CV." };
+    }
     const cv = formData.get("cv");
 
     if (!(cv instanceof File) || cv.size === 0) {
@@ -85,6 +90,7 @@ export async function registerCandidate(formData: FormData) {
             country: country || "France",
             phonePrefix: phonePrefix || "+33",
             phone: fullPhone,
+            preferences: { educationLevel, educationField },
           } },
         },
         include: { candidat: true },
@@ -124,6 +130,14 @@ export async function registerCandidate(formData: FormData) {
     });
 
     notifyUserAsync(created.id, "inscription", registrationCandidateContent(), { dedupeKey: `inscription:candidate:${created.id}` });
+    // Document manquant nommé directement au candidat : attestation obligatoire.
+    notifyUserAsync(created.id, "decision", {
+      subject: "Document manquant : attestation de formation",
+      heading: "Il manque votre attestation de formation",
+      paragraphs: ["Votre espace est ouvert. Pour compléter votre dossier, déposez votre attestation de formation dans Documents & CVs. Le diplôme scolaire n'est pas obligatoire. Votre dossier sera validé une fois complet."],
+      ctaLabel: "Déposer mon attestation",
+      ctaPath: "/espace/candidat",
+    }, { dedupeKey: `missing-attestation:${created.id}` });
     if (quarantined) {
       notifyUserAsync(created.id, "decision", {
         subject: "Votre espace candidat est ouvert, CV bien reçu",
