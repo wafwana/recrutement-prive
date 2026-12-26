@@ -8,11 +8,49 @@ import { buildCandidateFolderFromAnalysis, resolveCvTaxonomySelection } from "@/
 import { readBatchOffset, writeBatchOffset } from "@/lib/sourcing/batch-state";
 import { selectBatchWindow } from "@/lib/sourcing/batch-window";
 import { ingestAnalyzedCvIntakes } from "@/lib/sourcing/ingest";
+import { scanBufferWithClamAV } from "@/lib/security/file-scan";
+import { QUARANTINE_FOLDER } from "@/lib/security/document-quarantine";
 
 export async function GET(request: Request) {
   const authHeader = request.headers.get("authorization");
   if (!process.env.CRON_SECRET || authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
     return NextResponse.json({ error: "Non autorisé." }, { status: 401 });
+  }
+
+  // Rescan automatique des documents en quarantaine dès que l'antivirus répond.
+  const quarantinedDocs = await prisma.candidateDocument.findMany({
+    where: { folderPath: { startsWith: QUARANTINE_FOLDER }, fileData: { not: null } },
+    take: 20,
+    select: { id: true, name: true, docType: true, fileData: true, candidateId: true },
+  });
+  for (const doc of quarantinedDocs) {
+    if (!doc.fileData) continue;
+    const scan = await scanBufferWithClamAV(Buffer.from(doc.fileData));
+    if (scan.status === "clean") {
+      await prisma.candidateDocument.update({
+        where: { id: doc.id },
+        data: {
+          folderPath: doc.docType === "CV" ? "CANDIDATS/A_CLASSER/A_VERIFIER/CV" : "CANDIDATS/A_CLASSER/A_VERIFIER",
+          analysis: { antivirus: { status: "CLEAN", scannedAt: new Date().toISOString() } },
+          isPrimaryCv: doc.docType === "CV",
+        },
+      });
+      await prisma.ownerNotification.create({ data: {
+        title: "✅ Document sorti de quarantaine antivirus",
+        message: `Document ${doc.name} contrôlé propre : il est maintenant actif.`,
+        senderRole: "SYSTEM",
+      } }).catch(() => undefined);
+    } else if (scan.status === "infected") {
+      await prisma.candidateDocument.update({
+        where: { id: doc.id },
+        data: { fileData: null, isPrimaryCv: false, analysis: { antivirus: { status: "INFECTED", scannedAt: new Date().toISOString() } } },
+      });
+      await prisma.ownerNotification.create({ data: {
+        title: "⛔ Document infecté bloqué définitivement",
+        message: `Document ${doc.name} infecté : contenu supprimé, quarantaine définitive.`,
+        senderRole: "SYSTEM",
+      } }).catch(() => undefined);
+    }
   }
 
   const candidateWhere = {
@@ -37,7 +75,7 @@ export async function GET(request: Request) {
         include: {
           primaryCategory: { select: { code: true } },
           documents: {
-            where: { docType: "CV" },
+            where: { docType: "CV", NOT: { folderPath: { startsWith: QUARANTINE_FOLDER } } },
             orderBy: { createdAt: "desc" },
             take: 1,
             select: { id: true, name: true, fileData: true, type: true, analysis: true, analyzedAt: true, folderPath: true },

@@ -17,7 +17,14 @@ test("anti-régression : la CI lance les parcours critiques avant fusion",()=>{
 test("anti-régression inscription candidat CV : obligatoire, antivirus explicite, jamais silencieux",()=>{
   const actions=read("app/inscription/actions.ts");
   assert.match(actions,/CV manquant/);
-  assert.match(actions,/contrôle antivirus est temporairement indisponible/);
+  // Règle OWNER 26/12 : antivirus indisponible ne bloque plus l'inscription,
+  // CV en quarantaine, jamais partagé avant scan propre.
+  assert.match(actions,/quarantined = true/);
+  assert.doesNotMatch(actions,/registration blocked/);
+  assert.match(read("lib/security/document-quarantine.ts"),/CV bien reçu, contrôle de sécurité en cours/);
+  assert.match(read("app/api/candidats/documents/[documentId]/handler.ts"),/isDocumentQuarantined/);
+  assert.match(read("app/api/cron/cv-rematch/route.ts"),/quarantinedDocs/);
+  assert.match(read("app/espace/candidat/actions.ts"),/document quarantined/);
   assert.match(read("lib/security/file-scan.ts"),/isFileScanConfigured/);
   assert.match(read("app/espace/owner/antivirus/page.tsx"),/État antivirus/);
 });

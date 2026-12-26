@@ -7,6 +7,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { validateUploadedDocument } from "@/lib/security/file-validation";
 import { requireFileScanInProduction, scanBufferWithClamAV } from "@/lib/security/file-scan";
+import { QUARANTINE_FOLDER, QUARANTINE_MESSAGE, quarantineAnalysis } from "@/lib/security/document-quarantine";
 import { applyCandidateToJob } from "@/lib/candidate-application";
 import { analyzeCvDocument, extractTextFromCvBuffer } from "@/lib/cv/analyzer";
 import { detectDocumentFormat, MIME_BY_FORMAT, resolveCandidateDocType } from "@/lib/cv/document-kind";
@@ -152,7 +153,8 @@ export async function deleteCandidateDocument(documentId: string) {
 
 export async function uploadCandidateDocument(formData: FormData): Promise<{ ok: boolean; message: string }> {
   try {
-    await uploadCandidateDocumentInner(formData);
+    const quarantined = await uploadCandidateDocumentInner(formData);
+    if (quarantined) return { ok: true, message: QUARANTINE_MESSAGE };
     return { ok: true, message: "Document ajouté. Si c'est un CV, vérifiez la proposition d'intégration ci-dessous : rien n'est ajouté à votre profil sans votre validation." };
   } catch (error) {
     // Ne jamais laisser Next masquer le message en production (digest anglais) :
@@ -204,14 +206,15 @@ async function uploadCandidateDocumentInner(formData: FormData) {
 
   const name = docName || file.name;
 
+  let quarantined = false;
   if (requireFileScanInProduction()) {
     const scan = await scanBufferWithClamAV(buffer);
     if (scan.status === "infected") throw new Error("Le document a été bloqué par le contrôle de sécurité.");
     if (scan.status === "unavailable") {
-      // Production uploads must fail closed when malware scanning cannot be completed.
-      // Do not persist a candidate document without a confirmed clean scan.
-      console.error("[uploadCandidateDocument] antivirus unavailable; upload blocked", scan.reason);
-      throw new Error("Le contrôle antivirus est temporairement indisponible. Votre document n’a pas été enregistré. Réessayez ultérieurement.");
+      // Règle OWNER : dépôt accepté, document en quarantaine, jamais
+      // extrait, analysé, partagé ni téléchargeable avant scan propre.
+      console.error("[uploadCandidateDocument] antivirus unavailable; document quarantined", scan.reason);
+      quarantined = true;
     }
   }
 
@@ -219,7 +222,7 @@ async function uploadCandidateDocumentInner(formData: FormData) {
   // Type documentaire : choix explicite de l'utilisateur d'abord ; sans
   // type explicite (anciens clients), repli sur le score de contenu local.
   // Le nom de fichier et l'intitulé ne décident plus jamais du type.
-  const fallbackText = explicitDocType
+  const fallbackText = explicitDocType || quarantined
     ? null
     : await extractTextFromCvBuffer(buffer, mimeType, file.name).catch(() => null);
   const resolvedType = resolveCandidateDocType({ explicitDocType, text: fallbackText });
@@ -227,7 +230,7 @@ async function uploadCandidateDocumentInner(formData: FormData) {
   const isCv = resolvedType.docType === "CV";
 
   let docType: string = resolvedType.docType;
-  let folderPath = isCv ? "CANDIDATS/A_CLASSER/A_VERIFIER/CV" : "CANDIDATS/A_CLASSER/A_VERIFIER";
+  let folderPath = quarantined ? QUARANTINE_FOLDER : isCv ? "CANDIDATS/A_CLASSER/A_VERIFIER/CV" : "CANDIDATS/A_CLASSER/A_VERIFIER";
   let analysis: Awaited<ReturnType<typeof analyzeCvDocument>> = null;
   let analyzedAt: Date | undefined;
   let isPrimaryCv = false;
@@ -243,6 +246,7 @@ async function uploadCandidateDocumentInner(formData: FormData) {
       type: mimeType,
       docType,
       folderPath,
+      analysis: quarantined ? quarantineAnalysis() : undefined,
       isPrimaryCv: false,
     },
     select: { id: true },
@@ -270,8 +274,15 @@ async function uploadCandidateDocumentInner(formData: FormData) {
     console.warn("[uploadCandidateDocument] unable to record upload provenance", auditError instanceof Error ? auditError.name : "UnknownError");
   }
 
+  if (quarantined) {
+    await prisma.ownerNotification.create({ data: {
+      title: "⚠️ Document en quarantaine antivirus",
+      message: `Document ${name.slice(0, 120)} en attente de contrôle antivirus : ni partagé ni analysé avant un scan propre. Vérifiez État antivirus.`,
+      senderRole: "CANDIDAT",
+    } }).catch(() => undefined);
+  }
   try {
-    if (isCv) {
+    if (isCv && !quarantined) {
     const taxonomyRows = await prisma.jobCategory.findMany({
       where: { isActive: true },
       select: { code: true, name: true, parent: { select: { code: true } } },
@@ -433,6 +444,7 @@ async function uploadCandidateDocumentInner(formData: FormData) {
   }
 
   try { revalidatePath("/espace/candidat"); } catch { /* test context */ }
+  return quarantined;
 }
 
 export async function applyToJob(jobId: string, notes?: string) {

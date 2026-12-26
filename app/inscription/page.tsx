@@ -56,7 +56,7 @@ export default function InscriptionPage() {
       return;
     }
 
-    setStatus("✅ Compte créé. Connexion à votre espace candidat…");
+    setStatus("warning" in result && result.warning ? `✅ ${result.warning}` : "✅ Compte créé. Connexion à votre espace candidat…");
     const email = String(formData.get("email") ?? "");
     let signInResult: Awaited<ReturnType<typeof signIn>>;
     try {

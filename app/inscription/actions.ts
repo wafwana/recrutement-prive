@@ -8,6 +8,7 @@ import { validateUploadedDocument } from "@/lib/security/file-validation";
 import { requireFileScanInProduction, scanBufferWithClamAV } from "@/lib/security/file-scan";
 import { notifyUserAsync, registrationCandidateContent } from "@/lib/notifications/service";
 import { createRegistrationAlertTx } from "@/lib/owner/registration-alerts";
+import { QUARANTINE_FOLDER, QUARANTINE_MESSAGE, quarantineAnalysis } from "@/lib/security/document-quarantine";
 
 const registerSchema = z.object({
   name: z.string().trim().min(2, "Le nom doit comporter au moins 2 caractères.").max(100, "Le nom est trop long (100 caractères maximum)."),
@@ -45,14 +46,17 @@ export async function registerCandidate(formData: FormData) {
     if (!validation.ok) return { ok: false, error: validation.error };
 
     const buffer = Buffer.from(await cv.arrayBuffer());
+    let quarantined = false;
     if (requireFileScanInProduction()) {
       const scan = await scanBufferWithClamAV(buffer);
       if (scan.status === "infected") {
         return { ok: false, error: "Le CV a été bloqué par le contrôle de sécurité." };
       }
       if (scan.status === "unavailable") {
-        console.error("[registerCandidate] antivirus unavailable; registration blocked", scan.reason);
-        return { ok: false, error: "Le contrôle antivirus est temporairement indisponible. Votre CV n’a pas été enregistré. Réessayez ultérieurement." };
+        // Règle OWNER : rien ne doit empêcher la mise du CV. Compte créé,
+        // CV en quarantaine (jamais partagé/analysé avant scan propre).
+        console.error("[registerCandidate] antivirus unavailable; CV quarantined", scan.reason);
+        quarantined = true;
       }
     }
 
@@ -93,8 +97,9 @@ export async function registerCandidate(formData: FormData) {
           fileData: buffer,
           type: cv.type,
           docType: "CV",
-          folderPath: "CANDIDATS/A_CLASSER/A_VERIFIER/CV",
-          isPrimaryCv: true,
+          folderPath: quarantined ? QUARANTINE_FOLDER : "CANDIDATS/A_CLASSER/A_VERIFIER/CV",
+          analysis: quarantined ? quarantineAnalysis() : undefined,
+          isPrimaryCv: !quarantined,
         },
       });
       await tx.auditLog.create({
@@ -108,11 +113,18 @@ export async function registerCandidate(formData: FormData) {
         },
       });
       await createRegistrationAlertTx(tx, "CANDIDAT", name, user.id);
+      if (quarantined) {
+        await tx.ownerNotification.create({ data: {
+          title: "⚠️ CV en quarantaine antivirus",
+          message: `Nouveau candidat ${name} : CV en attente de contrôle antivirus. Il ne sera ni partagé ni analysé avant un scan propre. Vérifiez État antivirus.`,
+          senderName: name, senderRole: "CANDIDAT",
+        } });
+      }
       return user;
     });
 
     notifyUserAsync(created.id, "inscription", registrationCandidateContent(), { dedupeKey: `inscription:candidate:${created.id}` });
-    return { ok: true, email: created.email };
+    return { ok: true, email: created.email, warning: quarantined ? QUARANTINE_MESSAGE : undefined };
   } catch (error) {
     console.error("[registerCandidate] error:", error instanceof Error ? error.name : "UnknownError");
     return { ok: false, error: "Une erreur est survenue lors de la création du compte. Votre inscription n’a pas été finalisée." };
