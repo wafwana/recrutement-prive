@@ -15,6 +15,7 @@ import {
 // par Ines crée le dossier (entreprise suspendue + offre brouillon interne)
 // exactement comme le bouton d'intégration du vivier, rien n'est recréé.
 import { POST as integrateExternalOffer } from "@/app/api/owner/offres-vivier/[id]/integrate/route";
+import { createOwnerAlert } from "@/lib/owner/alertes-ines";
 
 // Ines trouvailles : OWNER seul, revérifié en base, fail-closed.
 // Aucun contact automatique, aucune identité exposée, refus motivé journalisé.
@@ -37,6 +38,18 @@ async function journal(actorId: string, input: TrouvailleDecisionInput, extra: R
   await prisma.auditLog.create({
     data: { actorUserId: actorId, actorRole: "OWNER", ...buildTrouvailleJournal(input, extra) },
   });
+  // Alerte Ines : l'évolution (dossier créé / refus) reste visible dans le
+  // centre d'alertes OWNER, sans jamais bloquer la décision.
+  await createOwnerAlert(
+    input.decision === "ACCEPT" ? "DOSSIER" : "EVOLUTION",
+    input.decision === "ACCEPT"
+      ? `Dossier créé depuis une trouvaille ${input.kind === "OFFER" ? "offre" : "profil"}`
+      : `Trouvaille ${input.kind === "OFFER" ? "offre" : "profil"} refusée`,
+    input.decision === "ACCEPT"
+      ? "Processus lancé : matching et propositions anonymisées existants, aucun contact automatique. Dossier dans « Dossiers en cours »."
+      : "Refus motivé journalisé, aucun contact pris.",
+    input.id,
+  ).catch(() => undefined);
 }
 
 export async function POST(request: Request) {

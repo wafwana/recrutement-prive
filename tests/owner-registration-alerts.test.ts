@@ -33,7 +33,7 @@ test("branchements inscription candidat/entreprise/formateur/apporteur/partenair
 });
 
 test("visibilité OWNER : bannière, badge nav, page, marquage lu OWNER seul", () => {
-  assert.match(read("app/espace/layout.tsx"), /role === "OWNER" \? <><NewRegistrationsAlert \/>/);
+  assert.match(read("app/espace/layout.tsx"), /role === "OWNER" \? <><OwnerAlertsBanner \/>/);
   assert.match(read("components/owner/OwnerWorkspaceNavigation.tsx"), /Nouvelles inscriptions/);
   assert.match(read("components/owner/NewRegistrationsAlert.tsx"), /Ouvrir la fiche/);
   assert.match(read("app/espace/owner/nouvelles-inscriptions/page.tsx"), /role !== "OWNER"/);
