@@ -40,6 +40,10 @@ test("qualification et acceptation utilisent la même normalisation (anti-régre
   assert.match(integrate, /normalizeTaxonomyPair/);
   assert.doesNotMatch(integrate, /La sous-catégorie ne correspond pas/);
   assert.match(integrate, /categoryCode: pair\.categoryCode/);
+  // Deuxième capture : qualification non confirmée ne bloque plus l'OWNER.
+  assert.doesNotMatch(integrate, /La qualification métier doit être confirmée/);
+  assert.match(integrate, /metierAPreciser/);
+  assert.match(integrate, /métier à préciser/);
   const buttons = readFileSync("components/owner/TrouvailleDecisionButtons.tsx", "utf8");
   assert.match(buttons, /En cours…/);
   assert.match(buttons, /role="alert"/);

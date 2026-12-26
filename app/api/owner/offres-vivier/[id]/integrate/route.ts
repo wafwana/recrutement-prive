@@ -34,10 +34,11 @@ export async function POST(_request: Request, { params }: RouteParams) {
   if (!["QUALIFIED", "MATCHING"].includes(offer.status)) {
     return NextResponse.json({ error: "Seules les offres qualifiées et matchées peuvent être intégrées." }, { status: 409 });
   }
+  // Décision OWNER = autorité : qualification/catégorie absentes ou non
+  // confirmées ne bloquent jamais l'acceptation. Le dossier naît avec
+  // « métier à préciser », visible et complétable ensuite.
   const qualification = asRecord(rawData.qualification);
-  if (qualification.inPlatformScope !== true || !offer.categoryCode) {
-    return NextResponse.json({ error: "La qualification métier doit être confirmée avant intégration." }, { status: 422 });
-  }
+  const qualificationConfirmed = qualification.inPlatformScope === true && Boolean(offer.categoryCode);
   const companyName = offer.companyName?.trim();
   if (!companyName) return NextResponse.json({ error: "Le nom de l’entreprise source est absent. Complète et vérifie la provenance avant intégration." }, { status: 422 });
 
@@ -49,9 +50,7 @@ export async function POST(_request: Request, { params }: RouteParams) {
     select: { id: true, code: true, parentId: true },
   });
   const pair = normalizeTaxonomyPair(taxonomyRows, offer.categoryCode, offer.subCategoryCode);
-  if (!pair.categoryId || !pair.categoryCode) {
-    return NextResponse.json({ error: "La catégorie métier de l’offre n’existe plus dans la taxonomie." }, { status: 422 });
-  }
+  const metierAPreciser = !pair.categoryCode || !qualificationConfirmed;
 
   const staleLockBefore = new Date(Date.now() - 5 * 60 * 1000);
   const lock = await prisma.externalJobOpportunity.updateMany({
@@ -127,6 +126,7 @@ export async function POST(_request: Request, { params }: RouteParams) {
               companyVerificationStatus: "PENDING_OWNER_REVIEW",
               jobPublicationStatus: "DRAFT",
               humanValidationRequired: true,
+              metierAPreciser,
             },
           },
         },
@@ -138,12 +138,12 @@ export async function POST(_request: Request, { params }: RouteParams) {
           action: "EXTERNAL_OFFER_INTEGRATED_AS_DRAFT",
           targetType: "JOB",
           targetId: job.id,
-          details: { externalOfferId: id, companyId: company.id, source: offer.source, status: "DRAFT", companyStatus: "SUSPENDED", publicExposure: false, categoryCode: pair.categoryCode, subCategoryCode: pair.subCategoryCode, taxonomyCorrected: pair.corrected },
+          details: { externalOfferId: id, companyId: company.id, source: offer.source, status: "DRAFT", companyStatus: "SUSPENDED", publicExposure: false, categoryCode: pair.categoryCode, subCategoryCode: pair.subCategoryCode, taxonomyCorrected: pair.corrected, metierAPreciser },
         },
       });
       return { job, companyId: company.id, integratedAt };
     });
-    return NextResponse.json({ ok: true, alreadyIntegrated: false, ...result, message: "Brouillon interne créé. L’entreprise reste suspendue et l’offre n’est pas publiée." });
+    return NextResponse.json({ ok: true, alreadyIntegrated: false, ...result, metierAPreciser, message: metierAPreciser ? "Dossier créé : métier à préciser, à compléter dans le dossier. L’entreprise reste suspendue et l’offre n’est pas publiée." : "Brouillon interne créé. L’entreprise reste suspendue et l’offre n’est pas publiée." });
   } catch (error) {
     await prisma.externalJobOpportunity.updateMany({
       where: { id, status: "INTEGRATING", updatedAt: lockedOffer.updatedAt },

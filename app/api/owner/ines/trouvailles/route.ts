@@ -82,7 +82,9 @@ export async function POST(request: Request) {
         decision: "ACCEPT",
         dossierHref: dossierHrefFor(input),
         message:
-          "Trouvaille acceptée : dossier créé directement (entreprise en attente de vérification, offre en brouillon interne, aucune publication, aucun contact automatique). Le processus est lancé ; le dossier est dans « Dossiers en cours ».",
+          payload.metierAPreciser === true
+            ? "Trouvaille acceptée : dossier créé directement, métier à préciser et à compléter dans le dossier. Le processus est lancé ; le dossier est dans « Dossiers en cours »."
+            : "Trouvaille acceptée : dossier créé directement (entreprise en attente de vérification, offre en brouillon interne, aucune publication, aucun contact automatique). Le processus est lancé ; le dossier est dans « Dossiers en cours ».",
       },
       { headers: { "Cache-Control": "no-store" } },
     );
