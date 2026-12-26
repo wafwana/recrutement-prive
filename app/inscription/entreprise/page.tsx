@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
 import { registerCompany } from "./actions";
 import { PHONE_COUNTRIES } from "@/lib/phone-countries";
 import { PASSWORD_REQUIREMENTS, validatePassword } from "@/lib/password-policy";
@@ -12,6 +12,9 @@ export default function InscriptionEntreprisePage() {
   const [error, setError] = useState<string | null>(null);
   const [password, setPassword] = useState("");
   const [pending, setPending] = useState(false);
+  const [status, setStatus] = useState<string | null>(null);
+  const errorRef = useRef<HTMLParagraphElement>(null);
+  useEffect(() => { if (error) errorRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }); }, [error]);
   const [siret, setSiret] = useState("");
   const [companyName, setCompanyName] = useState("");
   const [website, setWebsite] = useState("");
@@ -54,11 +57,13 @@ export default function InscriptionEntreprisePage() {
     }
 
     setPending(true);
+    setStatus("⏳ Informations reçues : vérification de l’entreprise et création du compte en cours, ne fermez pas cette page…");
 
     let result: Awaited<ReturnType<typeof registerCompany>>;
     try {
       result = await registerCompany(formData);
     } catch {
+      setStatus(null);
       setError("La création du compte a échoué. Vérifiez les informations et réessayez. Si le compte a peut-être déjà été créé, essayez d’abord de vous connecter.");
       setPending(false);
       return;
@@ -66,10 +71,12 @@ export default function InscriptionEntreprisePage() {
 
     if (!result.ok) {
       setError(result.error || "Impossible de créer le compte entreprise.");
+      setStatus(null);
       setPending(false);
       return;
     }
 
+    setStatus("✅ Compte entreprise créé. Connexion à votre espace entreprise…");
     const email = String(formData.get("email") ?? "");
     try {
       const signInResult = await signIn("credentials", {
@@ -276,11 +283,15 @@ export default function InscriptionEntreprisePage() {
           </div>
 
           {error ? (
-            <p role="alert" className="text-sm text-red-300">
+            <p ref={errorRef} role="alert" className="border border-red-500/40 bg-red-500/10 p-4 text-sm text-red-200">
               {error}
             </p>
           ) : null}
 
+          {status ? <p role="status" aria-live="polite" className="border border-emerald-500/30 bg-emerald-500/10 p-4 text-sm text-emerald-100">{status}</p> : null}
+          {!pending && !passwordVal.isValid ? (
+            <p className="text-xs leading-5 text-white/45">Pour activer le bouton : complétez le mot de passe selon les exigences ci-dessus{country.trim().toLocaleLowerCase("fr") === "france" && !siret ? " et saisissez le SIREN ou SIRET de l’entreprise" : ""}.</p>
+          ) : null}
           <button
             disabled={pending || !passwordVal.isValid}
             type="submit"

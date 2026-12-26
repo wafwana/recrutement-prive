@@ -10,12 +10,12 @@ import { notifyUserAsync, registrationCandidateContent } from "@/lib/notificatio
 import { createRegistrationAlertTx } from "@/lib/owner/registration-alerts";
 
 const registerSchema = z.object({
-  name: z.string().trim().min(2, "Le nom doit comporter au moins 2 caractères.").max(100),
+  name: z.string().trim().min(2, "Le nom doit comporter au moins 2 caractères.").max(100, "Le nom est trop long (100 caractères maximum)."),
   email: z.string().trim().email("Adresse email invalide.").toLowerCase(),
   password: z.string(),
-  country: z.string().trim().max(120).optional(),
+  country: z.string().trim().max(120, "Le pays est trop long (120 caractères maximum).").optional(),
   phonePrefix: z.string().trim().regex(/^\+\d{1,4}$/, "Préfixe téléphonique invalide.").optional(),
-  phone: z.string().trim().max(40).optional(),
+  phone: z.string().trim().max(40, "Le numéro de téléphone est trop long.").optional(),
 });
 
 export async function registerCandidate(formData: FormData) {
@@ -31,6 +31,10 @@ export async function registerCandidate(formData: FormData) {
     if (!(cv instanceof File) || cv.size === 0) {
       return { ok: false, error: "CV manquant" };
     }
+    const earlyParse = registerSchema.safeParse({ name, email, password, country, phonePrefix, phone: phoneInput });
+    if (!earlyParse.success) return { ok: false, error: earlyParse.error.issues[0]?.message || "Données d'inscription invalides." };
+    const earlyPass = validatePassword(password);
+    if (!earlyPass.isValid) return { ok: false, error: `Le mot de passe ne respecte pas les critères : ${earlyPass.errors.join(" ")}` };
     const validation = await validateUploadedDocument(cv, {
       allowedTypes: new Set([
         "application/pdf",
