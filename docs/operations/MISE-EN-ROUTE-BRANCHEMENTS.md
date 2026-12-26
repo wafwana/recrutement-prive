@@ -32,11 +32,28 @@ e-mail réel de test.
 Geste OWNER : poser `STRIPE_SECRET_KEY` et `STRIPE_WEBHOOK_SECRET`,
 paiement test puis remboursement test avant ouverture commerciale.
 
-## 5. ClamAV puis #478
-Geste OWNER : provisionner le service, poser `CLAMAV_HOST`
-(+ `CLAMAV_PORT` si différent), prouver scan propre et fichier de test
-détecté. Seulement ensuite : réaligner et fusionner #478. Fail-closed
-jamais contourné.
+## 5. ClamAV — inscriptions candidates bloquées tant qu'il n'est pas branché
+Constat 26/12/2026 : une candidate a reçu « Le contrôle antivirus est
+temporairement indisponible. Votre CV n'a pas été enregistré. » Cause :
+aucun service ClamAV joignable prouvé en production (`CLAMAV_HOST`
+absent ou service injoignable) et parseur de réponse corrigé dans la PR
+de réalignement #478. Fail-closed jamais contourné : sans antivirus,
+aucun CV n'entre.
+Geste OWNER unique, dans l'ordre :
+1. Héberger ClamAV (démon `clamd`, port 3310, signatures à jour par
+   `freshclam`) chez un hébergeur de votre choix — aucun achat sans
+   votre accord. Ne jamais exposer le port 3310 en accès libre sans
+   restriction : pare-feu ou réseau privé, le protocole n'a pas
+   d'authentification.
+2. Dans Vercel, projet Recrutement Privé, variables Production : poser
+   `CLAMAV_HOST` (adresse du service) et `CLAMAV_PORT` si différent de
+   3310, puis redéployer.
+3. Connecté OWNER, ouvrir `/api/owner/antivirus-status` : il doit
+   afficher `configured: true` et `status: "clean"` (aucun hôte ni
+   secret affiché). Sinon, le message dit quoi corriger.
+4. Tester une inscription candidate complète avec un vrai CV.
+Seulement après l'étape 3 verte : fusionner la PR de réalignement #478
+(couverture documents archivés, import CV OWNER, CV e-mail).
 
 ## 6. #476 consentement + vérification e-mail
 Geste OWNER : appliquer d'abord la migration additive en production via

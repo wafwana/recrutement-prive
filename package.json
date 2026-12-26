@@ -96,7 +96,8 @@
     "test:owner-registration-alerts": "node --import tsx --test tests/owner-registration-alerts.test.ts",
     "test:assistant-ia-technique": "node --import tsx --test tests/assistant-ia-technique.test.ts",
     "test:ines-trouvailles": "node --import tsx --test tests/ines-trouvailles.test.ts",
-    "test:parcours-retours-visibles": "node --import tsx --test tests/parcours-retours-visibles.test.ts"
+    "test:parcours-retours-visibles": "node --import tsx --test tests/parcours-retours-visibles.test.ts",
+    "test:file-scan": "node --import tsx --test tests/file-scan.test.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
