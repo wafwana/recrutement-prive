@@ -22,7 +22,7 @@ const FORMAT_BY_MIME = new Map<string, DocumentFormat>(
 );
 FORMAT_BY_MIME.set("text/markdown", "text");
 
-export const CANDIDATE_DOC_TYPES = ["CV", "DIPLOME", "CERTIFICAT", "IDENTITE", "AUTRE"] as const;
+export const CANDIDATE_DOC_TYPES = ["CV", "DIPLOME", "CERTIFICAT", "ATTESTATION", "IDENTITE", "AUTRE"] as const;
 export type CandidateDocType = (typeof CANDIDATE_DOC_TYPES)[number];
 const DOC_TYPES = new Set<string>(CANDIDATE_DOC_TYPES);
 

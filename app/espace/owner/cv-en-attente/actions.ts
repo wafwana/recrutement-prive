@@ -63,7 +63,14 @@ export async function acceptQuarantinedDocument(formData: FormData) {
       where: { id: doc!.id },
       data: {
         folderPath: doc!.docType === "CV" ? "CANDIDATS/A_CLASSER/A_VERIFIER/CV" : "CANDIDATS/A_CLASSER/A_VERIFIER",
-        analysis: { antivirus: { status: ownerOverride ? "OWNER_ACCEPTED_SCAN_UNAVAILABLE" : "CLEAN", scannedAt: new Date().toISOString(), decidedBy: ownerId } },
+        analysis: {
+          antivirus: { status: ownerOverride ? "OWNER_ACCEPTED_SCAN_UNAVAILABLE" : "CLEAN", scannedAt: new Date().toISOString(), decidedBy: ownerId },
+          // Diplômes/certificats/attestations : authenticité vérifiée
+          // seulement après acceptation OWNER tracée.
+          ...(["DIPLOME", "CERTIFICAT", "ATTESTATION"].includes(doc!.docType)
+            ? { authenticity: { status: "VERIFIED_BY_OWNER", decidedBy: ownerId, decidedAt: new Date().toISOString() } }
+            : {}),
+        },
         isPrimaryCv: doc!.docType === "CV",
       },
     }),

@@ -142,6 +142,7 @@ export default function DocumentManager({ documents }: { documents: Doc[] }) {
             <option value="CV">CV</option>
             <option value="DIPLOME">Diplôme</option>
             <option value="CERTIFICAT">Certificat</option>
+            <option value="ATTESTATION">Attestation (formation/diplôme)</option>
             <option value="IDENTITE">Pièce d’identité</option>
             <option value="AUTRE">Autre document</option>
           </select>
