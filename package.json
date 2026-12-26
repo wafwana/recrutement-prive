@@ -11,7 +11,7 @@
     "test:mission-lock": "node --conditions=react-server --import tsx --test tests/mission-lock.test.ts",
     "test:file-scan": "node --import tsx --test tests/file-scan.test.ts",
     "test:candidate-auth": "node --import tsx --test tests/candidate-auth.test.ts",
-    "test:candidate-flow": "node --import tsx --test tests/candidate-flow.test.ts",
+    "test:candidate-flow": "node --import tsx --test tests/candidate-flow.test.ts tests/critical-journeys-anti-regression.test.ts tests/file-scan.test.ts tests/parcours-retours-visibles.test.ts tests/antivirus-owner-page.test.ts",
     "test:company-flow": "node --import tsx --test tests/company-flow.test.ts",
     "test:company-application-pipeline": "node --import tsx --test tests/company-application-pipeline.test.ts",
     "test:company-registration": "node --import tsx --test tests/company-registration-form.test.ts tests/company-registration-real.test.ts tests/company-siret-rate-limit.test.ts",
@@ -97,7 +97,8 @@
     "test:owner-registration-alerts": "node --import tsx --test tests/owner-registration-alerts.test.ts",
     "test:assistant-ia-technique": "node --import tsx --test tests/assistant-ia-technique.test.ts",
     "test:ines-trouvailles": "node --import tsx --test tests/ines-trouvailles.test.ts",
-    "test:parcours-retours-visibles": "node --import tsx --test tests/parcours-retours-visibles.test.ts"
+    "test:parcours-retours-visibles": "node --import tsx --test tests/parcours-retours-visibles.test.ts",
+    "test:critical-journeys": "node --import tsx --test tests/critical-journeys-anti-regression.test.ts tests/file-scan.test.ts tests/parcours-retours-visibles.test.ts tests/antivirus-owner-page.test.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
