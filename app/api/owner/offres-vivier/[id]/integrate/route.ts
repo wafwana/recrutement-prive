@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { auth, getActiveSessionContext } from "@/auth";
 import { prisma } from "@/lib/prisma";
+import { normalizeTaxonomyPair } from "@/lib/taxonomy/normalize-pair";
 
 type RouteParams = { params: Promise<{ id: string }> };
 
@@ -33,21 +34,23 @@ export async function POST(_request: Request, { params }: RouteParams) {
   if (!["QUALIFIED", "MATCHING"].includes(offer.status)) {
     return NextResponse.json({ error: "Seules les offres qualifiées et matchées peuvent être intégrées." }, { status: 409 });
   }
+  // Décision OWNER = autorité : qualification/catégorie absentes ou non
+  // confirmées ne bloquent jamais l'acceptation. Le dossier naît avec
+  // « métier à préciser », visible et complétable ensuite.
   const qualification = asRecord(rawData.qualification);
-  if (qualification.inPlatformScope !== true || !offer.categoryCode) {
-    return NextResponse.json({ error: "La qualification métier doit être confirmée avant intégration." }, { status: 422 });
-  }
+  const qualificationConfirmed = qualification.inPlatformScope === true && Boolean(offer.categoryCode);
   const companyName = offer.companyName?.trim();
   if (!companyName) return NextResponse.json({ error: "Le nom de l’entreprise source est absent. Complète et vérifie la provenance avant intégration." }, { status: 422 });
 
-  const category = await prisma.jobCategory.findUnique({ where: { code: offer.categoryCode }, select: { id: true, parentId: true } });
-  if (!category) return NextResponse.json({ error: "La catégorie métier de l’offre n’existe plus dans la taxonomie." }, { status: 422 });
-  const subCategory = offer.subCategoryCode
-    ? await prisma.jobCategory.findUnique({ where: { code: offer.subCategoryCode }, select: { id: true, parentId: true } })
-    : null;
-  if (offer.subCategoryCode && (!subCategory || subCategory.parentId !== category.id)) {
-    return NextResponse.json({ error: "La sous-catégorie ne correspond pas à la catégorie principale." }, { status: 422 });
-  }
+  // Réparation des paires déjà stockées incohérentes (ex. OPERATIONS +
+  // SUPPLY_CHAIN) : la sous-catégorie précise détermine sa catégorie parente.
+  // L'acceptation OWNER ne doit jamais être bloquée par ce mapping.
+  const taxonomyRows = await prisma.jobCategory.findMany({
+    where: { isActive: true },
+    select: { id: true, code: true, parentId: true },
+  });
+  const pair = normalizeTaxonomyPair(taxonomyRows, offer.categoryCode, offer.subCategoryCode);
+  const metierAPreciser = !pair.categoryCode || !qualificationConfirmed;
 
   const staleLockBefore = new Date(Date.now() - 5 * 60 * 1000);
   const lock = await prisma.externalJobOpportunity.updateMany({
@@ -99,8 +102,8 @@ export async function POST(_request: Request, { params }: RouteParams) {
           requiredSkills: skills,
           requiredExperienceYears: offer.experienceYears,
           status: "DRAFT",
-          jobCategoryId: category.parentId ? category.parentId : category.id,
-          subCategoryId: category.parentId ? category.id : subCategory?.id || null,
+          jobCategoryId: pair.categoryId,
+          subCategoryId: pair.subCategoryId,
           translations: offer.translations ?? undefined,
         },
         select: { id: true, title: true, status: true },
@@ -110,6 +113,8 @@ export async function POST(_request: Request, { params }: RouteParams) {
         where: { id },
         data: {
           status: "INTEGRATED_DRAFT",
+          categoryCode: pair.categoryCode,
+          subCategoryCode: pair.subCategoryCode,
           rawData: {
             ...currentRaw,
             integration: {
@@ -121,6 +126,7 @@ export async function POST(_request: Request, { params }: RouteParams) {
               companyVerificationStatus: "PENDING_OWNER_REVIEW",
               jobPublicationStatus: "DRAFT",
               humanValidationRequired: true,
+              metierAPreciser,
             },
           },
         },
@@ -132,12 +138,12 @@ export async function POST(_request: Request, { params }: RouteParams) {
           action: "EXTERNAL_OFFER_INTEGRATED_AS_DRAFT",
           targetType: "JOB",
           targetId: job.id,
-          details: { externalOfferId: id, companyId: company.id, source: offer.source, status: "DRAFT", companyStatus: "SUSPENDED", publicExposure: false },
+          details: { externalOfferId: id, companyId: company.id, source: offer.source, status: "DRAFT", companyStatus: "SUSPENDED", publicExposure: false, categoryCode: pair.categoryCode, subCategoryCode: pair.subCategoryCode, taxonomyCorrected: pair.corrected, metierAPreciser },
         },
       });
       return { job, companyId: company.id, integratedAt };
     });
-    return NextResponse.json({ ok: true, alreadyIntegrated: false, ...result, message: "Brouillon interne créé. L’entreprise reste suspendue et l’offre n’est pas publiée." });
+    return NextResponse.json({ ok: true, alreadyIntegrated: false, ...result, metierAPreciser, message: metierAPreciser ? "Dossier créé : métier à préciser, à compléter dans le dossier. L’entreprise reste suspendue et l’offre n’est pas publiée." : "Brouillon interne créé. L’entreprise reste suspendue et l’offre n’est pas publiée." });
   } catch (error) {
     await prisma.externalJobOpportunity.updateMany({
       where: { id, status: "INTEGRATING", updatedAt: lockedOffer.updatedAt },

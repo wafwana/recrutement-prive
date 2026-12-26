@@ -8,7 +8,11 @@ test("external offer integration is strictly OWNER-only and requires a qualified
   const route = read("app/api/owner/offres-vivier/[id]/integrate/route.ts");
   assert.ok(route.includes("role !== \"OWNER\""));
   assert.ok(route.includes("[\"QUALIFIED\", \"MATCHING\"]"));
-  assert.ok(route.includes("qualification.inPlatformScope !== true"));
+  // Décision OWNER 26/12 : qualification non confirmée ne bloque plus,
+  // dossier créé avec métier à préciser.
+  assert.ok(route.includes("qualificationConfirmed"));
+  assert.ok(route.includes("metierAPreciser"));
+  assert.ok(!route.includes("La qualification métier doit être confirmée"));
   assert.ok(route.includes("if (!companyName)"));
 });
 
