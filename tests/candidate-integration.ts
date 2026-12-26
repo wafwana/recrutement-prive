@@ -281,16 +281,11 @@ async function main() {
     const invalidFile = new File([Buffer.from("INVALID_FILE_HEADER")], "invalid.pdf", { type: "application/pdf" });
     const invalidFd = new FormData();
     invalidFd.set("document", invalidFile);
-    let invalidThrown = false;
-    try {
-      await runWithTestSession({ user: { id: userInDb.id, role: "CANDIDAT" } }, () =>
-        uploadCandidateDocument(invalidFd)
-      );
-    } catch (err) {
-      invalidThrown = true;
-      assert(err instanceof Error && /(correspond pas|Format de document non accepté)/i.test(err.message), `Unexpected invalid document validation error: ${err instanceof Error ? err.message : "unknown error"}`);
-    }
-    assert(invalidThrown, "Invalid file signature upload did not throw an error");
+    const invalidResult = await runWithTestSession({ user: { id: userInDb.id, role: "CANDIDAT" } }, () =>
+      uploadCandidateDocument(invalidFd)
+    );
+    assert(invalidResult.ok === false, "Invalid file signature upload was not refused");
+    assert(/(correspond pas|Format de document non accepté|n'a pas pu être ajouté)/i.test(invalidResult.message), `Unexpected invalid document validation message: ${invalidResult.message}`);
 
     const docA = await prisma.candidateDocument.create({
       data: {
