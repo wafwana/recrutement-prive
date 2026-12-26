@@ -56,10 +56,12 @@ export async function scanBufferWithClamAV(buffer: Buffer): Promise<FileScanResu
 
     socket.on("data", (chunk) => {
       response += chunk.toString("utf8");
-      if (/FOUND/i.test(response)) {
+      // ClamAV INSTREAM replies are NUL-terminated (e.g. "stream: OK\0").
+      const normalizedResponse = response.replace(/\0/g, "").trim();
+      if (/FOUND/i.test(normalizedResponse)) {
         clearTimeout(timeout);
-        finish({ status: "infected", reason: response.trim() });
-      } else if (/OK\s*$/i.test(response)) {
+        finish({ status: "infected", reason: normalizedResponse });
+      } else if (/\bOK$/i.test(normalizedResponse)) {
         clearTimeout(timeout);
         finish({ status: "clean" });
       }
@@ -77,6 +79,10 @@ export async function scanBufferWithClamAV(buffer: Buffer): Promise<FileScanResu
       }
     });
   });
+}
+
+export function isFileScanConfigured() {
+  return Boolean(clamavHost());
 }
 
 export function requireFileScanInProduction() {
