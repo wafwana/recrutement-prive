@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
 import { registerCandidate } from "./actions";
 import { PHONE_COUNTRIES } from "@/lib/phone-countries";
 import { PASSWORD_REQUIREMENTS, validatePassword } from "@/lib/password-policy";
@@ -12,6 +12,9 @@ export default function InscriptionPage() {
   const [password, setPassword] = useState("");
   const [pending, setPending] = useState(false);
   const [cvSelected, setCvSelected] = useState(false);
+  const [status, setStatus] = useState<string | null>(null);
+  const errorRef = useRef<HTMLParagraphElement>(null);
+  useEffect(() => { if (error) errorRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }); }, [error]);
 
   const passwordVal = validatePassword(password);
 
@@ -34,22 +37,39 @@ export default function InscriptionPage() {
     }
 
     setPending(true);
+    setStatus("⏳ CV reçu : contrôle de sécurité et création du compte en cours, ne fermez pas cette page…");
 
-    const result = await registerCandidate(formData);
-
-    if (!result.ok) {
-      setError(result.error || "Impossible de créer le compte.");
+    let result: Awaited<ReturnType<typeof registerCandidate>>;
+    try {
+      result = await registerCandidate(formData);
+    } catch {
+      setError("La création du compte a échoué. Vérifiez les informations et réessayez. Si le compte a peut-être déjà été créé, essayez d’abord de vous connecter.");
+      setStatus(null);
       setPending(false);
       return;
     }
 
+    if (!result.ok) {
+      setError(result.error || "Impossible de créer le compte.");
+      setStatus(null);
+      setPending(false);
+      return;
+    }
+
+    setStatus("✅ Compte créé. Connexion à votre espace candidat…");
     const email = String(formData.get("email") ?? "");
-    const signInResult = await signIn("credentials", {
+    let signInResult: Awaited<ReturnType<typeof signIn>>;
+    try {
+      signInResult = await signIn("credentials", {
       email,
       password: pass,
       redirect: false,
       callbackUrl: "/espace",
-    });
+      });
+    } catch {
+      window.location.assign("/connexion?registered=true");
+      return;
+    }
 
     if (signInResult?.error) {
       window.location.assign("/connexion?registered=true");
@@ -195,11 +215,15 @@ export default function InscriptionPage() {
           </div>
 
           {error ? (
-            <p role="alert" className="text-sm text-red-300">
+            <p ref={errorRef} role="alert" className="border border-red-500/40 bg-red-500/10 p-4 text-sm text-red-200">
               {error}
             </p>
           ) : null}
 
+          {status ? <p role="status" aria-live="polite" className="border border-emerald-500/30 bg-emerald-500/10 p-4 text-sm text-emerald-100">{status}</p> : null}
+          {!pending && (!cvSelected || !passwordVal.isValid) ? (
+            <p className="text-xs leading-5 text-white/45">Pour activer le bouton : {!cvSelected ? "ajoutez votre CV (obligatoire)" : ""}{!cvSelected && !passwordVal.isValid ? " et " : ""}{!passwordVal.isValid ? "complétez le mot de passe selon les exigences ci-dessus" : ""}.</p>
+          ) : null}
           <button
             disabled={pending || !passwordVal.isValid || !cvSelected}
             type="submit"

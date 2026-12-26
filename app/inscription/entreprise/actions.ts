@@ -9,22 +9,22 @@ import { notifyUserAsync, registrationCompanyContent } from "@/lib/notifications
 import { createRegistrationAlertTx } from "@/lib/owner/registration-alerts";
 
 const registerCompanySchema = z.object({
-  companyName: z.string().trim().min(2, "Le nom de l'entreprise doit comporter au moins 2 caractères.").max(120),
-  siren: z.string().regex(/^\d{9}$/).optional(),
-  siret: z.string().regex(/^\d{14}$/).optional(),
-  legalForm: z.string().trim().max(120).optional(),
-  apeCode: z.string().trim().max(20).optional(),
-  address: z.string().trim().max(300).optional(),
-  sourceType: z.string().trim().max(100).optional(),
-  sourceUrl: z.string().trim().url().or(z.literal("")).optional(),
-  sourceCollectedAt: z.string().datetime().optional(),
-  userName: z.string().trim().min(2, "Le nom du contact doit comporter au moins 2 caractères.").max(100),
+  companyName: z.string().trim().min(2, "Le nom de l'entreprise doit comporter au moins 2 caractères.").max(120, "Le nom de l'entreprise est trop long (120 caractères maximum)."),
+  siren: z.string().regex(/^\d{9}$/, "Le SIREN doit comporter 9 chiffres.").optional(),
+  siret: z.string().regex(/^\d{14}$/, "Le SIRET doit comporter 14 chiffres.").optional(),
+  legalForm: z.string().trim().max(120, "La forme juridique est trop longue.").optional(),
+  apeCode: z.string().trim().max(20, "Le code APE est trop long.").optional(),
+  address: z.string().trim().max(300, "L'adresse est trop longue (300 caractères maximum).").optional(),
+  sourceType: z.string().trim().max(100, "Source entreprise invalide.").optional(),
+  sourceUrl: z.string().trim().url("Source entreprise invalide : relancez la recherche SIREN/SIRET.").or(z.literal("")).optional(),
+  sourceCollectedAt: z.string().datetime("Source entreprise invalide : relancez la recherche SIREN/SIRET.").optional(),
+  userName: z.string().trim().min(2, "Le nom du contact doit comporter au moins 2 caractères.").max(100, "Le nom du contact est trop long (100 caractères maximum)."),
   email: z.string().trim().email("Adresse email invalide.").toLowerCase(),
   password: z.string(),
-  website: z.string().trim().max(250).optional(),
-  country: z.string().trim().max(120).optional(),
+  website: z.string().trim().max(250, "L'adresse du site web est trop longue.").optional(),
+  country: z.string().trim().max(120, "Le pays est trop long (120 caractères maximum).").optional(),
   phonePrefix: z.string().trim().regex(/^\+\d{1,4}$/, "Préfixe téléphonique invalide.").optional(),
-  phone: z.string().trim().max(40).optional(),
+  phone: z.string().trim().max(40, "Le numéro de téléphone est trop long.").optional(),
 });
 
 export async function registerCompany(formData: FormData) {

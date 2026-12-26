@@ -1,0 +1,39 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { readFileSync } from "node:fs";
+const read = (p: string) => readFileSync(p, "utf8");
+
+test("rentrer une offre manuelle : retour visible succès et erreur française", () => {
+  const page = read("app/espace/owner/offres/nouvelle/page.tsx");
+  assert.match(page, /manuelle=1/);
+  assert.match(page, /✅ Offre rentrée manuellement/);
+  assert.match(page, /erreurManuelle/);
+  assert.match(page, /Enregistrement en cours/);
+  assert.match(page, /name="titleHint"/);
+});
+test("rentrer une offre : fichier prioritaire, URL seulement sans texte ni fichier", () => {
+  const actions = read("app/espace/owner/offres/nouvelle/raw-actions.ts");
+  assert.match(actions, /sourceUrl&&rawText\.length<80/);
+  assert.match(actions, /titleHint/);
+  assert.match(actions, /Offre trop courte ou vide/);
+  assert.doesNotMatch(actions, /String must contain/);
+});
+test("inscription candidat : échec action visible, bouton expliqué, statut", () => {
+  const page = read("app/inscription/page.tsx");
+  assert.match(page, /catch \{[\s\S]*La création du compte a échoué/);
+  assert.match(page, /Pour activer le bouton/);
+  assert.match(page, /✅ Compte créé/);
+  assert.match(page, /scrollIntoView/);
+  const actions = read("app/inscription/actions.ts");
+  assert.match(actions, /earlyParse/);
+  assert.match(actions, /CV manquant/);
+});
+test("inscription entreprise : erreurs françaises, bouton expliqué, statut", () => {
+  const page = read("app/inscription/entreprise/page.tsx");
+  assert.match(page, /Pour activer le bouton/);
+  assert.match(page, /✅ Compte entreprise créé/);
+  assert.match(page, /scrollIntoView/);
+  const actions = read("app/inscription/entreprise/actions.ts");
+  assert.match(actions, /Le SIRET doit comporter 14 chiffres/);
+  assert.doesNotMatch(actions, /\.url\(\)\.or/);
+});
