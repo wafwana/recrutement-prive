@@ -143,6 +143,11 @@ export default async function OwnerMatchingPage() {
                         <ul className="mt-2 space-y-1">{asStringArray(match.reasons).map((reason, i) => <li key={i} className="text-xs leading-5 text-white/55">• {reason}</li>)}</ul>
                       </div>
                       <p className="mt-4 text-[9px] uppercase tracking-wider text-white/30">{match.candidateType === "SOURCED_CANDIDATE" ? "Sourcing externe · validation humaine requise" : "CVthèque interne · validation humaine requise"}</p>
+                      {match.candidateType === "PLATFORM_CANDIDATE" && match.candidateId ? (
+                        <Link href={`/espace/owner/candidats/${match.candidateId}`} className="mt-3 inline-flex min-h-11 items-center bg-[#F97316] px-4 py-2 text-sm font-bold text-white">👤 Ouvrir la fiche candidat complète →</Link>
+                      ) : (
+                        <Link href="/espace/owner/sourcing/qualification" className="mt-3 inline-flex min-h-11 items-center bg-[#F97316] px-4 py-2 text-sm font-bold text-white">👤 Ouvrir la fiche profil sourcé →</Link>
+                      )}
                       {!candidate && <p className="mt-2 text-xs text-amber-200/70">Le profil a changé ou n’est plus disponible ; relancer le matching pour actualiser cette fiche.</p>}
                     </div>
                   );

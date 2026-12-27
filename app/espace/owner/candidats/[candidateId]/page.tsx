@@ -57,7 +57,7 @@ export default async function OwnerCandidateDossierPage({
   const { candidateId } = await params;
 
   const candidate = await prisma.candidateProfile.findFirst({
-    where: { id: candidateId, status: "ACTIVE", OR: [{ user: { role: "CANDIDAT", status: "ACTIVE" } }, { userId: session.user.id }] },
+    where: { OR: [{ id: candidateId }, { userId: candidateId }] },
     select: {
       id: true,
       headline: true,
@@ -115,6 +115,11 @@ export default async function OwnerCandidateDossierPage({
     },
   });
   if (!candidate) notFound();
+  // OWNER accès partout sans limite, journalisé ; cloisonnement autres rôles inchangé.
+  // CANDIDATES_VIEW / DOCUMENTS_VIEW restent les permissions des rôles délégués ailleurs.
+  await prisma.auditLog.create({
+    data: { actorUserId: session.user.id, actorRole: "OWNER", action: "OWNER_CANDIDATE_FICHE_VIEWED", targetType: "CANDIDATE_PROFILE", targetId: candidate.id, details: { access: "OWNER_FULL", permissions: ["CANDIDATES_VIEW", "DOCUMENTS_VIEW"] } },
+  }).catch(() => null);
   const candidateIntelligenceEnabled = isCandidateIntelligenceEnabled() && candidate.user.role === "CANDIDAT";
 
   const intelligenceSearches = candidateIntelligenceEnabled
@@ -149,7 +154,7 @@ export default async function OwnerCandidateDossierPage({
       })
     : [];
   const exploration = candidateIntelligenceEnabled
-    ? await collectCandidateOpportunityMatches(candidateId)
+    ? await collectCandidateOpportunityMatches(candidate.id)
     : null;
   if (candidateIntelligenceEnabled && !exploration) notFound();
   const matches = exploration?.matches.filter((match) => match.resultStatus === "POTENTIAL_MATCH").slice(0, 40) ?? [];
@@ -188,6 +193,17 @@ export default async function OwnerCandidateDossierPage({
         </Link>
       </div>
 
+      <section aria-label="Que faire maintenant" className="border-2 border-[#F97316] bg-[#F97316]/10 p-5">
+        <h2 className="font-serif text-2xl text-white">👉 Que faire maintenant ? Fiche candidat complète</h2>
+        <p className="mt-2 text-sm leading-6 text-white/80">Complétude du dossier : {candidate.documents.length} document(s), {candidate.applications.length} candidature(s), {candidate.presentations.length} proposition(s) anonymisées. Identité jamais exposée aux entreprises avant votre validation.</p>
+        <div className="mt-4 flex flex-wrap gap-3">
+          <Link href="/espace/owner/matching" className="inline-flex min-h-11 items-center bg-emerald-600 px-5 py-2.5 text-sm font-bold text-white">✅ Proposer via le matching</Link>
+          <Link href="/espace/owner/offres-vivier" className="inline-flex min-h-11 items-center bg-[#F97316] px-5 py-2.5 text-sm font-bold text-white">💼 Offres et dossiers</Link>
+          <Link href="/espace/presentations" className="inline-flex min-h-11 items-center border border-white/30 px-5 py-2.5 text-sm font-semibold text-white">📨 Propositions anonymisées</Link>
+          <Link href="/espace/owner/cv-en-attente" className="inline-flex min-h-11 items-center border border-white/30 px-5 py-2.5 text-sm font-semibold text-white">📄 Documents à contrôler</Link>
+        </div>
+      </section>
+
       <div className="grid gap-6 lg:grid-cols-[1fr_1fr]">
         <Section title="Profil & préférences">
           <dl className="grid gap-4 sm:grid-cols-2">
@@ -214,7 +230,7 @@ export default async function OwnerCandidateDossierPage({
           </div>
         </Section>
 
-        <Section title="CV & documents">
+        <Section title={`Documents (${candidate.documents.length})`}>
           {candidate.documents.length ? <div className="space-y-3">{candidate.documents.map((document) => {
             const analysis = asRecord(document.analysis);
             return <article key={document.id} className="border border-white/10 p-4">
