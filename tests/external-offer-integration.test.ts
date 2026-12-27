@@ -7,7 +7,8 @@ const read = (path: string) => fs.readFileSync(path, "utf8");
 test("external offer integration is strictly OWNER-only and requires a qualified in-scope offer", () => {
   const route = read("app/api/owner/offres-vivier/[id]/integrate/route.ts");
   assert.ok(route.includes("role !== \"OWNER\""));
-  assert.ok(route.includes("[\"QUALIFIED\", \"MATCHING\"]"));
+  assert.ok(route.includes("ACCEPTABLE_OFFER_STATUSES"));
+  assert.ok(route.includes('"DETECTED", "A_QUALIFIER", "QUALIFYING", "QUALIFIED", "MATCHING"'));
   // Décision OWNER 26/12 : qualification non confirmée ne bloque plus,
   // dossier créé avec métier à préciser.
   assert.ok(route.includes("qualificationConfirmed"));
@@ -61,4 +62,20 @@ test("offer pool exposes integration status without allowing manual status promo
   assert.ok(page.includes("Brouillons internes"));
   const route = read("app/api/owner/offres-vivier/route.ts");
   assert.ok(!route.includes("INTEGRATED_DRAFT"));
+});
+test("candidature OWNER Action e112647 : dossier, proposition anonymisée, mail déjà envoyé sans renvoi", () => {
+  const route = read("app/api/owner/offres-vivier/[id]/integrate/route.ts");
+  assert.ok(route.includes("ACTION_E112647"));
+  assert.ok(route.includes("e112647"));
+  assert.ok(route.includes("info@action.fr"));
+  assert.ok(route.includes("MAIL_ENVOYE_ATTENTE_REPONSE"));
+  assert.ok(route.includes("doNotResend: true"));
+  assert.ok(route.includes("missionPresentation.upsert"));
+  assert.ok(route.includes("CANDIDAT_ANONYME"));
+  assert.ok(route.includes('"RH"') && route.includes('"HRBP"'));
+  assert.ok(!route.includes("sendMail") && !route.includes("resend.emails"));
+  const page = read("app/espace/owner/offres-vivier/[id]/page.tsx");
+  assert.ok(page.includes("OwnerActionCandidatureButton"));
+  assert.ok(page.includes("acceptableOffer"));
+  assert.ok(!page.includes("elle deviendra acceptable dès qu’elle sera qualifiée"));
 });
