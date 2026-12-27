@@ -96,8 +96,8 @@ export default async function OwnerCandidateFichePage({ params }: { params: Prom
           <h2 className="font-serif text-xl text-white">Espace candidat vu par l'OWNER (lecture)</h2>
           <dl className="mt-4 grid gap-3 text-sm">
             <div><dt className="text-white/35">Métier / catégorie</dt><dd className="mt-1 text-white/80">{profile.primaryCategory?.name || "À préciser"}</dd></div>
-            <div><dt className="text-white/35">Niveau d'études</dt><dd className="mt-1 text-white/80">{educationLevel || "Non indiqué — à vérifier avec le CV"}</dd></div>
-            <div><dt className="text-white/35">Domaine d'études</dt><dd className="mt-1 text-white/80">{educationField || "Non indiqué — à vérifier avec le CV"}</dd></div>
+            <div><dt className="text-white/35">Niveau d'études</dt><dd className="mt-1 text-white/80">{String(educationLevel || "Non indiqué — à vérifier avec le CV")}</dd></div>
+            <div><dt className="text-white/35">Domaine d'études</dt><dd className="mt-1 text-white/80">{String(educationField || "Non indiqué — à vérifier avec le CV")}</dd></div>
             <div><dt className="text-white/35">Présentation</dt><dd className="mt-1 whitespace-pre-wrap text-white/80">{profile.bio || "Aucune présentation renseignée."}</dd></div>
           </dl>
           {skills.length ? <ul className="mt-4 flex flex-wrap gap-2">{skills.map((s) => <li key={s} className="border border-white/15 px-3 py-1.5 text-xs text-white/75">{s}</li>)}</ul> : <p className="mt-4 text-sm text-white/45">Aucune compétence structurée.</p>}
