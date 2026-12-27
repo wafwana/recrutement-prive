@@ -58,7 +58,7 @@ export default async function OwnerCandidateFichePage({ params }: { params: Prom
   if (!profile) notFound();
 
   const skills = list(profile.skills);
-  const documents = Array.isArray(profile.documents) ? profile.documents : [];
+  const documents: { id: string; name: string; type: string | null; docType: string; isPrimaryCv: boolean; createdAt: Date }[] = Array.isArray(profile.documents) ? profile.documents : [];
   const hasCv = documents.some((d) => d.isPrimaryCv || d.docType === "CV");
   const hasAttestation = documents.some((d) => /ATTESTATION|FORMATION|CERTIFICAT/i.test(`${d.docType} ${d.name}`));
   const educationLevel = pref(profile.preferences, "educationLevel") || pref(profile.preferences, "niveauEtudes");
