@@ -43,3 +43,11 @@ test("processus OWNER bout en bout : 3 anonymisés, un seul à la fois, remplace
   assert.match(page, /Garantie remplacement/);
   assert.match(page, /vous lancez l'envoi/);
 });
+
+test("dossier suivi par offre : propositions, envoi, réponses, relances", () => {
+  const page = read("app/espace/owner/offres-vivier/[id]/page.tsx");
+  assert.match(page, /une offre, un dossier/);
+  assert.match(page, /Envoyer plusieurs propositions/);
+  assert.match(page, /Envois, réponses et relances/);
+  assert.match(page, /missionPresentation/);
+});
