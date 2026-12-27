@@ -91,6 +91,11 @@ export default async function OwnerOfferDetailPage({
   const frenchTitle = typeof frenchRaw?.titleFr === "string" ? frenchRaw.titleFr.trim() : "";
   const frenchDescription = typeof frenchRaw?.descriptionFr === "string" ? frenchRaw.descriptionFr.trim() : "";
   const frenchSummary = typeof frenchRaw?.summaryFr === "string" ? frenchRaw.summaryFr.trim() : "";
+  const dossierPresentations = integratedJobId ? await prisma.missionPresentation.findMany({
+    where: { missionId: integratedJobId },
+    orderBy: { presentedAt: "desc" }, take: 50,
+    select: { id: true, state: true, candidateAlias: true, presentedAt: true, unlockedAt: true, completedAt: true },
+  }).catch(() => []) : [];
   const sourceLanguage = typeof frenchRaw?.sourceLanguage === "string" ? frenchRaw.sourceLanguage : "";
   const autoTranslated = frenchRaw?.isAutoTranslated === true;
 
@@ -195,6 +200,29 @@ export default async function OwnerOfferDetailPage({
           <div className="mt-5 whitespace-pre-wrap break-words text-sm leading-7 text-white/80">{cleanText(frenchDescription)}</div>
         </section>
       ) : null}
+
+      <section aria-label="Dossier suivi de cette offre" className="mt-6 border-2 border-emerald-500/50 bg-emerald-500/5 p-5 md:p-8">
+        <h2 className="font-serif text-2xl text-white">📂 Dossier suivi — une offre, un dossier</h2>
+        <p className="mt-2 text-sm leading-6 text-white/70">
+          {dossierPresentations.length} proposition(s) envoyée(s) pour cette offre. Plusieurs propositions possibles,
+          trois candidats anonymisés à la fois, l'entreprise choisit un seul candidat à la fois.
+          Réponse suivie ici ; si ça ne convient pas, relancez un autre candidat (garantie remplacement). Rematching systématique selon l'offre : Ines recherche aussi d'autres candidats, même éloignés, pour voir si un match est possible, puis sort propositions et contrats.
+        </p>
+        {dossierPresentations.length ? <ul className="mt-4 space-y-2">{dossierPresentations.map((pr) => (
+          <li key={pr.id} className="border border-white/10 bg-black/20 p-3 text-sm text-white/80">
+            {pr.candidateAlias || "Candidat anonymisé"} · état {pr.state} · envoyé le {formatDate(pr.presentedAt)}
+            {pr.unlockedAt ? ` · identité débloquée le ${formatDate(pr.unlockedAt)}` : " · identité protégée"}
+            {pr.completedAt ? ` · terminé le ${formatDate(pr.completedAt)}` : ""}
+          </li>))}</ul>
+        : <p className="mt-3 text-sm text-white/55">Aucun envoi pour le moment : validez un candidat ci-dessous, puis lancez l'envoi email de la proposition anonymisée.</p>}
+        <div className="mt-4 flex flex-wrap gap-3">
+          <a href="#propositions" className="inline-flex min-h-11 items-center bg-emerald-600 px-5 py-2.5 text-sm font-bold text-white">👥 Envoyer plusieurs propositions</a>
+          <Link href="/espace/presentations" className="inline-flex min-h-11 items-center bg-[#F97316] px-5 py-2.5 text-sm font-bold text-white">📨 Envois, réponses et relances</Link>
+          <Link href="/espace/owner/contacts-securises" className="inline-flex min-h-11 items-center border border-white/30 px-5 py-2.5 text-sm font-semibold text-white">✉️ Envoi email sécurisé</Link>
+          <Link href="/espace/owner/matching" className="inline-flex min-h-11 items-center border border-white/30 px-5 py-2.5 text-sm font-semibold text-white">🔁 Rematching systématique — autres candidats même éloignés</Link>
+          <Link href="/espace/owner/documents-contrats" className="inline-flex min-h-11 items-center border border-white/30 px-5 py-2.5 text-sm font-semibold text-white">📑 Propositions et contrats</Link>
+        </div>
+      </section>
 
       <section id="propositions" className="mt-6 scroll-mt-24 border border-white/10 p-5 md:p-8">
         <div className="flex flex-wrap items-center justify-between gap-3">
