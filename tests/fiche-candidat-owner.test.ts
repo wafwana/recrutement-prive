@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 test("fiche candidat OWNER : complète, lecture seule, actions rentables, anonymisation préservée", () => {
-  const page = read("app/espace/owner/candidats/[id]/page.tsx");
+  const page = read("app/espace/owner/candidats/[candidateId]/page.tsx");
   assert.match(page, /Fiche candidat complète/);
   assert.match(page, /Que faire maintenant/);
   assert.match(page, /Complétude du dossier/);
@@ -11,6 +11,7 @@ test("fiche candidat OWNER : complète, lecture seule, actions rentables, anonym
   assert.match(page, /Propositions anonymisées/);
   assert.match(page, /CANDIDATES_VIEW/);
   assert.match(page, /DOCUMENTS_VIEW/);
+  assert.match(page, /OWNER_CANDIDATE_FICHE_VIEWED/);
   assert.match(page, /jamais exposée aux entreprises avant votre validation/);
 });
 test("accès fiche candidat depuis matching et détail offre, aucun cul-de-sac", () => {
