@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
-import { listOwnerAlerts, OWNER_ALERT_CATEGORY_LABELS, pendingDecisionCounts } from "@/lib/owner/alertes-ines";
+import { listOwnerAlerts, ownerAlertActions, ownerAlertStep, OWNER_ALERT_CATEGORY_LABELS, pendingDecisionCounts } from "@/lib/owner/alertes-ines";
+import { prisma } from "@/lib/prisma";
 import MarkAlertReadButton from "./MarkAlertReadButton";
 
 export const dynamic = "force-dynamic";
@@ -13,9 +14,21 @@ export default async function AlertesInesPage() {
   if (!session?.user?.id || session.user.role !== "OWNER") redirect("/connexion");
   const [alerts, pending] = await Promise.all([listOwnerAlerts(100), pendingDecisionCounts()]);
   const unread = alerts.filter((a) => a.status === "UNREAD").length;
+  // Offre/entreprise nommées sur chaque alerte dossier : documentId = offre externe.
+  const offerIds = [...new Set(alerts.map((a) => a.documentId).filter((id): id is string => Boolean(id)))];
+  const linkedOffers = offerIds.length
+    ? await prisma.externalJobOpportunity.findMany({
+        where: { id: { in: offerIds } },
+        select: { id: true, title: true, companyName: true, city: true, country: true, status: true, source: true },
+      }).catch(() => [])
+    : [];
+  const offerById = new Map(linkedOffers.map((o) => [o.id, o]));
   const decisions = [
-    pending.offers + pending.profiles > 0
-      ? { label: `${pending.offers} offre(s) et ${pending.profiles} profil(s) trouvés par Ines à accepter ou refuser`, href: "/espace/owner/ines/trouvailles", action: "Décider →" }
+    pending.offers > 0
+      ? { label: `${pending.offers} offre(s) trouvée(s) par Ines à accepter ou refuser`, href: "/espace/owner/ines/trouvailles#offres-a-decider", action: "✅ Décider les offres →" }
+      : null,
+    pending.profiles > 0
+      ? { label: `${pending.profiles} profil(s) trouvé(s) par Ines à accepter ou refuser`, href: "/espace/owner/ines/trouvailles#profils-a-decider", action: "👥 Décider les profils →" }
       : null,
     pending.documents > 0
       ? { label: `${pending.documents} CV/pièce(s) en attente de contrôle à accepter ou refuser`, href: "/espace/owner/cv-en-attente", action: "Contrôler →" }
@@ -53,11 +66,31 @@ export default async function AlertesInesPage() {
                 <span className="text-xs text-white/40">{alert.createdAt.toLocaleString("fr-FR", { timeZone: "Europe/Paris" })}</span>
               </div>
               <h2 className="mt-2 text-lg font-semibold text-white">{alert.title}</h2>
-              <p className="mt-1 text-sm text-white/55">{alert.message}</p>
-              <div className="mt-4 flex flex-wrap gap-2">
-                <Link href={alert.href} className="inline-flex min-h-10 items-center bg-[#F97316] px-4 py-2 text-xs font-bold uppercase tracking-[0.12em] text-white hover:bg-[#e85b0b] focus:outline-none focus:ring-2 focus:ring-white">Ouvrir l'action →</Link>
-                {isUnread ? <MarkAlertReadButton id={alert.id} label="Marquer comme lu" /> : null}
-              </div>
+              {(() => {
+                const offer = alert.documentId ? offerById.get(alert.documentId) : undefined;
+                const { step, next } = ownerAlertStep(alert.category, offer?.status ?? null);
+                const actions = ownerAlertActions(alert.category, alert.documentId, offer?.status ?? null);
+                return (
+                  <>
+                    {offer ? (
+                      <p className="mt-2 text-base font-bold text-white">
+                        {offer.title} — {offer.companyName || "entreprise à vérifier"}
+                        {[offer.city, offer.country].filter(Boolean).length ? ` · ${[offer.city, offer.country].filter(Boolean).join(", ")}` : ""}
+                        {offer.source ? ` · source ${offer.source}` : ""}
+                      </p>
+                    ) : null}
+                    <p className="mt-1 text-sm text-white/55">{alert.message}</p>
+                    <p className="mt-2 text-sm font-semibold text-[#f1ce8b]">{step}</p>
+                    <p className="mt-1 text-sm text-white/70">{next}</p>
+                    <div className="mt-4 flex flex-wrap gap-2">
+                      {actions.map((action) => (
+                        <Link key={action.label} href={action.href} className={action.primary ? "inline-flex min-h-11 items-center bg-[#F97316] px-4 py-2 text-sm font-bold text-white hover:bg-[#e85b0b] focus:outline-none focus:ring-2 focus:ring-white" : "inline-flex min-h-11 items-center border border-[#c7a15a]/60 px-4 py-2 text-sm font-semibold text-[#f1ce8b] hover:bg-[#c7a15a]/10 focus:outline-none focus:ring-2 focus:ring-white"}>{action.label}</Link>
+                      ))}
+                      {isUnread ? <MarkAlertReadButton id={alert.id} label="Marquer comme lu" /> : null}
+                    </div>
+                  </>
+                );
+              })()}
             </article>
           );
         })}

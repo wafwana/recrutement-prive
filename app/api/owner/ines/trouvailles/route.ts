@@ -40,13 +40,17 @@ async function journal(actorId: string, input: TrouvailleDecisionInput, extra: R
   });
   // Alerte Ines : l'évolution (dossier créé / refus) reste visible dans le
   // centre d'alertes OWNER, sans jamais bloquer la décision.
+  const offer = input.kind === "OFFER"
+    ? await prisma.externalJobOpportunity.findUnique({ where: { id: input.id }, select: { title: true, companyName: true } }).catch(() => null)
+    : null;
+  const offerLabel = offer ? `${offer.title} — ${offer.companyName || "entreprise à vérifier"}` : null;
   await createOwnerAlert(
     input.decision === "ACCEPT" ? "DOSSIER" : "EVOLUTION",
     input.decision === "ACCEPT"
-      ? `Dossier créé depuis une trouvaille ${input.kind === "OFFER" ? "offre" : "profil"}`
-      : `Trouvaille ${input.kind === "OFFER" ? "offre" : "profil"} refusée`,
+      ? `Dossier créé : ${offerLabel || `trouvaille ${input.kind === "OFFER" ? "offre" : "profil"}`}`
+      : `Trouvaille refusée : ${offerLabel || input.kind}`,
     input.decision === "ACCEPT"
-      ? "Processus lancé : matching et propositions anonymisées existants, aucun contact automatique. Dossier dans « Dossiers en cours »."
+      ? "Étape actuelle : dossier créé, processus lancé. Prochaine action : « Voir les propositions » pour accepter ou refuser chaque proposition candidat, ou « Suivre le dossier ». Aucun contact automatique."
       : "Refus motivé journalisé, aucun contact pris.",
     input.id,
   ).catch(() => undefined);

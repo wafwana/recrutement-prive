@@ -112,3 +112,65 @@ export async function ownerAlertsSummary() {
   ]);
   return { unread, pending, total: unread + pending.total };
 }
+
+export type OwnerAlertAction = { label: string; href: string; primary?: boolean };
+
+/** Étape actuelle + prochaine action en français simple, selon le statut
+ *  réel de l'offre liée à l'alerte. Jamais seulement « marquer comme lu ». */
+export function ownerAlertStep(category: OwnerAlertCategory, offerStatus: string | null): { step: string; next: string } {
+  if (offerStatus === "QUALIFIED" || offerStatus === "MATCHING") {
+    return {
+      step: "Étape actuelle : offre trouvée, en attente de votre décision.",
+      next: "Prochaine action : cliquez « Accepter / refuser cette offre ». Acceptée = dossier créé et processus lancé directement par Ines.",
+    };
+  }
+  if (offerStatus === "INTEGRATED_DRAFT") {
+    return {
+      step: "Étape actuelle : dossier créé, processus lancé (matching et propositions anonymisées).",
+      next: "Prochaine action : cliquez « Voir les propositions » pour accepter ou refuser chaque proposition candidat, ou « Suivre le dossier » pour l'avancement complet.",
+    };
+  }
+  if (offerStatus === "REJECTED") {
+    return { step: "Étape actuelle : offre refusée, motif journalisé.", next: "Prochaine action : aucune, aucun contact n'a été pris." };
+  }
+  switch (category) {
+    case "TROUVAILLE":
+      return { step: "Étape actuelle : trouvaille en attente de votre décision.", next: "Prochaine action : acceptez ou refusez dans les Trouvailles à valider." };
+    case "DOSSIER":
+      return { step: "Étape actuelle : dossier créé, processus lancé.", next: "Prochaine action : voir les propositions ou suivre le dossier." };
+    case "MATCHING":
+      return { step: "Étape actuelle : matching en cours.", next: "Prochaine action : voir les profils rapprochés et les propositions." };
+    case "PROPOSITION":
+      return { step: "Étape actuelle : proposition candidat à décider.", next: "Prochaine action : acceptez ou refusez la proposition dans les présentations." };
+    case "DOCUMENT":
+      return { step: "Étape actuelle : document en attente de votre contrôle.", next: "Prochaine action : acceptez ou refusez le document." };
+    case "INSCRIPTION":
+      return { step: "Étape actuelle : nouvelle inscription arrivée.", next: "Prochaine action : ouvrez la fiche de l'inscrit." };
+    default:
+      return { step: "Étape actuelle : évolution de la plateforme.", next: "Prochaine action : ouvrez l'action liée." };
+  }
+}
+
+/** Boutons directs d'une alerte dossier/offre : propositions, suivi, décision. */
+export function ownerAlertActions(
+  category: OwnerAlertCategory,
+  documentId: string | null,
+  offerStatus: string | null,
+): OwnerAlertAction[] {
+  const id = documentId && ID_PATTERN.test(documentId) ? encodeURIComponent(documentId) : null;
+  const actions: OwnerAlertAction[] = [];
+  if (offerStatus === "QUALIFIED" || offerStatus === "MATCHING") {
+    actions.push({ label: "✅ Accepter / refuser cette offre", href: "/espace/owner/ines/trouvailles", primary: true });
+    if (id) actions.push({ label: "📂 Suivre le dossier", href: `/espace/owner/offres-vivier/${id}` });
+    actions.push({ label: "👥 Voir les propositions", href: "/espace/presentations" });
+    return actions;
+  }
+  if (offerStatus === "INTEGRATED_DRAFT" || category === "DOSSIER" || category === "MATCHING" || category === "PROPOSITION") {
+    actions.push({ label: "👥 Voir les propositions", href: "/espace/presentations", primary: true });
+    if (id) actions.push({ label: "📂 Suivre le dossier", href: `/espace/owner/offres-vivier/${id}` });
+    actions.push({ label: "✅ Accepter / refuser une proposition", href: "/espace/presentations" });
+    return actions;
+  }
+  actions.push({ label: "Ouvrir l'action →", href: ownerAlertHref(category, category, documentId), primary: true });
+  return actions;
+}
