@@ -70,6 +70,6 @@ export function buildTrouvailleJournal(
 /** Où se trouve le dossier créé après acceptation (lien OWNER direct). */
 export function dossierHrefFor(input: TrouvailleDecisionInput): string {
   return input.kind === "OFFER"
-    ? `/espace/owner/offres-vivier/${input.id}`
+    ? `/espace/owner/offres-vivier/${input.id}/dossier`
     : "/espace/owner/sourcing/qualification";
 }

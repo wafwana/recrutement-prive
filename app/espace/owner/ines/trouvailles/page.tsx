@@ -46,7 +46,7 @@ export default async function InesTrouvaillesPage() {
     applicationsCount,
   ] = await Promise.all([
     prisma.externalJobOpportunity.findMany({
-      where: { status: { in: [...PENDING_OFFER_STATUSES] } },
+      where: { status: { in: [...PENDING_OFFER_STATUSES, ...QUALIFYING_OFFER_STATUSES] } },
       orderBy: [{ updatedAt: "desc" }],
       take: 50,
       select: {
@@ -115,7 +115,7 @@ export default async function InesTrouvaillesPage() {
           <p className="mt-2 font-serif text-3xl text-[#F97316]">{pendingTotal}</p>
         </div>
         <div className="border border-white/10 bg-[#111] p-5">
-          <p className="text-xs text-white/45">Offres en qualification par Ines</p>
+          <p className="text-xs text-white/45">Offres en qualification — décidables dès maintenant</p>
           <p className="mt-2 font-serif text-3xl text-[#c7a15a]">{qualifyingCount}</p>
           <Link href="/espace/owner/offres-vivier" className="mt-2 inline-block text-xs text-[#f1ce8b] underline underline-offset-4">Voir le vivier des offres →</Link>
         </div>

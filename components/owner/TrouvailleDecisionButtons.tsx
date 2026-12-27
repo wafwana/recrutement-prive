@@ -36,7 +36,10 @@ export default function TrouvailleDecisionButtons({ kind, id, label }: Props) {
         return;
       }
       setResult({ ok: true, message: payload.message || "Décision enregistrée.", dossierHref: payload.dossierHref });
-      router.refresh();
+      // Navigation distincte et visible : accepter ouvre le dossier créé,
+      // refuser reste sur la liste avec le résultat affiché.
+      if (decision === "ACCEPT" && payload.dossierHref) router.push(payload.dossierHref);
+      else router.refresh();
     } catch {
       setResult({ ok: false, message: "Réseau indisponible : décision non enregistrée, réessayez." });
     } finally {

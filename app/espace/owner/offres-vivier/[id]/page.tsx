@@ -136,8 +136,8 @@ export default async function OwnerOfferDetailPage({
           <li><strong className="text-white">Proposez un candidat</strong> seulement après votre validation. Aucun contact automatique.</li>
         </ol>
         <div className="mt-4 flex flex-wrap gap-3">
-          <a href="#propositions" className="inline-flex min-h-11 items-center bg-[#F97316] px-5 py-2.5 text-sm font-bold text-white">👥 Voir les propositions ({dossierPresentations.length || topMatches.length})</a>
-          <Link href="/espace/owner/ines/trouvailles#dossiers-en-cours" className="inline-flex min-h-11 items-center border border-white/30 px-5 py-2.5 text-sm font-semibold text-white">📂 Suivre le dossier</Link>
+          <Link href={`/espace/owner/offres-vivier/${offer.id}/propositions`} className="inline-flex min-h-11 items-center bg-[#F97316] px-5 py-2.5 text-sm font-bold text-white">👥 Voir les propositions ({dossierPresentations.length || topMatches.length}) →</Link>
+          <Link href={`/espace/owner/offres-vivier/${offer.id}/dossier`} className="inline-flex min-h-11 items-center border border-white/30 px-5 py-2.5 text-sm font-semibold text-white">📂 Suivre le dossier →</Link>
           <Link href="/espace/owner/offres-vivier" className="inline-flex min-h-11 items-center border border-white/30 px-5 py-2.5 text-sm font-semibold text-white">← Retour au vivier</Link>
         </div>
         {propositionOwner ? (
@@ -226,7 +226,7 @@ export default async function OwnerOfferDetailPage({
           </li>))}</ul>
         : <p className="mt-3 text-sm text-white/55">Aucun envoi pour le moment : validez un candidat ci-dessous, puis lancez l'envoi email de la proposition anonymisée.</p>}
         <div className="mt-4 flex flex-wrap gap-3">
-          <a href="#propositions" className="inline-flex min-h-11 items-center bg-emerald-600 px-5 py-2.5 text-sm font-bold text-white">👥 Envoyer plusieurs propositions</a>
+          <Link href={`/espace/owner/offres-vivier/${offer.id}/propositions`} className="inline-flex min-h-11 items-center bg-emerald-600 px-5 py-2.5 text-sm font-bold text-white">👥 Envoyer plusieurs propositions →</Link>
           <Link href="/espace/presentations" className="inline-flex min-h-11 items-center bg-[#F97316] px-5 py-2.5 text-sm font-bold text-white">📨 Envois, réponses et relances</Link>
           <Link href="/espace/owner/contacts-securises" className="inline-flex min-h-11 items-center border border-white/30 px-5 py-2.5 text-sm font-semibold text-white">✉️ Envoi email sécurisé</Link>
           <Link href="/espace/owner/matching" className="inline-flex min-h-11 items-center border border-white/30 px-5 py-2.5 text-sm font-semibold text-white">🔁 Rematching systématique — autres candidats même éloignés</Link>
