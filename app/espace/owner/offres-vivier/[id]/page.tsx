@@ -5,10 +5,29 @@ import { prisma } from "@/lib/prisma";
 import { hasPermission } from "@/lib/auth/permissions";
 import BackButton from "@/components/navigation/BackButton";
 import IntegrateExternalOfferButton from "@/components/owner/IntegrateExternalOfferButton";
+import TrouvailleDecisionButtons from "@/components/owner/TrouvailleDecisionButtons";
 
 function formatDate(value: Date | null) {
   if (!value) return "Non renseignée";
   return new Intl.DateTimeFormat("fr-FR", { dateStyle: "long" }).format(value);
+}
+
+function cleanText(value: string | null | undefined): string {
+  if (!value) return "";
+  return value
+    .replace(/<br\s*\/?>/gi, "\n")
+    .replace(/<\/(p|div|li|h[1-6])>/gi, "\n")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/&quot;/gi, '"')
+    .replace(/&#0?39;|&apos;/gi, "'")
+    .replace(/&#(\d+);/g, (_, code) => String.fromCodePoint(Number(code)))
+    .replace(/[ \t]+/g, " ")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
 }
 
 function readStringList(value: unknown): string[] {
@@ -99,6 +118,27 @@ export default async function OwnerOfferDetailPage({
         )}
       </header>
 
+      <section aria-label="Que faire maintenant" className="mt-6 border-2 border-[#F97316] bg-[#F97316]/10 p-5 md:p-6">
+        <h2 className="font-serif text-2xl text-white">👉 Que faire maintenant ?</h2>
+        <ol className="mt-3 list-decimal space-y-1 pl-5 text-sm leading-6 text-white/80">
+          <li><strong className="text-white">Acceptez</strong> cette offre : le dossier est créé et Ines lance le processus (sourcing + matching).</li>
+          <li><strong className="text-white">Voyez les propositions</strong> : les candidats rapprochés par Ines, avec leur score, juste en dessous.</li>
+          <li><strong className="text-white">Proposez un candidat</strong> seulement après votre validation. Aucun contact automatique.</li>
+        </ol>
+        <div className="mt-4 flex flex-wrap gap-3">
+          <a href="#propositions" className="inline-flex min-h-11 items-center bg-[#F97316] px-5 py-2.5 text-sm font-bold text-white">👥 Voir les propositions ({topMatches.length})</a>
+          <Link href="/espace/owner/ines/trouvailles#dossiers-en-cours" className="inline-flex min-h-11 items-center border border-white/30 px-5 py-2.5 text-sm font-semibold text-white">📂 Suivre le dossier</Link>
+          <Link href="/espace/owner/offres-vivier" className="inline-flex min-h-11 items-center border border-white/30 px-5 py-2.5 text-sm font-semibold text-white">← Retour au vivier</Link>
+        </div>
+        {role === "OWNER" && !integratedJobId && ["QUALIFIED", "MATCHING"].includes(offer.status) ? (
+          <TrouvailleDecisionButtons kind="OFFER" id={offer.id} label={`l’offre ${offer.title}`} />
+        ) : integratedJobId ? (
+          <p className="mt-4 border border-emerald-500/40 bg-emerald-500/10 p-3 text-sm text-emerald-200" role="status">✅ Dossier déjà créé, processus lancé. Étape suivante : voir les propositions ci-dessous et valider le candidat à proposer.</p>
+        ) : (
+          <p className="mt-4 border border-white/15 bg-black/30 p-3 text-sm text-white/70">Cette offre est encore en qualification par Ines : elle deviendra acceptable dès qu’elle sera qualifiée. En attendant, vous pouvez déjà voir les candidats rapprochés ci-dessous.</p>
+        )}
+      </section>
+
       {role === "OWNER" && !integratedJobId && ["QUALIFIED", "MATCHING"].includes(offer.status) ? (
         <IntegrateExternalOfferButton offerId={offer.id} />
       ) : null}
@@ -136,14 +176,14 @@ export default async function OwnerOfferDetailPage({
       {frenchSummary ? (
         <section className="mt-6 border border-[#c7a15a]/30 bg-[#c7a15a]/5 p-5 md:p-8">
           <h2 className="text-xs uppercase tracking-[0.18em] text-[#c7a15a]">Résumé en français</h2>
-          <p className="mt-4 text-sm leading-7 text-white/80">{frenchSummary}</p>
+          <p className="mt-4 text-sm leading-7 text-white/80">{cleanText(frenchSummary)}</p>
         </section>
       ) : null}
 
       <section className="mt-6 border border-white/10 p-5 md:p-8">
         <h2 className="text-xs uppercase tracking-[0.18em] text-[#c7a15a]">Description intégrale de l’offre · originale</h2>
         {offer.description ? (
-          <div className="mt-5 whitespace-pre-wrap break-words text-sm leading-7 text-white/80">{offer.description}</div>
+          <div className="mt-5 whitespace-pre-wrap break-words text-sm leading-7 text-white/80">{cleanText(offer.description)}</div>
         ) : (
           <p className="mt-5 text-sm leading-7 text-white/45">La source n’a fourni aucun descriptif exploitable pour cette offre. Consulte l’annonce originale si son lien est disponible.</p>
         )}
@@ -152,13 +192,13 @@ export default async function OwnerOfferDetailPage({
       {frenchDescription && frenchDescription !== offer.description ? (
         <section className="mt-6 border border-white/10 p-5 md:p-8">
           <h2 className="text-xs uppercase tracking-[0.18em] text-[#c7a15a]">Description intégrale · traduction française</h2>
-          <div className="mt-5 whitespace-pre-wrap break-words text-sm leading-7 text-white/80">{frenchDescription}</div>
+          <div className="mt-5 whitespace-pre-wrap break-words text-sm leading-7 text-white/80">{cleanText(frenchDescription)}</div>
         </section>
       ) : null}
 
-      <section className="mt-6 border border-white/10 p-5 md:p-8">
+      <section id="propositions" className="mt-6 scroll-mt-24 border border-white/10 p-5 md:p-8">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-xs uppercase tracking-[0.18em] text-[#c7a15a]">Candidats rapprochés · aperçu interne</h2>
+          <h2 className="font-serif text-2xl text-white">👥 Propositions — candidats rapprochés par Ines</h2>
           <span className="text-[10px] uppercase tracking-[0.12em] text-white/35">Validation humaine obligatoire</span>
         </div>
         {topMatches.length ? (
@@ -178,12 +218,14 @@ export default async function OwnerOfferDetailPage({
                   <p className="mt-2 text-[9px] uppercase tracking-[0.14em] text-white/35">{source} · rapprochement automatique non validé</p>
                   <p className="mt-3 text-xs text-emerald-200/80">Compétences identifiées : {matched.length ? matched.join(", ") : "Aucune"}</p>
                   <p className="mt-2 text-xs text-amber-200/70">Compétences manquantes : {missing.length ? missing.join(", ") : "Aucune"}</p>
+                  <Link href="/espace/owner/matching" className="mt-4 inline-flex min-h-11 items-center bg-emerald-600 px-4 py-2 text-sm font-bold text-white">✅ Proposer ce candidat →</Link>
+                  <p className="mt-2 text-xs text-white/40">Proposition anonymisée, seulement après votre validation dans le matching. Aucun contact automatique.</p>
                 </article>
               );
             })}
           </div>
         ) : (
-          <p className="mt-4 text-sm text-white/40">Aucun candidat au-dessus du seuil de matching n’est enregistré pour cette offre.</p>
+          <p className="mt-4 text-sm text-white/60">Aucun candidat rapproché pour le moment. Acceptez l’offre ci-dessus : Ines lance le sourcing et le matching, les propositions apparaîtront ici et sur la banderole Alertes Ines.</p>
         )}
       </section>
 
