@@ -34,3 +34,12 @@ test("modèles contrats agence : OWNER seul, non validés, aucun montant invent�
   assert.match(page, /Aucun montant inventé/);
   assert.match(page, /validation juriste/);
 });
+
+test("processus OWNER bout en bout : 3 anonymisés, un seul à la fois, remplacement", () => {
+  const page = read("app/espace/owner/processus-recrutement/page.tsx");
+  assert.match(page, /traduites en français/);
+  assert.match(page, /Trois candidats anonymisés/);
+  assert.match(page, /un seul candidat à la fois/);
+  assert.match(page, /Garantie remplacement/);
+  assert.match(page, /vous lancez l'envoi/);
+});
