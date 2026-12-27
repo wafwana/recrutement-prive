@@ -13,6 +13,7 @@ const MODELES = [
   "Solutions technologiques (Pôle 2)", "Accord de partenariat",
   "Dossier agence — fiche de suivi contrat",
   "Clause équipe RGPD / confidentialité",
+  "Contrats CDD par poste (7 modèles)", "Contrats CDI par poste (7 modèles)",
 ];
 
 // Dossiers agence intégrés, OWNER seul : modèles de contrats préparés,
