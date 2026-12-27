@@ -42,9 +42,7 @@ export default async function OwnerCandidateFichePage({ params }: { params: Prom
       preferences: true, status: true, createdAt: true, updatedAt: true,
       primaryCategory: { select: { name: true } },
       user: { select: { id: true, name: true, email: true, status: true, createdAt: true } },
-      documents: canViewDocuments
-        ? { select: { id: true, name: true, type: true, docType: true, isPrimaryCv: true, createdAt: true }, orderBy: { createdAt: "desc" as const } }
-        : false,
+      documents: { select: { id: true, name: true, type: true, docType: true, isPrimaryCv: true, createdAt: true }, orderBy: { createdAt: "desc" as const } },
       applications: {
         select: { id: true, status: true, createdAt: true, job: { select: { id: true, title: true, location: true, status: true } } },
         orderBy: { createdAt: "desc" as const }, take: 30,
@@ -58,7 +56,7 @@ export default async function OwnerCandidateFichePage({ params }: { params: Prom
   if (!profile) notFound();
 
   const skills = list(profile.skills);
-  const documents: { id: string; name: string; type: string | null; docType: string; isPrimaryCv: boolean; createdAt: Date }[] = Array.isArray(profile.documents) ? profile.documents : [];
+  const documents = canViewDocuments ? profile.documents : [];
   const hasCv = documents.some((d) => d.isPrimaryCv || d.docType === "CV");
   const hasAttestation = documents.some((d) => /ATTESTATION|FORMATION|CERTIFICAT/i.test(`${d.docType} ${d.name}`));
   const educationLevel = pref(profile.preferences, "educationLevel") || pref(profile.preferences, "niveauEtudes");

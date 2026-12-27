@@ -17,3 +17,12 @@ test("accès fiche candidat depuis matching et détail offre, aucun cul-de-sac",
   assert.match(read("app/espace/owner/matching/page.tsx"), /Ouvrir la fiche candidat complète/);
   assert.match(read("app/espace/owner/offres-vivier/[id]/page.tsx"), /Ouvrir la fiche candidat/);
 });
+
+test("fiche entreprise OWNER : accès partout journalisé, actions rentables", () => {
+  const page = read("app/espace/owner/entreprises/[id]/page.tsx");
+  assert.match(page, /Fiche entreprise complète/);
+  assert.match(page, /OWNER_COMPANY_FICHE_VIEWED/);
+  assert.match(page, /Que faire maintenant/);
+  assert.match(page, /Propositions anonymisées/);
+  assert.match(page, /Factures \/ historique/);
+});
