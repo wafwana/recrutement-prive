@@ -14,6 +14,18 @@ const MODELES = [
   "Dossier agence — fiche de suivi contrat",
   "Clause équipe RGPD / confidentialité",
   "Contrats CDD par poste (7 modèles)", "Contrats CDI par poste (7 modèles)",
+  "Alternance — contrat d'apprentissage",
+  "Alternance — contrat de professionnalisation",
+  "Étudiant — convention de stage",
+  "Étudiant — job étudiant",
+  "Contrat saisonnier",
+  "Contrat à temps partiel (CDI/CDD)",
+  "Intérim — contrat de mission (via ETT habilitée)",
+  "Freelance / prestation de services",
+  "Portage salarial",
+  "Contrat intermittent (CDII)",
+  "Contrat de chantier ou d'opération",
+  "Contrat d'insertion (PEC / CUI / IAE)",
 ];
 
 // Dossiers agence intégrés, OWNER seul : modèles de contrats préparés,
@@ -33,9 +45,11 @@ export default async function OwnerDocumentsContratsPage() {
       <section aria-label="Que faire maintenant" className="mt-6 border-2 border-[#F97316] bg-[#F97316]/10 p-5">
         <h2 className="font-serif text-2xl text-white">👉 Que faire maintenant ?</h2>
         <p className="mt-2 text-sm leading-6 text-white/80">
-          {MODELES.length} modèles préparés dans le dépôt (<code>docs/legal/modeles-contrats/</code>),
-          clauses RGPD/confidentialité, sanction et poursuites à valider par un juriste.
-          Aucun montant inventé, aucun modèle présenté comme validé.
+          {MODELES.length} familles de modèles préparées dans le dépôt (<code>docs/legal/modeles-contrats/</code>),
+          index <code>README-INDEX-TOUS-TYPES.md</code> : CDD, CDI, alternance, étudiants et tous types.
+          Donnez les heures, le salaire légal est calculé, le contrat adapté est sorti.
+          Clauses RGPD/confidentialité toutes agences et plateformes, sanction et poursuites
+          à valider par un juriste. Aucun montant inventé, aucun modèle présenté comme validé.
         </p>
         <div className="mt-4 flex flex-wrap gap-3">
           <Link href="/espace/owner/facturation" className="inline-flex min-h-11 items-center bg-emerald-600 px-5 py-2.5 text-sm font-bold text-white">🧾 Facturation</Link>
@@ -48,7 +62,7 @@ export default async function OwnerDocumentsContratsPage() {
           <article key={m} className="border border-white/10 p-5">
             <h2 className="font-serif text-xl text-white">{m}</h2>
             <p className="mt-2 text-sm text-amber-200">⚠️ Modèle non validé — validation juriste + OWNER avant signature.</p>
-            <p className="mt-1 text-sm text-white/55">RGPD, confidentialité, journalisation des accès, révocation immédiate, sanction incontournable quel que soit le rang.</p>
+            <p className="mt-1 text-sm text-white/55">RGPD, confidentialité toutes agences/plateformes, journalisation des accès, révocation immédiate, sanction incontournable quel que soit le rang.</p>
           </article>
         ))}
       </div>
