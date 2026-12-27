@@ -35,12 +35,22 @@ prestataire, stagiaire ou sous-traitant ayant accès à la plateforme.
    l'OWNER (compte suspendu, sessions fermées), sans préavis en cas de
    manquement grave ou de risque pour les données.
 
+## Confidentialité de l'agence
+
+Interdiction formelle de divulguer, à qui que ce soit et par quelque moyen
+que ce soit : les contrats, les partenariats, les documents internes et le
+fonctionnement de l'agence — et de toutes les agences d'Emery (Recrutement
+Privé, Studio Event 59, DTA) — y compris méthodes, tarifs, dossiers,
+contacts et organisation, pendant et après la collaboration.
+
 ## Sanction incontournable (à valider juriste)
 
 Tout manquement entraîne, selon sa gravité et dans le cadre légal :
 suspension immédiate des accès, sanction disciplinaire pouvant aller
 jusqu'à la rupture de la collaboration pour faute grave, et réparation du
-préjudice subi par les candidats, les entreprises ou l'agence. Aucun rang
+préjudice subi par les candidats, les entreprises ou l'agence, avec
+poursuites judiciaires et pécuniaires possibles (montants à arrêter par
+l'OWNER avec le juriste, aucun montant inventé). Aucun rang
 ne dispense de la sanction ; l'OWNER seul décide des accès et de leur
 révocation.
 
