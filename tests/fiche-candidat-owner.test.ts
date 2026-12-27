@@ -50,4 +50,6 @@ test("dossier suivi par offre : propositions, envoi, réponses, relances", () =>
   assert.match(page, /Envoyer plusieurs propositions/);
   assert.match(page, /Envois, réponses et relances/);
   assert.match(page, /missionPresentation/);
+  assert.match(page, /Rematching systématique/);
+  assert.match(page, /même éloignés/);
 });

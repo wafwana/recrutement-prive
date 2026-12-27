@@ -206,7 +206,7 @@ export default async function OwnerOfferDetailPage({
         <p className="mt-2 text-sm leading-6 text-white/70">
           {dossierPresentations.length} proposition(s) envoyée(s) pour cette offre. Plusieurs propositions possibles,
           trois candidats anonymisés à la fois, l'entreprise choisit un seul candidat à la fois.
-          Réponse suivie ici ; si ça ne convient pas, relancez un autre candidat (garantie remplacement).
+          Réponse suivie ici ; si ça ne convient pas, relancez un autre candidat (garantie remplacement). Rematching systématique selon l'offre : Ines recherche aussi d'autres candidats, même éloignés, pour voir si un match est possible, puis sort propositions et contrats.
         </p>
         {dossierPresentations.length ? <ul className="mt-4 space-y-2">{dossierPresentations.map((pr) => (
           <li key={pr.id} className="border border-white/10 bg-black/20 p-3 text-sm text-white/80">
@@ -219,7 +219,8 @@ export default async function OwnerOfferDetailPage({
           <a href="#propositions" className="inline-flex min-h-11 items-center bg-emerald-600 px-5 py-2.5 text-sm font-bold text-white">👥 Envoyer plusieurs propositions</a>
           <Link href="/espace/presentations" className="inline-flex min-h-11 items-center bg-[#F97316] px-5 py-2.5 text-sm font-bold text-white">📨 Envois, réponses et relances</Link>
           <Link href="/espace/owner/contacts-securises" className="inline-flex min-h-11 items-center border border-white/30 px-5 py-2.5 text-sm font-semibold text-white">✉️ Envoi email sécurisé</Link>
-          <Link href="/espace/owner/matching" className="inline-flex min-h-11 items-center border border-white/30 px-5 py-2.5 text-sm font-semibold text-white">🔁 Relancer un autre candidat</Link>
+          <Link href="/espace/owner/matching" className="inline-flex min-h-11 items-center border border-white/30 px-5 py-2.5 text-sm font-semibold text-white">🔁 Rematching systématique — autres candidats même éloignés</Link>
+          <Link href="/espace/owner/documents-contrats" className="inline-flex min-h-11 items-center border border-white/30 px-5 py-2.5 text-sm font-semibold text-white">📑 Propositions et contrats</Link>
         </div>
       </section>
 
