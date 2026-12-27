@@ -4,6 +4,8 @@ import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import BackButton from "@/components/navigation/BackButton";
 import TrouvailleDecisionButtons from "@/components/owner/TrouvailleDecisionButtons";
+import JobsoraImportButton from "@/components/owner/JobsoraImportButton";
+import { JOBSORA_OFFERS } from "@/lib/owner/jobsora-dossiers";
 import {
   anonymizedProfileLabel,
   PENDING_OFFER_STATUSES,
@@ -94,6 +96,18 @@ export default async function InesTrouvaillesPage() {
         chaque trouvaille : <strong className="text-white">accepté = dossier créé directement et processus lancé</strong>,
         refusé = motif journalisé. Aucun contact automatique, aucune identité exposée avant votre validation.
       </p>
+
+
+      <div className="mt-8 border border-[#F97316]/70 bg-[#F97316]/10 p-5">
+        <p className="text-base font-bold text-white">🔔 Dossiers Jobsora à traiter ({JOBSORA_OFFERS.length} offres triées)</p>
+        <p className="mt-2 max-w-3xl text-sm leading-6 text-white/70">
+          Heineken Anzin (2 stages), SNCF Lille, Rubix Avelin, APEI du Valenciennois, Armée de l’Air et de l’Espace Lille —
+          alertes Jobsora des 26 et 27 décembre 2026, dédupliquées, provenance conservée. Un clic les met à traiter
+          ci-dessous et sur la banderole Alertes Ines : vous acceptez, Ines lance directement le processus.
+          Aucun envoi avant le 04/01/2027 et votre validation, rien promis.
+        </p>
+        <div className="mt-4"><JobsoraImportButton /></div>
+      </div>
 
       <div className="mt-8 grid gap-3 sm:grid-cols-4">
         <div className="border border-[#F97316]/60 bg-[#F97316]/10 p-5">
