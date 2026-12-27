@@ -42,3 +42,19 @@ test("import Jobsora : OWNER seul, dédupliqué, jamais rouvert, alerte banderol
   assert.match(button, /Mettre les offres Jobsora à traiter/);
   assert.match(button, /router\.refresh\(\)/);
 });
+
+test("alertes Ines : boutons directs, étape et prochaine action, pas seulement marquer lu", () => {
+  const page = read("app/espace/owner/alertes-ines/page.tsx");
+  assert.match(page, /offerById/);
+  assert.match(page, /ownerAlertStep/);
+  assert.match(page, /ownerAlertActions/);
+  const lib = read("lib/owner/alertes-ines.ts");
+  assert.match(lib, /Voir les propositions/);
+  assert.match(lib, /Suivre le dossier/);
+  assert.match(lib, /Accepter \/ refuser cette offre/);
+  assert.match(lib, /Accepter \/ refuser une proposition/);
+  assert.match(lib, /Étape actuelle/);
+  assert.match(lib, /Prochaine action/);
+  const route = read("app/api/owner/ines/trouvailles/route.ts");
+  assert.match(route, /Dossier créé : \$\{offerLabel/);
+});
