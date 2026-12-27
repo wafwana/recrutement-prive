@@ -10,7 +10,7 @@ type GuidedWorkflow = {
 const WORKFLOWS: readonly GuidedWorkflow[] = [
   {
     roles: ["OWNER"],
-    match: [/\b(fiche|espace|dossier|alertes?|trouvailles?|propositions?|documents?|candidats?|entreprises?|offres?)\b/, ],
+    match: [/\b(montre|amene|ouvre|accede|voir|trouve|cherche)\b.*\b(fiche|espace|dossier|alertes?|trouvailles?|propositions?|documents?)\b/, /\b(alertes?|trouvailles?) ines\b/],
     answer: "Je vous amène directement à l'action. Fiche candidat complète (profil, documents, complétude, propositions) : /espace/owner/candidats puis bouton Ouvrir la fiche. Fiche entreprise complète : /espace/owner/crm puis la fiche entreprise. Alertes et décisions : /espace/owner/alertes-ines. Trouvailles à accepter/refuser : /espace/owner/ines/trouvailles. Propositions candidat : /espace/owner/matching. Offres et dossiers : /espace/owner/offres-vivier. Documents à contrôler : /espace/owner/cv-en-attente. Dites-moi un nom de candidat, d'entreprise ou d'offre et je vous donne le lien direct de sa fiche.",
     questions: ["Quel nom de candidat, d'entreprise ou d'offre cherchez-vous ?"],
   },
