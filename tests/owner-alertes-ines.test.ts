@@ -18,7 +18,7 @@ test("classement évolution/trouvaille/décision des notifications existantes", 
 
 test("liens directs internes seulement, id invalide neutralisé", () => {
   assert.equal(ownerAlertHref("TROUVAILLE", null, null), "/espace/owner/ines/trouvailles");
-  assert.equal(ownerAlertHref("DOSSIER", null, "abc"), "/espace/owner/offres-vivier/abc");
+  assert.equal(ownerAlertHref("DOSSIER", null, "abc"), "/espace/owner/offres-vivier/abc/dossier");
   assert.equal(ownerAlertHref("DOSSIER", null, "https://evil.example"), "/espace/owner/ines/trouvailles");
   assert.equal(ownerAlertHref("DOCUMENT", null, null), "/espace/owner/cv-en-attente");
   assert.equal(ownerAlertHref("INSCRIPTION", "CANDIDAT", "abc"), "/espace/owner/candidats?fiche=abc");
