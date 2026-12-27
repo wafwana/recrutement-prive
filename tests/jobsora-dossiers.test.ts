@@ -58,3 +58,13 @@ test("alertes Ines : boutons directs, étape et prochaine action, pas seulement 
   const route = read("app/api/owner/ines/trouvailles/route.ts");
   assert.match(route, /Dossier créé : \$\{offerLabel/);
 });
+
+test("profils trouvés : boutons décider visibles, ancre directe depuis alertes", () => {
+  const page = read("app/espace/owner/ines/trouvailles/page.tsx");
+  assert.match(page, /id="profils-a-decider"/);
+  assert.match(page, /Décider les profils/);
+  assert.match(page, /TrouvailleDecisionButtons kind="PROFILE"/);
+  const alertes = read("app/espace/owner/alertes-ines/page.tsx");
+  assert.match(alertes, /trouvailles#profils-a-decider/);
+  assert.match(alertes, /Décider les profils/);
+});

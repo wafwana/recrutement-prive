@@ -24,8 +24,11 @@ export default async function AlertesInesPage() {
     : [];
   const offerById = new Map(linkedOffers.map((o) => [o.id, o]));
   const decisions = [
-    pending.offers + pending.profiles > 0
-      ? { label: `${pending.offers} offre(s) et ${pending.profiles} profil(s) trouvés par Ines à accepter ou refuser`, href: "/espace/owner/ines/trouvailles", action: "Décider →" }
+    pending.offers > 0
+      ? { label: `${pending.offers} offre(s) trouvée(s) par Ines à accepter ou refuser`, href: "/espace/owner/ines/trouvailles#offres-a-decider", action: "✅ Décider les offres →" }
+      : null,
+    pending.profiles > 0
+      ? { label: `${pending.profiles} profil(s) trouvé(s) par Ines à accepter ou refuser`, href: "/espace/owner/ines/trouvailles#profils-a-decider", action: "👥 Décider les profils →" }
       : null,
     pending.documents > 0
       ? { label: `${pending.documents} CV/pièce(s) en attente de contrôle à accepter ou refuser`, href: "/espace/owner/cv-en-attente", action: "Contrôler →" }

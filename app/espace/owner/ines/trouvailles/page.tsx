@@ -129,7 +129,8 @@ export default async function InesTrouvaillesPage() {
         </div>
       </div>
 
-      <h2 className="mt-12 font-serif text-3xl">1 · Offres trouvées par Ines ({pendingOffers.length})</h2>
+      <div className="mt-8 flex flex-wrap gap-3"><a href="#offres-a-decider" className="inline-flex min-h-11 items-center bg-emerald-600 px-5 py-2.5 text-sm font-bold text-white">✅ Décider les offres ({pendingOffers.length})</a><a href="#profils-a-decider" className="inline-flex min-h-11 items-center bg-[#F97316] px-5 py-2.5 text-sm font-bold text-white">👥 Décider les profils ({pendingProfiles.length})</a></div>
+      <h2 id="offres-a-decider" className="mt-12 scroll-mt-24 font-serif text-3xl">1 · Offres trouvées par Ines ({pendingOffers.length})</h2>
       {pendingOffers.length ? (
         <div className="mt-5 space-y-4">
           {pendingOffers.map((offer) => {
@@ -163,7 +164,7 @@ export default async function InesTrouvaillesPage() {
         </p>
       )}
 
-      <h2 className="mt-12 font-serif text-3xl">2 · Profils trouvés par Ines ({pendingProfiles.length})</h2>
+      <h2 id="profils-a-decider" className="mt-12 scroll-mt-24 font-serif text-3xl">2 · Profils trouvés par Ines ({pendingProfiles.length}) — acceptez ou refusez chaque profil</h2>
       <p className="mt-2 text-sm text-white/50">Profils anonymisés dans cette file : aucune identité, aucun contact automatique.</p>
       {pendingProfiles.length ? (
         <div className="mt-5 space-y-4">
