@@ -8,6 +8,7 @@ import {
   dossierHrefFor,
   parseTrouvailleDecisionInput,
   PENDING_OFFER_STATUSES,
+  QUALIFYING_OFFER_STATUSES,
   PENDING_PROFILE_STATUSES,
   type TrouvailleDecisionInput,
 } from "@/lib/owner/ines-trouvailles";
@@ -114,7 +115,7 @@ export async function POST(request: Request) {
     });
     if (!offer) return NextResponse.json({ error: "Offre introuvable." }, { status: 404 });
     const decided = await prisma.externalJobOpportunity.updateMany({
-      where: { id: input.id, status: { in: [...PENDING_OFFER_STATUSES] }, updatedAt: offer.updatedAt },
+      where: { id: input.id, status: { in: [...PENDING_OFFER_STATUSES, ...QUALIFYING_OFFER_STATUSES] }, updatedAt: offer.updatedAt },
       data: {
         status: "REJECTED",
         rawData: {

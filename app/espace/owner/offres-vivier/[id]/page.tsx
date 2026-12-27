@@ -6,6 +6,7 @@ import { hasPermission } from "@/lib/auth/permissions";
 import BackButton from "@/components/navigation/BackButton";
 import IntegrateExternalOfferButton from "@/components/owner/IntegrateExternalOfferButton";
 import TrouvailleDecisionButtons from "@/components/owner/TrouvailleDecisionButtons";
+import OwnerActionCandidatureButton from "@/components/owner/OwnerActionCandidatureButton";
 
 function formatDate(value: Date | null) {
   if (!value) return "Non renseignée";
@@ -96,6 +97,10 @@ export default async function OwnerOfferDetailPage({
     orderBy: { presentedAt: "desc" }, take: 50,
     select: { id: true, state: true, candidateAlias: true, presentedAt: true, unlockedAt: true, completedAt: true },
   }).catch(() => []) : [];
+  const rawRoot = offer.rawData && typeof offer.rawData === "object" && !Array.isArray(offer.rawData) ? offer.rawData as Record<string, unknown> : {};
+  const propositionOwner = rawRoot.propositionOwner && typeof rawRoot.propositionOwner === "object" ? rawRoot.propositionOwner as Record<string, unknown> : null;
+  const isActionRrhOffer = (offer.companyName || "").trim().toLowerCase() === "action" && `${offer.title} ${offer.description || ""} ${offer.city || ""}`.toLowerCase().includes("lille") && /responsable (ressources humaines|rh)|rrh/i.test(`${offer.title} ${offer.description || ""}`);
+  const acceptableOffer = ["DETECTED", "A_QUALIFIER", "QUALIFYING", "QUALIFIED", "MATCHING"].includes(offer.status);
   const sourceLanguage = typeof frenchRaw?.sourceLanguage === "string" ? frenchRaw.sourceLanguage : "";
   const autoTranslated = frenchRaw?.isAutoTranslated === true;
 
@@ -131,20 +136,25 @@ export default async function OwnerOfferDetailPage({
           <li><strong className="text-white">Proposez un candidat</strong> seulement après votre validation. Aucun contact automatique.</li>
         </ol>
         <div className="mt-4 flex flex-wrap gap-3">
-          <a href="#propositions" className="inline-flex min-h-11 items-center bg-[#F97316] px-5 py-2.5 text-sm font-bold text-white">👥 Voir les propositions ({topMatches.length})</a>
+          <a href="#propositions" className="inline-flex min-h-11 items-center bg-[#F97316] px-5 py-2.5 text-sm font-bold text-white">👥 Voir les propositions ({dossierPresentations.length || topMatches.length})</a>
           <Link href="/espace/owner/ines/trouvailles#dossiers-en-cours" className="inline-flex min-h-11 items-center border border-white/30 px-5 py-2.5 text-sm font-semibold text-white">📂 Suivre le dossier</Link>
           <Link href="/espace/owner/offres-vivier" className="inline-flex min-h-11 items-center border border-white/30 px-5 py-2.5 text-sm font-semibold text-white">← Retour au vivier</Link>
         </div>
-        {role === "OWNER" && !integratedJobId && ["QUALIFIED", "MATCHING"].includes(offer.status) ? (
+        {propositionOwner ? (
+          <p className="mt-4 border border-emerald-500/40 bg-emerald-500/10 p-3 text-sm text-emerald-200" role="status">✅ Votre candidature anonymisée est dans le dossier suivi (réf. e112647) : mail déjà envoyé le 26/12/2026 à 08h57 à info@action.fr, en attente de réponse / transfert DRH. Aucun renvoi à faire.</p>
+        ) : role === "OWNER" && isActionRrhOffer ? (
+          <OwnerActionCandidatureButton offerId={offer.id} />
+        ) : null}
+        {role === "OWNER" && !integratedJobId && acceptableOffer ? (
           <TrouvailleDecisionButtons kind="OFFER" id={offer.id} label={`l’offre ${offer.title}`} />
         ) : integratedJobId ? (
           <p className="mt-4 border border-emerald-500/40 bg-emerald-500/10 p-3 text-sm text-emerald-200" role="status">✅ Dossier déjà créé, processus lancé. Étape suivante : voir les propositions ci-dessous et valider le candidat à proposer.</p>
         ) : (
-          <p className="mt-4 border border-white/15 bg-black/30 p-3 text-sm text-white/70">Cette offre est encore en qualification par Ines : elle deviendra acceptable dès qu’elle sera qualifiée. En attendant, vous pouvez déjà voir les candidats rapprochés ci-dessous.</p>
+          <p className="mt-4 border border-white/15 bg-black/30 p-3 text-sm text-white/70">Qualification à préciser dans le dossier : elle ne bloque jamais votre acceptation.</p>
         )}
       </section>
 
-      {role === "OWNER" && !integratedJobId && ["QUALIFIED", "MATCHING"].includes(offer.status) ? (
+      {role === "OWNER" && !integratedJobId && acceptableOffer ? (
         <IntegrateExternalOfferButton offerId={offer.id} />
       ) : null}
       {integratedJobId ? (

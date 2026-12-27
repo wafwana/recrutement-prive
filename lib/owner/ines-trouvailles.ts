@@ -9,7 +9,7 @@ export const INES_TROUVAILLES_HREF = "/espace/owner/ines/trouvailles";
 
 /** Offres prêtes à décider : qualifiées/matchées par le pipeline existant. */
 export const PENDING_OFFER_STATUSES = ["QUALIFIED", "MATCHING"] as const;
-/** Offres encore en qualification par Ines (pas encore décidables). */
+/** Offres en qualification : décidables par l'OWNER, qualification complétée dans le dossier (jamais un blocage). */
 export const QUALIFYING_OFFER_STATUSES = ["DETECTED", "A_QUALIFIER", "QUALIFYING"] as const;
 /** Profils sourcés en attente de décision OWNER. */
 export const PENDING_PROFILE_STATUSES = ["DETECTED", "REVIEWING", "MATCHED"] as const;
