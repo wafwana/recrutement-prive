@@ -218,7 +218,12 @@ export default async function OwnerOfferDetailPage({
                   <p className="mt-2 text-[9px] uppercase tracking-[0.14em] text-white/35">{source} · rapprochement automatique non validé</p>
                   <p className="mt-3 text-xs text-emerald-200/80">Compétences identifiées : {matched.length ? matched.join(", ") : "Aucune"}</p>
                   <p className="mt-2 text-xs text-amber-200/70">Compétences manquantes : {missing.length ? missing.join(", ") : "Aucune"}</p>
-                  <Link href="/espace/owner/matching" className="mt-4 inline-flex min-h-11 items-center bg-emerald-600 px-4 py-2 text-sm font-bold text-white">✅ Proposer ce candidat →</Link>
+                  <div className="mt-4 flex flex-wrap gap-2">
+                    {source === "PLATFORM_CANDIDATE" && candidateId ? (
+                      <Link href={`/espace/owner/candidats/${candidateId}`} className="inline-flex min-h-11 items-center bg-[#F97316] px-4 py-2 text-sm font-bold text-white">👤 Ouvrir la fiche candidat →</Link>
+                    ) : null}
+                    <Link href="/espace/owner/matching" className="inline-flex min-h-11 items-center bg-emerald-600 px-4 py-2 text-sm font-bold text-white">✅ Proposer ce candidat →</Link>
+                  </div>
                   <p className="mt-2 text-xs text-white/40">Proposition anonymisée, seulement après votre validation dans le matching. Aucun contact automatique.</p>
                 </article>
               );

@@ -1,0 +1,19 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
+test("fiche candidat OWNER : complète, lecture seule, actions rentables, anonymisation préservée", () => {
+  const page = read("app/espace/owner/candidats/[id]/page.tsx");
+  assert.match(page, /Fiche candidat complète/);
+  assert.match(page, /Que faire maintenant/);
+  assert.match(page, /Complétude du dossier/);
+  assert.match(page, /Documents \(/);
+  assert.match(page, /Propositions anonymisées/);
+  assert.match(page, /CANDIDATES_VIEW/);
+  assert.match(page, /DOCUMENTS_VIEW/);
+  assert.match(page, /jamais exposée aux entreprises avant votre validation/);
+});
+test("accès fiche candidat depuis matching et détail offre, aucun cul-de-sac", () => {
+  assert.match(read("app/espace/owner/matching/page.tsx"), /Ouvrir la fiche candidat complète/);
+  assert.match(read("app/espace/owner/offres-vivier/[id]/page.tsx"), /Ouvrir la fiche candidat/);
+});
