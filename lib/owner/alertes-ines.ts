@@ -47,7 +47,7 @@ export function ownerAlertHref(category: OwnerAlertCategory, senderRole: string 
   switch (category) {
     case "INSCRIPTION": return registrationHref(senderRole ?? "", documentId);
     case "TROUVAILLE": return "/espace/owner/ines/trouvailles";
-    case "DOSSIER": return id ? `/espace/owner/offres-vivier/${id}` : "/espace/owner/ines/trouvailles";
+    case "DOSSIER": return id ? `/espace/owner/offres-vivier/${id}/dossier` : "/espace/owner/ines/trouvailles";
     case "MATCHING": return "/espace/owner/cv-matching";
     case "PROPOSITION": return "/espace/presentations";
     case "DOCUMENT": return "/espace/owner/cv-en-attente";
@@ -118,7 +118,7 @@ export type OwnerAlertAction = { label: string; href: string; primary?: boolean 
 /** Étape actuelle + prochaine action en français simple, selon le statut
  *  réel de l'offre liée à l'alerte. Jamais seulement « marquer comme lu ». */
 export function ownerAlertStep(category: OwnerAlertCategory, offerStatus: string | null): { step: string; next: string } {
-  if (offerStatus === "QUALIFIED" || offerStatus === "MATCHING") {
+  if (offerStatus && ["DETECTED", "A_QUALIFIER", "QUALIFYING", "QUALIFIED", "MATCHING"].includes(offerStatus)) {
     return {
       step: "Étape actuelle : offre trouvée, en attente de votre décision.",
       next: "Prochaine action : cliquez « Accepter / refuser cette offre ». Acceptée = dossier créé et processus lancé directement par Ines.",
@@ -159,15 +159,15 @@ export function ownerAlertActions(
 ): OwnerAlertAction[] {
   const id = documentId && ID_PATTERN.test(documentId) ? encodeURIComponent(documentId) : null;
   const actions: OwnerAlertAction[] = [];
-  if (offerStatus === "QUALIFIED" || offerStatus === "MATCHING") {
-    actions.push({ label: "✅ Accepter / refuser cette offre", href: "/espace/owner/ines/trouvailles", primary: true });
-    if (id) actions.push({ label: "📂 Suivre le dossier", href: `/espace/owner/offres-vivier/${id}` });
-    actions.push({ label: "👥 Voir les propositions", href: "/espace/presentations" });
+  if (offerStatus && ["DETECTED", "A_QUALIFIER", "QUALIFYING", "QUALIFIED", "MATCHING"].includes(offerStatus)) {
+    actions.push({ label: "✅ Accepter / refuser cette offre", href: id ? `/espace/owner/offres-vivier/${id}` : "/espace/owner/ines/trouvailles", primary: true });
+    if (id) actions.push({ label: "📂 Suivre le dossier", href: `/espace/owner/offres-vivier/${id}/dossier` });
+    actions.push({ label: "👥 Voir les propositions", href: id ? `/espace/owner/offres-vivier/${id}/propositions` : "/espace/presentations" });
     return actions;
   }
   if (offerStatus === "INTEGRATED_DRAFT" || category === "DOSSIER" || category === "MATCHING" || category === "PROPOSITION") {
-    actions.push({ label: "👥 Voir les propositions", href: "/espace/presentations", primary: true });
-    if (id) actions.push({ label: "📂 Suivre le dossier", href: `/espace/owner/offres-vivier/${id}` });
+    actions.push({ label: "👥 Voir les propositions", href: id ? `/espace/owner/offres-vivier/${id}/propositions` : "/espace/presentations", primary: true });
+    if (id) actions.push({ label: "📂 Suivre le dossier", href: `/espace/owner/offres-vivier/${id}/dossier` });
     actions.push({ label: "✅ Accepter / refuser une proposition", href: "/espace/presentations" });
     return actions;
   }

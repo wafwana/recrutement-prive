@@ -1,0 +1,68 @@
+import Link from "next/link";
+import { notFound, redirect } from "next/navigation";
+import { auth } from "@/auth";
+import { prisma } from "@/lib/prisma";
+import { hasPermission } from "@/lib/auth/permissions";
+
+function asRecord(v: unknown): Record<string, unknown> { return v && typeof v === "object" && !Array.isArray(v) ? v as Record<string, unknown> : {}; }
+function fmt(d: Date | null) { return d ? new Intl.DateTimeFormat("fr-FR", { dateStyle: "long" }).format(d) : "Non renseignée"; }
+
+async function loadOffer(id: string) {
+  const session = await auth();
+  const userId = session?.user?.id; const role = session?.user?.role;
+  if (!userId || !["OWNER", "ADMIN", "CONSULTANT"].includes(role || "")) redirect("/connexion");
+  if (!(await hasPermission(userId, role, "OFFRES_VIVIER"))) redirect(role === "ADMIN" ? "/espace/admin" : role === "CONSULTANT" ? "/espace/consultant" : "/espace");
+  const offer = await prisma.externalJobOpportunity.findUnique({ where: { id } });
+  if (!offer) notFound();
+  const raw = asRecord(offer.rawData);
+  const integration = asRecord(raw.integration);
+  const jobId = typeof integration.jobId === "string" ? integration.jobId : null;
+  const presentations = jobId ? await prisma.missionPresentation.findMany({
+    where: { missionId: jobId }, orderBy: { presentedAt: "desc" }, take: 50,
+    select: { id: true, state: true, candidateAlias: true, presentedAt: true, unlockedAt: true, completedAt: true, securityDetails: true },
+  }).catch(() => []) : [];
+  const topMatches = Array.isArray(asRecord(raw.matching).topMatches) ? (asRecord(raw.matching).topMatches as unknown[]).filter((i): i is Record<string, unknown> => Boolean(i) && typeof i === "object") : [];
+  return { offer, raw, jobId, presentations, topMatches, role };
+}
+
+export default async function OfferPropositionsPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const { offer, presentations, topMatches } = await loadOffer(id);
+  return (
+    <section className="mx-auto w-[min(1100px,calc(100%-40px))] py-10 md:py-16">
+      <p className="text-[10px] uppercase tracking-[0.3em] text-[#F97316]">Propositions — page distincte</p>
+      <h1 className="mt-3 font-serif text-3xl text-white md:text-5xl">👥 Propositions pour {offer.title}</h1>
+      <p className="mt-3 text-sm text-white/60">{offer.companyName || "Entreprise à vérifier"} · {[offer.city, offer.country].filter(Boolean).join(", ")}</p>
+      <div className="mt-5 flex flex-wrap gap-3">
+        <Link href={`/espace/owner/offres-vivier/${offer.id}/dossier`} className="inline-flex min-h-11 items-center bg-emerald-600 px-5 py-2.5 text-sm font-bold text-white">📂 Suivre le dossier →</Link>
+        <Link href={`/espace/owner/offres-vivier/${offer.id}`} className="inline-flex min-h-11 items-center border border-white/30 px-5 py-2.5 text-sm font-semibold text-white">← Détail de l’offre</Link>
+        <Link href="/espace/presentations" className="inline-flex min-h-11 items-center border border-[#F97316] px-5 py-2.5 text-sm font-bold text-[#F97316]">📨 Présentations et levées d’anonymat →</Link>
+      </div>
+      <section className="mt-8 border-2 border-emerald-500/50 bg-emerald-500/5 p-5 md:p-8">
+        <h2 className="font-serif text-2xl text-white">Propositions envoyées / enregistrées ({presentations.length})</h2>
+        {presentations.length ? <ul className="mt-4 space-y-3">{presentations.map((pr) => {
+          const sec = asRecord(pr.securityDetails);
+          return <li key={pr.id} className="border border-white/10 bg-black/20 p-4 text-sm text-white/80">
+            <strong className="text-white">{pr.candidateAlias || "Candidat anonymisé"}</strong> · état {pr.state} · {fmt(pr.presentedAt)}
+            {typeof sec.status === "string" ? <span className="block mt-1 text-emerald-200">Statut : {sec.status === "MAIL_ENVOYE_ATTENTE_REPONSE" ? "mail déjà envoyé, en attente de réponse — ne pas renvoyer" : sec.status}</span> : null}
+            <span className="block mt-1 text-white/50">{pr.unlockedAt ? `Identité débloquée le ${fmt(pr.unlockedAt)}` : "Identité protégée (anonymisée)"}</span>
+          </li>;
+        })}</ul> : <p className="mt-3 text-sm text-white/60">Aucune proposition envoyée pour cette offre. Validez un candidat rapproché ci-dessous, puis lancez l’envoi anonymisé.</p>}
+      </section>
+      <section className="mt-6 border border-white/10 p-5 md:p-8">
+        <h2 className="font-serif text-2xl text-white">Candidats rapprochés par Ines ({topMatches.length})</h2>
+        {topMatches.length ? <div className="mt-4 grid gap-3 md:grid-cols-2">{topMatches.map((m, i) => {
+          const candidateId = typeof m.candidateId === "string" ? m.candidateId : "";
+          const score = typeof m.score === "number" ? m.score : 0;
+          return <article key={candidateId || i} className="border border-white/10 bg-[#0b0f14] p-4">
+            <p className="text-sm text-white/80">Profil #{candidateId.slice(-6).toUpperCase() || i + 1} · <span className="text-[#c7a15a] font-semibold">{score}/100</span></p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {candidateId ? <Link href={`/espace/owner/candidats/${candidateId}`} className="inline-flex min-h-11 items-center bg-[#F97316] px-4 py-2 text-sm font-bold text-white">👤 Fiche candidat →</Link> : null}
+              <Link href="/espace/owner/matching" className="inline-flex min-h-11 items-center bg-emerald-600 px-4 py-2 text-sm font-bold text-white">✅ Proposer ce candidat →</Link>
+            </div>
+          </article>;
+        })}</div> : <p className="mt-3 text-sm text-white/60">Aucun candidat rapproché pour le moment. <Link href="/espace/owner/matching" className="text-[#f1ce8b] underline">Lancer le rematching →</Link></p>}
+      </section>
+    </section>
+  );
+}
