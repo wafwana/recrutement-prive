@@ -27,3 +27,10 @@ test("fiche entreprise OWNER : accès partout journalisé, actions rentables", (
   assert.match(page, /Propositions anonymisées/);
   assert.match(page, /Factures \/ historique/);
 });
+
+test("modèles contrats agence : OWNER seul, non validés, aucun montant inventé", () => {
+  const page = read("app/espace/owner/documents-contrats/page.tsx");
+  assert.match(page, /Modèles de contrats agence/);
+  assert.match(page, /Aucun montant inventé/);
+  assert.match(page, /validation juriste/);
+});
