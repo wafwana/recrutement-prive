@@ -33,7 +33,7 @@ test("journal : refus motivé, aucun contact automatique, aucune identité expos
   assert.equal(journal.details.automaticContact, false);
   assert.equal(journal.details.identityDisclosed, false);
   assert.equal(anonymizedProfileLabel("abcdef123456"), "Profil #123456");
-  assert.equal(dossierHrefFor({ kind: "OFFER", id: "o1", decision: "ACCEPT", reason: null }), "/espace/owner/offres-vivier/o1");
+  assert.equal(dossierHrefFor({ kind: "OFFER", id: "o1", decision: "ACCEPT", reason: null }), "/espace/owner/offres-vivier/o1/dossier");
 });
 
 test("Ines propose la file de trouvailles à l'OWNER seul", () => {
