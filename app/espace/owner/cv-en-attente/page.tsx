@@ -26,8 +26,13 @@ export default async function CvEnAttentePage({
     where: { folderPath: { startsWith: QUARANTINE_FOLDER }, fileData: { not: null } },
     orderBy: { createdAt: "asc" },
     select: {
-      id: true, name: true, docType: true, createdAt: true,
-      candidate: { select: { user: { select: { name: true, email: true } }, documents: { select: { docType: true, fileData: true } } } },
+      id: true, name: true, docType: true, type: true, createdAt: true,
+      candidate: { select: {
+        id: true, headline: true, location: true, country: true, phone: true,
+        experienceYears: true, skills: true, status: true, createdAt: true,
+        user: { select: { name: true, email: true } },
+        documents: { orderBy: { createdAt: "desc" }, select: { id: true, name: true, docType: true, type: true, folderPath: true, createdAt: true, fileData: true } },
+      } },
     },
   });
   return (
@@ -35,7 +40,7 @@ export default async function CvEnAttentePage({
       <p className="text-[10px] uppercase tracking-[0.35em] text-[#c7a15a]">Owner · Sécurité</p>
       <h1 className="mt-4 font-serif text-4xl sm:text-5xl">CV en attente de contrôle</h1>
       <p className="mt-4 max-w-3xl text-sm leading-7 text-white/60">
-        Ces documents sont en quarantaine antivirus : ils ne sont ni consultables, ni partagés, ni analysés.
+        Ces documents sont en quarantaine antivirus : jamais partagés ni analysés avant votre acceptation. Vous, OWNER, pouvez vérifier chaque candidat, sa fiche complète et ouvrir le document en aperçu journalisé avant de décider.
         « Accepter » relance le scan : propre = activé. Si le scan est indisponible, vous pouvez accepter par
         décision OWNER tracée, en connaissance de cause. Refus motivé = candidat prévenu.
         Accepter un CV ne valide pas encore l&apos;espace complet : si l&apos;attestation de formation manque,
@@ -58,8 +63,29 @@ export default async function CvEnAttentePage({
             const completeness = candidateCompleteness(doc.candidate.documents.filter((d) => d.fileData).map((d) => d.docType));
             return (
             <li key={doc.id} id={`doc-${doc.id}`} className="border-2 border-[#F97316]/60 bg-[#111] p-6">
-              <p className="text-lg font-semibold text-white">{doc.candidate.user.name} — {doc.docType}</p>
-              <p className="mt-1 text-sm text-white/60">{doc.name} · reçu le {doc.createdAt.toLocaleDateString("fr-FR")} · {doc.candidate.user.email}</p>
+              <Link href={`/espace/owner/candidats/${doc.candidate.id}`} className="text-lg font-semibold text-white underline decoration-[#F97316] decoration-2 underline-offset-4 hover:text-[#F97316]">
+                👤 {doc.candidate.user.name} — {doc.docType} · ouvrir la fiche complète →
+              </Link>
+              <p className="mt-2 text-sm text-white/70">
+                {doc.candidate.headline || "Fonction non renseignée"}
+                {[doc.candidate.location, doc.candidate.country].filter(Boolean).length ? ` · ${[doc.candidate.location, doc.candidate.country].filter(Boolean).join(", ")}` : ""}
+                {doc.candidate.experienceYears != null ? ` · ${doc.candidate.experienceYears} an(s) d'expérience` : ""}
+                {` · inscrit le ${doc.candidate.createdAt.toLocaleDateString("fr-FR")}`}
+              </p>
+              <p className="mt-1 text-sm text-white/60">{doc.name} · reçu le {doc.createdAt.toLocaleDateString("fr-FR")} · {doc.candidate.user.email}{doc.candidate.phone ? ` · ${doc.candidate.phone}` : ""}</p>
+              <div className="mt-4 border border-white/15 bg-black/30 p-4">
+                <p className="text-xs font-bold uppercase tracking-[0.15em] text-[#c7a15a]">Documents du candidat ({doc.candidate.documents.length}) — vérifiez avant de décider</p>
+                <ul className="mt-3 grid gap-2">
+                  {doc.candidate.documents.map((d) => (
+                    <li key={d.id} className="flex flex-wrap items-center gap-3 text-sm text-white/75">
+                      <span>{d.docType} · {d.name} · {d.createdAt.toLocaleDateString("fr-FR")}{d.folderPath.startsWith(QUARANTINE_FOLDER) ? " · ⏳ en attente de votre validation" : " · ✅ accepté"}</span>
+                      <Link href={`/api/candidats/documents/${d.id}`} target="_blank" rel="noreferrer" className="font-bold text-[#F97316] underline">👁️ Aperçu</Link>
+                      <Link href={`/api/candidats/documents/${d.id}?download=true`} className="font-bold text-white/80 underline">⬇️ Télécharger</Link>
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-3 text-xs text-white/45">Aperçu réservé OWNER et journalisé. Le document reste en quarantaine pour tous les autres rôles tant que vous ne l&apos;avez pas accepté.</p>
+              </div>
               {!completeness.complete && (
                 <p className="mt-3 border border-[#F97316]/60 bg-[#F97316]/10 p-3 text-sm font-semibold text-white">
                   ⚠️ Dossier incomplet : il manque {completeness.missing.map((m) => m.label).join(", ")}.

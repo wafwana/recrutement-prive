@@ -10,6 +10,7 @@ import {
   type InesPoleSnapshot,
 } from "@/lib/ai/ines-owner";
 import { buildInesReadiness } from "@/lib/ai/ines-readiness";
+import { QUARANTINE_FOLDER } from "@/lib/security/document-quarantine";
 
 // Ines : assistante personnelle OWNER uniquement. Tout autre rôle, ADMIN
 // compris, est refusé côté serveur et garde l'assistant générique cloisonné.
@@ -41,7 +42,7 @@ async function loadSnapshot(): Promise<InesPoleSnapshot> {
   const [
     candidates, companies, openJobs, applications, cvIntakesPending,
     prospects, projects, proposals, pole3Requests, pole4Opportunities, unreadNotifications,
-    pendingOffers, pendingProfiles,
+    pendingOffers, pendingProfiles, pendingDocuments,
   ] = await Promise.all([
     prisma.candidateProfile.count(),
     prisma.company.count(),
@@ -61,6 +62,12 @@ async function loadSnapshot(): Promise<InesPoleSnapshot> {
         OR: [{ source: { not: "PLATFORM_CV_INTAKE" } }, { consentStatus: "AUTHORIZED" }],
       },
     }),
+    prisma.candidateDocument.findMany({
+      where: { folderPath: { startsWith: QUARANTINE_FOLDER }, fileData: { not: null } },
+      orderBy: { createdAt: "asc" },
+      take: 20,
+      select: { id: true, name: true, docType: true, createdAt: true, candidate: { select: { id: true, user: { select: { name: true } } } } },
+    }),
   ]);
   return {
     pole1: { candidates, companies, openJobs, applications, cvIntakesPending },
@@ -70,6 +77,10 @@ async function loadSnapshot(): Promise<InesPoleSnapshot> {
     unreadNotifications,
     trouvaillesPending: pendingOffers + pendingProfiles,
     readiness: buildInesReadiness(),
+    pendingDocuments: pendingDocuments.map((d) => ({
+      id: d.id, candidateId: d.candidate.id, candidateName: d.candidate.user.name ?? "Candidat",
+      docType: d.docType, fileName: d.name, receivedAt: d.createdAt.toLocaleDateString("fr-FR"),
+    })),
   };
 }
 

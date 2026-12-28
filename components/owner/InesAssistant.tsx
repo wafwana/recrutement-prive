@@ -83,7 +83,14 @@ export default function InesAssistant() {
           </p>
           <div className="min-h-28 flex-1 space-y-3 overflow-y-auto p-4" aria-live="polite">
             {messages.length === 0 ? (
-              <p className="text-sm text-white/75">Bonjour, je suis Ines. Demandez-moi l&apos;état d&apos;un pôle ou vos priorités du jour.</p>
+              <div>
+                <p className="text-sm text-white/75">Bonjour Emery, je suis Ines. Dites-moi avec vos mots, je vous amène directement à l&apos;action :</p>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {["Les CV en attente de validation", "Les trouvailles à décider", "Voir les propositions", "Les alertes et décisions"].map((label) => (
+                    <button key={label} type="button" onClick={() => setValue(label)} className="rounded-full border border-[#f1ce8b]/50 px-3 py-1.5 text-xs font-semibold text-[#f1ce8b] hover:bg-white/10">{label}</button>
+                  ))}
+                </div>
+              </div>
             ) : null}
             {messages.map((item, index) => (
               <div key={`${item.role}-${index}`} className={`rounded-lg px-3 py-2 text-sm ${item.role === "owner" ? "ms-6 bg-white/10" : "me-6 bg-[#c7a15a]/10 text-white/90"}`}>
@@ -121,7 +128,7 @@ export default function InesAssistant() {
               maxLength={1000}
               value={value}
               onChange={(event) => setValue(event.target.value)}
-              placeholder="État du Pôle 4, priorités…"
+              placeholder="Ex : les CV en attente, amène-moi au candidat…"
               className="min-w-0 flex-1 rounded-md border border-white/15 bg-black/30 px-3 py-2 text-sm text-white placeholder:text-white/40"
             />
             <button type="submit" disabled={busy || !value.trim()} className="rounded-md bg-[#c7a15a] px-3 py-2 text-sm font-semibold text-black disabled:opacity-50">

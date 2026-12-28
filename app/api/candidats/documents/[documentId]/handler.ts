@@ -38,12 +38,15 @@ export async function handleGetCandidateDocument(
   if (!document || !document.fileData) {
     return NextResponse.json({ error: "Document non trouvé" }, { status: 404 });
   }
-  if (isDocumentQuarantined(document)) {
+  const quarantined = isDocumentQuarantined(document);
+  if (quarantined && userRole !== "OWNER") {
     return NextResponse.json(
       { error: "Document en attente de contrôle antivirus : il n'est pas encore consultable ni téléchargeable." },
       { status: 423 },
     );
   }
+  // OWNER vérifie avant de décider : aperçu/téléchargement réservés OWNER,
+  // journalisés ci-dessous, jamais partagés aux autres rôles en quarantaine.
 
   if (userRole === "CANDIDAT") {
     if (document.candidate.userId !== userId) {
@@ -104,7 +107,7 @@ export async function handleGetCandidateDocument(
     data: {
       actorUserId: userId,
       actorRole: userRole,
-      action: downloadRequested ? "DOCUMENT_DOWNLOAD" : "DOCUMENT_VIEW",
+      action: quarantined ? (downloadRequested ? "QUARANTINED_DOCUMENT_OWNER_DOWNLOAD" : "QUARANTINED_DOCUMENT_OWNER_VIEW") : (downloadRequested ? "DOCUMENT_DOWNLOAD" : "DOCUMENT_VIEW"),
       targetType: "CANDIDATE_DOCUMENT",
       targetId: document.id,
       details: {
@@ -121,6 +124,9 @@ export async function handleGetCandidateDocument(
   const filename = document.name ? document.name : "document";
   const disposition = downloadRequested ? "attachment" : "inline";
   headers.set("Content-Disposition", `${disposition}; filename="${encodeURIComponent(filename)}"`);
+  headers.set("X-Content-Type-Options", "nosniff");
+  headers.set("Cache-Control", "no-store, private");
+  if (quarantined) headers.set("Content-Security-Policy", "sandbox");
 
   return new NextResponse(new Uint8Array(document.fileData), {
     status: 200,
