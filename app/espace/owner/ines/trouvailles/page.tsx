@@ -5,7 +5,9 @@ import { prisma } from "@/lib/prisma";
 import BackButton from "@/components/navigation/BackButton";
 import TrouvailleDecisionButtons from "@/components/owner/TrouvailleDecisionButtons";
 import JobsoraImportButton from "@/components/owner/JobsoraImportButton";
+import IndeedImportButton from "@/components/owner/IndeedImportButton";
 import { JOBSORA_OFFERS } from "@/lib/owner/jobsora-dossiers";
+import { INDEED_OFFERS } from "@/lib/owner/indeed-dossiers";
 import {
   anonymizedProfileLabel,
   PENDING_OFFER_STATUSES,
@@ -48,7 +50,7 @@ export default async function InesTrouvaillesPage() {
     prisma.externalJobOpportunity.findMany({
       where: { status: { in: [...PENDING_OFFER_STATUSES, ...QUALIFYING_OFFER_STATUSES] } },
       orderBy: [{ updatedAt: "desc" }],
-      take: 50,
+      take: 200,
       select: {
         id: true, title: true, companyName: true, country: true, city: true,
         categoryCode: true, subCategoryCode: true, salary: true, source: true,
@@ -97,6 +99,17 @@ export default async function InesTrouvaillesPage() {
         refusé = motif journalisé. Aucun contact automatique, aucune identité exposée avant votre validation.
       </p>
 
+
+      <div className="mt-8 border border-[#F97316]/70 bg-[#F97316]/10 p-5">
+        <p className="text-base font-bold text-white">🔔 Offres Indeed du 28 décembre à traiter ({INDEED_OFFERS.length} offres triées)</p>
+        <p className="mt-2 max-w-3xl text-sm leading-6 text-white/70">
+          Fichier transmis par l’OWNER le 28/12/2026 : 29 offres lues, 28 récentes dédupliquées mises à traiter,
+          1 ancienne écartée (publiée en février 2026). Un clic les rentre ci-dessous et sur la banderole Alertes Ines :
+          vous acceptez chaque offre, Ines lance directement le processus complet (sourcing, rematching, propositions,
+          dossier suivi). Aucun envoi avant le 04/01/2027 et votre validation, rien promis.
+        </p>
+        <div className="mt-4"><IndeedImportButton /></div>
+      </div>
 
       <div className="mt-8 border border-[#F97316]/70 bg-[#F97316]/10 p-5">
         <p className="text-base font-bold text-white">🔔 Dossiers Jobsora à traiter ({JOBSORA_OFFERS.length} offres triées)</p>
