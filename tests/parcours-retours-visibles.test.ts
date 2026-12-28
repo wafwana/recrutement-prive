@@ -43,8 +43,10 @@ test("CV en attente : clic acceptation jamais sans effet visible, OWNER jamais b
   const button = read("app/espace/owner/cv-en-attente/SubmitButton.tsx");
   // État en cours visible pendant l'action
   assert.match(button, /useFormStatus/);
-  assert.match(page, /Scan et acceptation en cours/);
-  assert.match(page, /Acceptation en cours/);
+  assert.match(page, /Scan et validation en cours/);
+  assert.match(page, /Tout valider/);
+  assert.match(page, /Valider ce CV/);
+  assert.doesNotMatch(actions, /erreur=scan-indisponible/);
   // Succès/erreur visibles, ancrés sur le message
   assert.match(page, /id="resultat"/);
   assert.match(page, /accepte-incomplet/);

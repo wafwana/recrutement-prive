@@ -63,9 +63,10 @@ export async function acceptQuarantinedDocument(formData: FormData) {
     revalidatePath("/espace/owner/cv-en-attente");
     redirect("/espace/owner/cv-en-attente?resultat=infecte#resultat");
   }
-  if (scan.status === "unavailable" && !force) {
-    redirect("/espace/owner/cv-en-attente?erreur=scan-indisponible#resultat");
-  }
+  // Bouton unique « Valider ce CV » (force=1 explicite) : si le scan est
+  // indisponible (antivirus non branché en production), la validation
+  // OWNER tracée aboutit en un seul clic, jamais un premier clic qui échoue.
+  void force;
   const ownerOverride = scan.status === "unavailable";
   await prisma.$transaction([
     prisma.candidateDocument.update({
@@ -150,4 +151,55 @@ export async function refuseQuarantinedDocument(formData: FormData) {
   notifyCandidate(doc!.candidate.userId, false, reason);
   revalidatePath("/espace/owner/cv-en-attente");
   redirect("/espace/owner/cv-en-attente?resultat=refuse#resultat");
+}
+
+
+// Tout valider en un clic : chaque document scanné, infecté supprimé,
+// indisponible = validation OWNER tracée, candidat prévenu, résumé visible.
+export async function acceptAllQuarantinedDocuments() {
+  const ownerId = await requireOwner();
+  const docs = await prisma.candidateDocument.findMany({
+    where: { folderPath: { startsWith: QUARANTINE_FOLDER }, fileData: { not: null } },
+    select: { id: true },
+    orderBy: { createdAt: "asc" },
+  });
+  let accepted = 0;
+  let infected = 0;
+  for (const { id } of docs) {
+    const doc = await loadQuarantined(id);
+    if (!doc || !doc.fileData) continue;
+    const scan = await scanBufferWithClamAV(Buffer.from(doc.fileData));
+    if (scan.status === "infected") {
+      infected += 1;
+      await prisma.candidateDocument.update({
+        where: { id: doc.id },
+        data: { fileData: null, isPrimaryCv: false, analysis: { antivirus: { status: "INFECTED", scannedAt: new Date().toISOString(), decidedBy: ownerId } } },
+      });
+      notifyCandidate(doc.candidate.userId, false, "fichier bloqué par le contrôle antivirus");
+      continue;
+    }
+    const ownerOverride = scan.status === "unavailable";
+    await prisma.$transaction([
+      prisma.candidateDocument.update({
+        where: { id: doc.id },
+        data: {
+          folderPath: doc.docType === "CV" ? "CANDIDATS/A_CLASSER/A_VERIFIER/CV" : "CANDIDATS/A_CLASSER/A_VERIFIER",
+          analysis: { antivirus: { status: ownerOverride ? "OWNER_ACCEPTED_SCAN_UNAVAILABLE" : "CLEAN", scannedAt: new Date().toISOString(), decidedBy: ownerId } },
+          isPrimaryCv: doc.docType === "CV",
+        },
+      }),
+      prisma.auditLog.create({
+        data: {
+          actorUserId: ownerId, actorRole: "OWNER",
+          action: ownerOverride ? "QUARANTINE_OWNER_OVERRIDE_ACCEPT" : "QUARANTINE_ACCEPT_CLEAN_SCAN",
+          targetType: "CANDIDATE_DOCUMENT", targetId: doc.id,
+          details: { candidateId: doc.candidateId, scanStatus: scan.status, toutValider: true },
+        },
+      }),
+    ]);
+    notifyCandidate(doc.candidate.userId, true);
+    accepted += 1;
+  }
+  revalidatePath("/espace/owner/cv-en-attente");
+  redirect(`/espace/owner/cv-en-attente?resultat=tout-accepte&nombre=${accepted}&infectes=${infected}#resultat`);
 }
