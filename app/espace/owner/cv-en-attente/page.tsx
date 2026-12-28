@@ -4,7 +4,7 @@ import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { QUARANTINE_FOLDER } from "@/lib/security/document-quarantine";
 import { candidateCompleteness } from "@/lib/candidate/completeness";
-import { acceptQuarantinedDocument, refuseQuarantinedDocument } from "./actions";
+import { acceptAllQuarantinedDocuments, acceptQuarantinedDocument, refuseQuarantinedDocument } from "./actions";
 import SubmitButton from "./SubmitButton";
 
 export const dynamic = "force-dynamic";
@@ -17,7 +17,7 @@ export const dynamic = "force-dynamic";
 export default async function CvEnAttentePage({
   searchParams,
 }: {
-  searchParams: Promise<{ resultat?: string; erreur?: string; manquant?: string }>;
+  searchParams: Promise<{ resultat?: string; erreur?: string; manquant?: string; nombre?: string; infectes?: string }>;
 }) {
   const session = await auth();
   if (!session?.user?.id || session.user.role !== "OWNER") redirect("/connexion");
@@ -31,7 +31,7 @@ export default async function CvEnAttentePage({
         id: true, headline: true, location: true, country: true, phone: true,
         experienceYears: true, skills: true, status: true, createdAt: true,
         user: { select: { name: true, email: true } },
-        documents: { orderBy: { createdAt: "desc" }, select: { id: true, name: true, docType: true, type: true, folderPath: true, createdAt: true, fileData: true } },
+        documents: { where: { fileData: { not: null } }, orderBy: { createdAt: "desc" }, select: { id: true, name: true, docType: true, type: true, folderPath: true, createdAt: true } },
       } },
     },
   });
@@ -41,14 +41,15 @@ export default async function CvEnAttentePage({
       <h1 className="mt-4 font-serif text-4xl sm:text-5xl">CV en attente de contrôle</h1>
       <p className="mt-4 max-w-3xl text-sm leading-7 text-white/60">
         Ces documents sont en quarantaine antivirus : jamais partagés ni analysés avant votre acceptation. Vous, OWNER, pouvez vérifier chaque candidat, sa fiche complète et ouvrir le document en aperçu journalisé avant de décider.
-        « Accepter » relance le scan : propre = activé. Si le scan est indisponible, vous pouvez accepter par
-        décision OWNER tracée, en connaissance de cause. Refus motivé = candidat prévenu.
+        Un seul clic sur le gros bouton vert « Valider ce CV » : le scan est relancé, et si l&apos;antivirus
+        est indisponible, votre validation OWNER tracée active le document quand même. Refus motivé = candidat prévenu.
         Accepter un CV ne valide pas encore l&apos;espace complet : si l&apos;attestation de formation manque,
         le candidat est prévenu de l&apos;ajouter plus tard, son espace reste ouvert et la validation complète se fera ensuite.
       </p>
       <div id="resultat">
       {params.resultat === "accepte" && <p role="status" className="mt-6 border-2 border-emerald-500 bg-emerald-500/10 p-4 font-semibold text-white">✅ Document accepté et activé, candidat prévenu. La carte a disparu de la liste ci-dessous.</p>}
       {params.resultat === "accepte-incomplet" && <p role="status" className="mt-6 border-2 border-emerald-500 bg-emerald-500/10 p-4 font-semibold text-white">✅ Document accepté et activé, candidat prévenu. ⚠️ Dossier encore incomplet : il manque {params.manquant ?? "un document obligatoire"} — le candidat a reçu une relance douce pour l&apos;ajouter plus tard, son espace est ouvert ; validation complète ensuite (diplôme scolaire non obligatoire).</p>}
+      {params.resultat === "tout-accepte" && <p role="status" className="mt-6 border-2 border-emerald-500 bg-emerald-500/10 p-4 font-semibold text-white">✅ {params.nombre ?? "0"} document(s) validé(s) et activé(s), candidats prévenus.{Number(params.infectes ?? 0) > 0 ? ` ⛔ ${params.infectes} fichier(s) infecté(s) supprimé(s).` : ""}</p>}
       {params.resultat === "refuse" && <p role="status" className="mt-6 border-2 border-[#F97316] bg-[#F97316]/10 p-4 font-semibold text-white">Document refusé, candidat prévenu avec le motif.</p>}
       {params.resultat === "infecte" && <p role="alert" className="mt-6 border-2 border-red-400 bg-red-400/10 p-4 font-semibold text-white">⛔ Fichier infecté : contenu supprimé définitivement, candidat prévenu.</p>}
       {params.erreur === "scan-indisponible" && <p role="alert" className="mt-6 border-2 border-[#F97316] bg-[#F97316]/10 p-4 font-semibold text-white">⚠️ Scan antivirus indisponible : le document reste en quarantaine, rien n&apos;a été accepté. Cliquez le bouton orange « Accepter malgré scan indisponible » sur la carte ci-dessous pour accepter par décision OWNER tracée.</p>}
@@ -58,9 +59,13 @@ export default async function CvEnAttentePage({
       {docs.length === 0 ? (
         <p className="mt-10 border border-white/10 p-6 text-white/70">✅ Aucun CV en attente de contrôle. Tout est à jour.</p>
       ) : (
-        <ul className="mt-10 grid gap-5">
+        <>
+        <form action={acceptAllQuarantinedDocuments} className="mt-8">
+          <SubmitButton label={`✅ Tout valider (${docs.length} document${docs.length > 1 ? "s" : ""}) en un clic`} pendingLabel="⏳ Validation de tous les documents en cours…" className="min-h-12 w-full bg-emerald-600 px-6 py-3 text-base font-bold uppercase tracking-[0.1em] text-white hover:bg-emerald-500" />
+        </form>
+        <ul className="mt-6 grid gap-5">
           {docs.map((doc) => {
-            const completeness = candidateCompleteness(doc.candidate.documents.filter((d) => d.fileData).map((d) => d.docType));
+            const completeness = candidateCompleteness(doc.candidate.documents.map((d) => d.docType));
             return (
             <li key={doc.id} id={`doc-${doc.id}`} className="border-2 border-[#F97316]/60 bg-[#111] p-6">
               <Link href={`/espace/owner/candidats/${doc.candidate.id}`} className="text-lg font-semibold text-white underline decoration-[#F97316] decoration-2 underline-offset-4 hover:text-[#F97316]">
@@ -96,12 +101,8 @@ export default async function CvEnAttentePage({
               <div className="mt-5 flex flex-wrap items-start gap-3">
                 <form action={acceptQuarantinedDocument}>
                   <input type="hidden" name="documentId" value={doc.id} />
-                  <SubmitButton label="✅ Accepter (scan d'abord)" pendingLabel="⏳ Scan et acceptation en cours…" className="min-h-11 bg-emerald-600 px-5 py-2 text-sm font-bold uppercase tracking-[0.1em] text-white hover:bg-emerald-500" />
-                </form>
-                <form action={acceptQuarantinedDocument}>
-                  <input type="hidden" name="documentId" value={doc.id} />
                   <input type="hidden" name="force" value="1" />
-                  <SubmitButton label="⚠️ Accepter malgré scan indisponible (décision tracée)" pendingLabel="⏳ Acceptation en cours…" className="min-h-11 bg-[#F97316] px-5 py-2 text-sm font-bold uppercase tracking-[0.1em] text-white hover:bg-[#e85b0b]" />
+                  <SubmitButton label="✅ Valider ce CV" pendingLabel="⏳ Scan et validation en cours…" className="min-h-12 bg-emerald-600 px-8 py-3 text-base font-bold uppercase tracking-[0.1em] text-white hover:bg-emerald-500" />
                 </form>
                 <form action={refuseQuarantinedDocument} className="flex flex-wrap gap-2">
                   <input type="hidden" name="documentId" value={doc.id} />
@@ -113,6 +114,7 @@ export default async function CvEnAttentePage({
             );
           })}
         </ul>
+        </>
       )}
       <Link href="/espace/owner/antivirus" className="mt-8 inline-flex min-h-10 items-center border border-white/20 px-4 py-2 text-sm text-white/80">État antivirus</Link>
     </section>
