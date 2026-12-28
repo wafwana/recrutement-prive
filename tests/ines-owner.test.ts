@@ -77,3 +77,19 @@ test("layout : Ines pour OWNER, générique cloisonné pour les autres", () => {
   assert.match(layout, /role === "OWNER" \? <InesAssistant \/>/);
   assert.match(layout, /<WorkspaceAssistant role=\{assistantRole\} \/>/);
 });
+
+test("Ines concrète : CV en attente nommés avec bouton direct, quels que soient les mots", () => {
+  const snap = { ...snapshot, pendingDocuments: [{ id: "doc1", candidateId: "cand1", candidateName: "Victoria Lohay", docType: "CV", fileName: "cv.pdf", receivedAt: "26/12/2026" }] };
+  for (const q of ["les cv en attente de validation", "je veux vérifier les candidats à valider", "amène-moi aux documents à accepter"]) {
+    const { answer, proposals } = buildInesAnswer(q, snap);
+    assert.match(answer, /Victoria Lohay/);
+    assert.equal(proposals[0].href, "/espace/owner/cv-en-attente#doc-doc1");
+  }
+  const page = readFileSync("app/espace/owner/cv-en-attente/page.tsx", "utf8");
+  assert.match(page, /ouvrir la fiche complète/);
+  assert.match(page, /Aperçu/);
+  assert.match(page, /Télécharger/);
+  const handler = readFileSync("app/api/candidats/documents/[documentId]/handler.ts", "utf8");
+  assert.match(handler, /quarantined && userRole !== "OWNER"/);
+  assert.match(handler, /QUARANTINED_DOCUMENT_OWNER_VIEW/);
+});

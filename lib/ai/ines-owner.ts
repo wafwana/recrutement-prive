@@ -16,6 +16,7 @@ export type InesPoleSnapshot = {
   unreadNotifications: number;
   trouvaillesPending?: number;
   readiness?: InesReadinessItem[];
+  pendingDocuments?: { id: string; candidateId: string; candidateName: string; docType: string; fileName: string; receivedAt: string }[];
 };
 
 export type InesProposal = {
@@ -33,6 +34,16 @@ export function isInesAvailableForRole(role: string | null | undefined): boolean
 
 export function buildInesProposals(snapshot: InesPoleSnapshot): InesProposal[] {
   const proposals: InesProposal[] = [];
+  for (const doc of (snapshot.pendingDocuments ?? []).slice(0, 10)) {
+    proposals.push({
+      id: `cv-attente-${doc.id}`,
+      pole: 1,
+      title: `👤 ${doc.candidateName} — ${doc.docType} en attente de votre validation`,
+      detail: `${doc.fileName} reçu le ${doc.receivedAt}. Ouvrez pour vérifier informations et document, puis Accepter ou Refuser.`,
+      href: `/espace/owner/cv-en-attente#doc-${doc.id}`,
+      requiresOwnerValidation: true,
+    });
+  }
   if ((snapshot.trouvaillesPending ?? 0) > 0) {
     proposals.push({
       id: "ines-trouvailles",
@@ -119,12 +130,39 @@ export function buildInesProposals(snapshot: InesPoleSnapshot): InesProposal[] {
 }
 
 export function buildInesAnswer(message: string, snapshot: InesPoleSnapshot): { answer: string; proposals: InesProposal[] } {
-  const text = message.toLowerCase();
+  const text = message.toLowerCase().normalize("NFD").replace(/\p{Diacritic}/gu, "");
   const proposals = buildInesProposals(snapshot);
   const lines: string[] = [];
   const wants = (pole: number) =>
     text.includes(`pôle ${pole}`) || text.includes(`pole ${pole}`) || text.includes(`p${pole}`);
   const overview = !wants(1) && !wants(2) && !wants(3) && !wants(4);
+
+  // Intentions concrètes, quels que soient les mots d'Emery : réponse directe
+  // avec les noms réels et le bouton d'action, jamais un simple compteur.
+  const pending = snapshot.pendingDocuments ?? [];
+  if (/cv|candidat|document|piece|attestation|diplome/.test(text) && /attente|valider|validation|verifier|controler|accepter|refuser|rentrer|ouvrir|voir|montre|amene/.test(text)) {
+    if (!pending.length) {
+      return { answer: "Emery, aucun CV ni candidat n'attend votre validation en ce moment. Tout est à jour. Dès qu'un candidat dépose un document, je vous l'affiche ici avec son nom et le bouton pour vérifier et décider.", proposals: proposals.filter((p) => !p.id.startsWith("cv-attente-")) };
+    }
+    const list = pending.slice(0, 10).map((d, i) => `${i + 1}. ${d.candidateName} — ${d.docType} (${d.fileName}, reçu le ${d.receivedAt})`).join("\n");
+    return {
+      answer: `Emery, ${pending.length} document(s) candidat attendent votre validation :\n${list}\nCliquez le bouton sous le nom : vous arrivez sur sa carte, vous ouvrez sa fiche complète et l'aperçu du document, puis ✅ Accepter ou Refuser avec motif. Rien n'est partagé avant votre décision.`,
+      proposals: proposals.filter((p) => p.id.startsWith("cv-attente-")),
+    };
+  }
+  const direct: { test: RegExp; answer: string; href: string; title: string }[] = [
+    { test: /trouvaille|offre.*(trouve|accepter|refuser)|profil.*(trouve|accepter)/, answer: `Emery, ${snapshot.trouvaillesPending ?? 0} trouvaille(s) à décider. Cliquez le bouton : chaque offre/profil a Accepter — créer le dossier, ou Refuser.`, href: "/espace/owner/ines/trouvailles", title: "Décider les trouvailles" },
+    { test: /proposition|proposer|anonymis/, answer: "Emery, les propositions candidats anonymisées sont ici : choisissez l'offre, vérifiez les 3 candidats, un seul à la fois, puis lancez l'envoi après votre validation.", href: "/espace/owner/matching", title: "Voir les propositions" },
+    { test: /alerte|decision|nouveau|inscription/, answer: `Emery, ${snapshot.unreadNotifications} alerte(s) non lue(s). Cliquez le bouton : chaque alerte nomme la personne ou l'offre et mène directement à l'action.`, href: "/espace/owner/alertes-ines", title: "Ouvrir les alertes et décisions" },
+    { test: /entreprise|client|prospect/, answer: `Emery, ${snapshot.pole1.companies} entreprise(s) au total. Cliquez le bouton, puis le nom de l'entreprise pour sa fiche complète.`, href: "/espace/owner/crm", title: "Ouvrir les entreprises" },
+    { test: /dossier|suivre|avancement|ou en est/, answer: "Emery, chaque offre a son dossier suivi : propositions, envois, réponses et prochaine action. Cliquez le bouton, puis l'offre concernée.", href: "/espace/owner/offres-vivier", title: "Suivre les dossiers par offre" },
+    { test: /contrat|document.*agence|cdi|cdd|alternance/, answer: "Emery, tous les modèles de contrats sont dans Documents & contrats, prêts à remplir avec nom, coordonnées, heures et type de contrat.", href: "/espace/owner/documents-contrats", title: "Ouvrir Documents & contrats" },
+  ];
+  for (const item of direct) {
+    if (item.test.test(text)) {
+      return { answer: item.answer, proposals: [{ id: `ines-direct-${item.href}`, pole: 1, title: item.title, detail: "Cliquez Ouvrir : vous arrivez directement à l'action.", href: item.href, requiresOwnerValidation: true }] };
+    }
+  }
 
   if (overview || wants(1)) {
     lines.push(
