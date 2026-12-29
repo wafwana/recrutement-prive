@@ -42,5 +42,5 @@ test("logo officiel détouré circulaire sur la vidéo, sans fond carré", () =>
   assert.match(promo, /absolute left-3 top-3 z-10/);
   assert.match(promo, /rounded-full object-contain/);
   assert.match(promo, /pointer-events-none/);
-  assert.doesNotMatch(promo, /rp-global-partners-seal[^>]*bg-\[/s);
+  assert.doesNotMatch(promo, /rp-global-partners-seal[^>]*bg-\[/);
 });
