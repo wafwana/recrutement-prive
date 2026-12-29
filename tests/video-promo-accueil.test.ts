@@ -16,7 +16,7 @@ test("vidéo promo juste avant les 4 pôles, hero intact", () => {
 test("boucle sans son visible, pause hors écran, animations réduites, secours", () => {
   assert.match(promo, /loop/);
   assert.match(promo, /playsInline/);
-  assert.match(promo, /preload="none"/);
+  assert.match(promo, /preload="auto"/);
   assert.match(promo, /IntersectionObserver/);
   assert.match(promo, /video\.pause\(\)/);
   assert.match(promo, /prefers-reduced-motion/);
@@ -38,7 +38,7 @@ test("logo officiel exact en haut à gauche en permanence", () => {
 });
 
 test("logo officiel détouré circulaire sur la vidéo, sans fond carré", () => {
-  assert.match(promo, /rp-global-partners-seal\.webp\?v=rp-seal-20261014/);
+  assert.match(promo, /rp-global-partners-seal\.webp\?v=rp-seal-20261229/);
   assert.match(promo, /absolute left-3 top-3 z-10/);
   assert.match(promo, /rounded-full object-contain/);
   assert.match(promo, /pointer-events-none/);
@@ -47,10 +47,19 @@ test("logo officiel détouré circulaire sur la vidéo, sans fond carré", () =>
 
 test("autoplay dès visible, repart du début, jamais hors écran", () => {
   assert.match(promo, /visibleRef/);
-  assert.match(promo, /intersectionRatio >= 0\.2/);
+  assert.match(promo, /intersectionRatio >= 0\.05/);
   assert.match(promo, /video\.currentTime = 0/);
   assert.match(promo, /video\.muted = !soundOnRef\.current/);
   assert.match(promo, /onCanPlay/);
-  assert.match(promo, /rootMargin: "800px 0px"/);
+  assert.match(promo, /rootMargin: "1200px 0px"/);
   assert.doesNotMatch(promo, /if \(video && videoUrl && !reducedMotion\) video\.play/);
+});
+
+test("Safari robuste : attributs en dur, seeked avant play, anti-cache", () => {
+  assert.match(promo, /setAttribute\("muted", ""\)/);
+  assert.match(promo, /webkit-playsinline/);
+  assert.match(promo, /addEventListener\("seeked", start/);
+  assert.match(promo, /onLoadedData/);
+  assert.match(promo, /v=20261229-safari2/);
+  assert.match(promo, /h-20 w-20/);
 });
