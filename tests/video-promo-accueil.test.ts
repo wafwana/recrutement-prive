@@ -20,7 +20,7 @@ test("boucle sans son visible, pause hors écran, animations réduites, secours"
   assert.match(promo, /IntersectionObserver/);
   assert.match(promo, /video\.pause\(\)/);
   assert.match(promo, /prefers-reduced-motion/);
-  assert.match(promo, /recrutement-prive-promo-poster\.webp/);
+  assert.match(promo, /recrutement-prive-promo-poster\.webp\.b64\.txt/);
   assert.match(promo, /onError/);
 });
 

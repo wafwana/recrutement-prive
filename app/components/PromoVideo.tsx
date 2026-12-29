@@ -2,44 +2,88 @@
 
 import React from "react";
 
-// Vidéo promo paysage (24,5 s) placée juste avant la présentation des
-// 4 pôles, sans toucher au hero. Lecture en boucle sans son quand le bloc
-// est visible, pause hors écran, respect des animations réduites,
-// image de secours si la vidéo ne charge pas.
+// Vidéo promo paysage (24,5 s) juste avant la présentation des 4 pôles,
+// hero intact. Boucle sans son quand visible, pause hors écran,
+// animations réduites respectées, image de secours si échec.
+// NOTE brouillon : le connecteur GitHub ne dépose que du texte, la vidéo
+// allégée (854x480, ~1,1 Mo) est donc livrée en base64 découpé et décodée
+// dans le navigateur. Avant fusion production, remplacer par le fichier
+// binaire public/visuals/recrutement-prive-promo-paysage.mp4.
+const VIDEO_PARTS = [
+  "/visuals/recrutement-prive-promo-paysage.mp4.b64.1.txt",
+  "/visuals/recrutement-prive-promo-paysage.mp4.b64.2.txt",
+  "/visuals/recrutement-prive-promo-paysage.mp4.b64.3.txt",
+];
+const POSTER_B64 = "/visuals/recrutement-prive-promo-poster.webp.b64.txt";
+
+function base64ToBlob(base64: string, type: string): Blob {
+  const binary = atob(base64.replace(/\s/g, ""));
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
+  return new Blob([bytes], { type });
+}
+
 export default function PromoVideo() {
+  const wrapRef = React.useRef<HTMLDivElement | null>(null);
   const videoRef = React.useRef<HTMLVideoElement | null>(null);
+  const [videoUrl, setVideoUrl] = React.useState<string | null>(null);
+  const [posterUrl, setPosterUrl] = React.useState<string>("/visuals/rp-global-skyline.webp");
   const [soundOn, setSoundOn] = React.useState(false);
   const [failed, setFailed] = React.useState(false);
   const [reducedMotion, setReducedMotion] = React.useState(false);
+  const loadingRef = React.useRef(false);
 
   React.useEffect(() => {
     const media = window.matchMedia("(prefers-reduced-motion: reduce)");
     setReducedMotion(media.matches);
     const onChange = (event: MediaQueryListEvent) => setReducedMotion(event.matches);
     media.addEventListener("change", onChange);
+    fetch(POSTER_B64)
+      .then((r) => (r.ok ? r.text() : Promise.reject(new Error("poster"))))
+      .then((text) => setPosterUrl(URL.createObjectURL(base64ToBlob(text, "image/webp"))))
+      .catch(() => undefined);
     return () => media.removeEventListener("change", onChange);
   }, []);
 
+  const loadVideo = React.useCallback(() => {
+    if (loadingRef.current) return;
+    loadingRef.current = true;
+    Promise.all(
+      VIDEO_PARTS.map((part) =>
+        fetch(part).then((r) => (r.ok ? r.text() : Promise.reject(new Error(part)))),
+      ),
+    )
+      .then((parts) => setVideoUrl(URL.createObjectURL(base64ToBlob(parts.join(""), "video/mp4"))))
+      .catch(() => setFailed(true));
+  }, []);
+
   React.useEffect(() => {
-    const video = videoRef.current;
-    if (!video || failed) return;
+    const wrap = wrapRef.current;
+    if (!wrap) return;
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
+          const video = videoRef.current;
           if (entry.isIntersecting) {
-            if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+            loadVideo();
+            if (video && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
               video.play().catch(() => undefined);
             }
-          } else {
+          } else if (video) {
             video.pause();
           }
         }
       },
-      { threshold: 0.35 },
+      { threshold: 0.35, rootMargin: "200px 0px" },
     );
-    observer.observe(video);
+    observer.observe(wrap);
     return () => observer.disconnect();
-  }, [failed]);
+  }, [loadVideo]);
+
+  React.useEffect(() => {
+    const video = videoRef.current;
+    if (video && videoUrl && !reducedMotion) video.play().catch(() => undefined);
+  }, [videoUrl, reducedMotion]);
 
   const toggleSound = () => {
     const video = videoRef.current;
@@ -52,10 +96,10 @@ export default function PromoVideo() {
   return (
     <section aria-labelledby="promo-video-heading" className="bg-white py-10 md:px-10 md:py-14">
       <div className="mx-auto grid max-w-6xl items-center gap-8 md:grid-cols-[1.6fr_1fr]">
-        <div className="relative w-full">
+        <div ref={wrapRef} className="relative w-full">
           {failed ? (
             <img
-              src="/visuals/recrutement-prive-promo-poster.webp"
+              src={posterUrl}
               alt="Poignée de main entre une candidate et un recruteur — inscription gratuite candidat et entreprise"
               width={854}
               height={480}
@@ -68,8 +112,8 @@ export default function PromoVideo() {
               <video
                 ref={videoRef}
                 className="aspect-video w-full bg-[#081625] object-cover"
-                src="/visuals/recrutement-prive-promo-paysage.mp4"
-                poster="/visuals/recrutement-prive-promo-poster.webp"
+                src={videoUrl ?? undefined}
+                poster={posterUrl}
                 muted={!soundOn}
                 loop
                 playsInline
