@@ -32,6 +32,8 @@ export default function PromoVideo() {
   const [failed, setFailed] = React.useState(false);
   const [reducedMotion, setReducedMotion] = React.useState(false);
   const loadingRef = React.useRef(false);
+  const visibleRef = React.useRef(false);
+  const soundOnRef = React.useRef(false);
 
   React.useEffect(() => {
     const media = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -57,38 +59,76 @@ export default function PromoVideo() {
       .catch(() => setFailed(true));
   }, []);
 
+  const playFromStart = React.useCallback(() => {
+    const video = videoRef.current;
+    if (!video || !visibleRef.current) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    // Autoplay fiable : muet forcé avant play (sauf son activé par l'utilisateur),
+    // et toujours repartir du début à chaque entrée à l'écran.
+    video.muted = !soundOnRef.current;
+    try {
+      video.currentTime = 0;
+    } catch {
+      // Métadonnées pas encore prêtes : onCanPlay relancera du début.
+    }
+    video.play().catch(() => undefined);
+  }, []);
+
   React.useEffect(() => {
     const wrap = wrapRef.current;
     if (!wrap) return;
-    const observer = new IntersectionObserver(
+    // Préchargement en avance (sans lecture) pour un démarrage immédiat,
+    // lecture seulement quand la vidéo est réellement visible.
+    const preloadObserver = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) loadVideo();
+      },
+      { threshold: 0, rootMargin: "800px 0px" },
+    );
+    const playObserver = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
           const video = videoRef.current;
-          if (entry.isIntersecting) {
-            loadVideo();
-            if (video && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-              video.play().catch(() => undefined);
+          if (entry.isIntersecting && entry.intersectionRatio >= 0.2) {
+            if (!visibleRef.current) {
+              visibleRef.current = true;
+              loadVideo();
+              playFromStart();
             }
-          } else if (video) {
-            video.pause();
+          } else if (visibleRef.current) {
+            visibleRef.current = false;
+            if (video) {
+              video.pause();
+              try {
+                video.currentTime = 0;
+              } catch {
+                // Rien à réinitialiser si pas encore chargée.
+              }
+            }
           }
         }
       },
-      { threshold: 0.35, rootMargin: "200px 0px" },
+      { threshold: [0, 0.2, 0.5] },
     );
-    observer.observe(wrap);
-    return () => observer.disconnect();
-  }, [loadVideo]);
+    preloadObserver.observe(wrap);
+    playObserver.observe(wrap);
+    return () => {
+      preloadObserver.disconnect();
+      playObserver.disconnect();
+    };
+  }, [loadVideo, playFromStart]);
 
   React.useEffect(() => {
-    const video = videoRef.current;
-    if (video && videoUrl && !reducedMotion) video.play().catch(() => undefined);
-  }, [videoUrl, reducedMotion]);
+    // Source prête pendant que la vidéo est déjà à l'écran : partir du début.
+    // Hors écran, ne jamais démarrer (cause du démarrage en cours de lecture).
+    if (videoUrl && visibleRef.current && !reducedMotion) playFromStart();
+  }, [videoUrl, reducedMotion, playFromStart]);
 
   const toggleSound = () => {
     const video = videoRef.current;
     if (!video) return;
     video.muted = soundOn;
+    soundOnRef.current = !soundOn;
     setSoundOn(!soundOn);
     if (video.paused) video.play().catch(() => undefined);
   };
@@ -130,6 +170,9 @@ export default function PromoVideo() {
                 preload="none"
                 controls={reducedMotion}
                 aria-label="Vidéo de présentation Recrutement Privé : l'humain d'abord, inscription gratuite candidat et entreprise"
+                onCanPlay={() => {
+                  if (visibleRef.current && videoRef.current?.paused) playFromStart();
+                }}
                 onError={() => setFailed(true)}
               />
               <button
