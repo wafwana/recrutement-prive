@@ -7,6 +7,7 @@ import { getSectorVisual } from "@/lib/taxonomy/sector-visuals";
 import { getPublicSectors } from "@/lib/taxonomy/rp-taxonomy";
 import PublicLeadForm from "./components/PublicLeadForm";
 import PoleLogo from "./components/PoleLogo";
+import PromoVideo from "./components/PromoVideo";
 
 const images = {
   hero: "/visuals/rp-global-skyline.webp?v=rp-global-skyline-20261014",
@@ -56,6 +57,8 @@ export default function HomePage() {
       </div>
       <div className="rp-hero-image rp-hero-reference-image" role="img" aria-label={t("hero_image_alt")} style={{ backgroundImage: `url(${images.hero})` }} />
     </section>
+
+    <PromoVideo />
 
     <section id="activites" aria-labelledby="activities-heading" className="bg-[#f8fafc] px-5 py-12 md:px-10 md:py-16">
       <div className="mx-auto max-w-6xl">

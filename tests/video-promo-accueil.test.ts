@@ -1,0 +1,30 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+
+const page = readFileSync("app/page.tsx", "utf8");
+const promo = readFileSync("app/components/PromoVideo.tsx", "utf8");
+
+test("vidéo promo juste avant les 4 pôles, hero intact", () => {
+  const hero = page.indexOf('id="accueil"');
+  const video = page.indexOf("<PromoVideo />");
+  const poles = page.indexOf('id="activites"');
+  assert.ok(hero > -1 && video > hero && poles > video);
+  assert.match(page, /Le talent n’a pas de frontières\./);
+});
+
+test("boucle sans son visible, pause hors écran, animations réduites, secours", () => {
+  assert.match(promo, /loop/);
+  assert.match(promo, /playsInline/);
+  assert.match(promo, /preload="none"/);
+  assert.match(promo, /IntersectionObserver/);
+  assert.match(promo, /video\.pause\(\)/);
+  assert.match(promo, /prefers-reduced-motion/);
+  assert.match(promo, /recrutement-prive-promo-poster\.webp/);
+  assert.match(promo, /onError/);
+});
+
+test("inscription gratuite visible à côté de la vidéo", () => {
+  assert.match(promo, /Inscription gratuite candidat/);
+  assert.match(promo, /href="\/inscription\/entreprise"/);
+});
