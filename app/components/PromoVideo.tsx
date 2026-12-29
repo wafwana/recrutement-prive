@@ -10,11 +10,11 @@ import React from "react";
 // dans le navigateur. Avant fusion production, remplacer par le fichier
 // binaire public/visuals/recrutement-prive-promo-paysage.mp4.
 const VIDEO_PARTS = [
-  "/visuals/recrutement-prive-promo-paysage.mp4.b64.1.txt",
-  "/visuals/recrutement-prive-promo-paysage.mp4.b64.2.txt",
-  "/visuals/recrutement-prive-promo-paysage.mp4.b64.3.txt",
+  "/visuals/recrutement-prive-promo-paysage.mp4.b64.1.txt?v=20261229-safari2",
+  "/visuals/recrutement-prive-promo-paysage.mp4.b64.2.txt?v=20261229-safari2",
+  "/visuals/recrutement-prive-promo-paysage.mp4.b64.3.txt?v=20261229-safari2",
 ];
-const POSTER_B64 = "/visuals/recrutement-prive-promo-poster.webp.b64.txt";
+const POSTER_B64 = "/visuals/recrutement-prive-promo-poster.webp.b64.txt?v=20261229-safari2";
 
 function base64ToBlob(base64: string, type: string): Blob {
   const binary = atob(base64.replace(/\s/g, ""));
@@ -63,15 +63,24 @@ export default function PromoVideo() {
     const video = videoRef.current;
     if (!video || !visibleRef.current) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    // Autoplay fiable : muet forcé avant play (sauf son activé par l'utilisateur),
-    // et toujours repartir du début à chaque entrée à l'écran.
+    // Safari : attributs posés en dur (React ne pose pas toujours muted),
+    // retour à zéro confirmé par "seeked" avant play, sinon play annulé.
     video.muted = !soundOnRef.current;
-    try {
-      video.currentTime = 0;
-    } catch {
-      // Métadonnées pas encore prêtes : onCanPlay relancera du début.
+    video.defaultMuted = !soundOnRef.current;
+    if (!soundOnRef.current) video.setAttribute("muted", "");
+    video.setAttribute("playsinline", "");
+    video.setAttribute("webkit-playsinline", "");
+    const start = () => {
+      if (visibleRef.current && video.paused) video.play().catch(() => undefined);
+    };
+    if (video.readyState >= 1 && video.currentTime > 0.05) {
+      video.addEventListener("seeked", start, { once: true });
+      try { video.currentTime = 0; } catch { start(); }
+      window.setTimeout(start, 350);
+    } else {
+      try { video.currentTime = 0; } catch { /* pas encore prête */ }
+      start();
     }
-    video.play().catch(() => undefined);
   }, []);
 
   React.useEffect(() => {
@@ -83,13 +92,13 @@ export default function PromoVideo() {
       (entries) => {
         if (entries.some((entry) => entry.isIntersecting)) loadVideo();
       },
-      { threshold: 0, rootMargin: "800px 0px" },
+      { threshold: 0, rootMargin: "1200px 0px" },
     );
     const playObserver = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
           const video = videoRef.current;
-          if (entry.isIntersecting && entry.intersectionRatio >= 0.2) {
+          if (entry.isIntersecting && entry.intersectionRatio >= 0.05) {
             if (!visibleRef.current) {
               visibleRef.current = true;
               loadVideo();
@@ -108,7 +117,7 @@ export default function PromoVideo() {
           }
         }
       },
-      { threshold: [0, 0.2, 0.5] },
+      { threshold: [0, 0.05] },
     );
     preloadObserver.observe(wrap);
     playObserver.observe(wrap);
@@ -140,12 +149,12 @@ export default function PromoVideo() {
           {/* Logo officiel seul, détouré circulaire transparent, sans fond carré,
               en haut à gauche sur la vidéo en permanence, poster compris. */}
           <img
-            src="/visuals/rp-global-partners-seal.webp?v=rp-seal-20261014"
+            src="/visuals/rp-global-partners-seal.webp?v=rp-seal-20261229"
             alt="Logo officiel Recrutement Privé — RP Global Partners"
             width={294}
             height={294}
             decoding="async"
-            className="pointer-events-none absolute left-3 top-3 z-10 h-16 w-16 rounded-full object-contain drop-shadow-[0_2px_10px_rgba(0,0,0,0.45)] md:left-4 md:top-4 md:h-20 md:w-20"
+            className="pointer-events-none absolute left-3 top-3 z-10 h-20 w-20 rounded-full object-contain drop-shadow-[0_2px_10px_rgba(0,0,0,0.45)] md:left-4 md:top-4 md:h-24 md:w-24"
           />
           {failed ? (
             <img
@@ -167,9 +176,12 @@ export default function PromoVideo() {
                 muted={!soundOn}
                 loop
                 playsInline
-                preload="none"
+                preload="auto"
                 controls={reducedMotion}
                 aria-label="Vidéo de présentation Recrutement Privé : l'humain d'abord, inscription gratuite candidat et entreprise"
+                onLoadedData={() => {
+                  if (visibleRef.current && videoRef.current?.paused) playFromStart();
+                }}
                 onCanPlay={() => {
                   if (visibleRef.current && videoRef.current?.paused) playFromStart();
                 }}
