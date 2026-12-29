@@ -98,7 +98,8 @@
     "test:assistant-ia-technique": "node --import tsx --test tests/assistant-ia-technique.test.ts",
     "test:ines-trouvailles": "node --import tsx --test tests/ines-trouvailles.test.ts tests/taxonomy-pair-normalization.test.ts",
     "test:parcours-retours-visibles": "node --import tsx --test tests/parcours-retours-visibles.test.ts",
-    "test:critical-journeys": "node --import tsx --test tests/critical-journeys-anti-regression.test.ts tests/file-scan.test.ts tests/parcours-retours-visibles.test.ts tests/antivirus-owner-page.test.ts"
+    "test:critical-journeys": "node --import tsx --test tests/critical-journeys-anti-regression.test.ts tests/file-scan.test.ts tests/parcours-retours-visibles.test.ts tests/antivirus-owner-page.test.ts",
+    "test:video-promo-accueil": "node --import tsx --test tests/video-promo-accueil.test.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
