@@ -98,7 +98,7 @@ export default function PromoVideo() {
       <div className="mx-auto grid max-w-6xl items-center gap-8 md:grid-cols-[1.6fr_1fr]">
         <div ref={wrapRef} className="relative w-full">
           {/* Logo officiel seul, détouré circulaire transparent, sans fond carré,
-              en haut à gauche sur la vidéo en permanence (poster compris). */}
+              en haut à gauche sur la vidéo en permanence, poster compris. */}
           <img
             src="/visuals/rp-global-partners-seal.webp?v=rp-seal-20261014"
             alt="Logo officiel Recrutement Privé — RP Global Partners"
