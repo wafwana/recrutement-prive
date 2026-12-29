@@ -28,3 +28,11 @@ test("inscription gratuite visible à côté de la vidéo", () => {
   assert.match(promo, /Inscription gratuite candidat/);
   assert.match(promo, /href="\/inscription\/entreprise"/);
 });
+
+test("logo officiel exact en haut à gauche en permanence", () => {
+  const css = readFileSync("app/globals.css", "utf8");
+  assert.match(page, /rp-global-partners-seal\.webp\?v=rp-seal-20261014/);
+  assert.match(page, /Logo officiel Recrutement Privé/);
+  assert.match(css, /\.rp-logo-official/);
+  assert.match(css, /\.rp-header>\.rp-brand\{position:relative;width:auto/);
+});
