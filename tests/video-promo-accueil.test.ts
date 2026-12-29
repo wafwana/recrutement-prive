@@ -36,3 +36,11 @@ test("logo officiel exact en haut à gauche en permanence", () => {
   assert.match(css, /\.rp-logo-official/);
   assert.match(css, /\.rp-header>\.rp-brand\{position:relative;width:auto/);
 });
+
+test("logo officiel détouré circulaire sur la vidéo, sans fond carré", () => {
+  assert.match(promo, /rp-global-partners-seal\.webp\?v=rp-seal-20261014/);
+  assert.match(promo, /absolute left-3 top-3 z-10/);
+  assert.match(promo, /rounded-full object-contain/);
+  assert.match(promo, /pointer-events-none/);
+  assert.doesNotMatch(promo, /rp-global-partners-seal[^>]*bg-\[/s);
+});

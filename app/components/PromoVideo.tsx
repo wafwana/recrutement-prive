@@ -97,6 +97,16 @@ export default function PromoVideo() {
     <section aria-labelledby="promo-video-heading" className="bg-white py-10 md:px-10 md:py-14">
       <div className="mx-auto grid max-w-6xl items-center gap-8 md:grid-cols-[1.6fr_1fr]">
         <div ref={wrapRef} className="relative w-full">
+          {/* Logo officiel seul, détouré circulaire transparent, sans fond carré,
+              en haut à gauche sur la vidéo en permanence (poster compris). */}
+          <img
+            src="/visuals/rp-global-partners-seal.webp?v=rp-seal-20261014"
+            alt="Logo officiel Recrutement Privé — RP Global Partners"
+            width={294}
+            height={294}
+            decoding="async"
+            className="pointer-events-none absolute left-3 top-3 z-10 h-16 w-16 rounded-full object-contain drop-shadow-[0_2px_10px_rgba(0,0,0,0.45)] md:left-4 md:top-4 md:h-20 md:w-20"
+          />
           {failed ? (
             <img
               src={posterUrl}
