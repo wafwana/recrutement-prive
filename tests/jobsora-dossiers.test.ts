@@ -68,3 +68,5 @@ test("profils trouvés : boutons décider visibles, ancre directe depuis alertes
   assert.match(alertes, /trouvailles#profils-a-decider/);
   assert.match(alertes, /Décider les profils/);
 });
+
+// Relance CI 02/01/2027 : verify échoué en 37 s avant les tests (npm ci/audit), OWNER Gate et Vercel verts sur head précédent.
