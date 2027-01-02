@@ -4,6 +4,8 @@ import { auth } from "@/auth";
 import { listOwnerAlerts, ownerAlertActions, ownerAlertStep, OWNER_ALERT_CATEGORY_LABELS, pendingDecisionCounts } from "@/lib/owner/alertes-ines";
 import { prisma } from "@/lib/prisma";
 import MarkAlertReadButton from "./MarkAlertReadButton";
+import TrouvailleDecisionButtons from "@/components/owner/TrouvailleDecisionButtons";
+import { PENDING_OFFER_STATUSES, PENDING_PROFILE_STATUSES, QUALIFYING_OFFER_STATUSES, anonymizedProfileLabel } from "@/lib/owner/ines-trouvailles";
 
 export const dynamic = "force-dynamic";
 
@@ -12,7 +14,20 @@ export const dynamic = "force-dynamic";
 export default async function AlertesInesPage() {
   const session = await auth();
   if (!session?.user?.id || session.user.role !== "OWNER") redirect("/connexion");
-  const [alerts, pending] = await Promise.all([listOwnerAlerts(100), pendingDecisionCounts()]);
+  const [alerts, pending, pendingOffers, pendingProfiles] = await Promise.all([
+    listOwnerAlerts(100),
+    pendingDecisionCounts(),
+    prisma.externalJobOpportunity.findMany({
+      where: { status: { in: [...PENDING_OFFER_STATUSES, ...QUALIFYING_OFFER_STATUSES] } },
+      orderBy: [{ updatedAt: "desc" }], take: 50,
+      select: { id: true, title: true, companyName: true, city: true, country: true, source: true },
+    }).catch(() => []),
+    prisma.sourcedCandidate.findMany({
+      where: { status: { in: [...PENDING_PROFILE_STATUSES] } },
+      orderBy: [{ matchingScore: "desc" }, { createdAt: "desc" }], take: 50,
+      select: { id: true, headline: true, location: true, source: true },
+    }).catch(() => []),
+  ]);
   const unread = alerts.filter((a) => a.status === "UNREAD").length;
   // Offre/entreprise nommées sur chaque alerte dossier : documentId = offre externe.
   const offerIds = [...new Set(alerts.map((a) => a.documentId).filter((id): id is string => Boolean(id)))];
@@ -51,6 +66,20 @@ export default async function AlertesInesPage() {
               </div>
             ))}
           </div>
+          {pendingOffers.map((offer) => (
+            <div key={offer.id} className="mt-4 border border-white/15 bg-black/30 p-4">
+              <p className="text-sm font-bold text-white">Offre à décider : {offer.title} — {offer.companyName || "entreprise à vérifier"}{[offer.city, offer.country].filter(Boolean).length ? ` · ${[offer.city, offer.country].filter(Boolean).join(", ")}` : ""}{offer.source ? ` · source ${offer.source}` : ""}</p>
+              <p className="mt-1 text-sm text-white/60">Accepter = dossier créé et processus lancé. Refuser = motif journalisé, aucun contact.</p>
+              <TrouvailleDecisionButtons kind="OFFER" id={offer.id} label={offer.title} />
+            </div>
+          ))}
+          {pendingProfiles.map((profile) => (
+            <div key={profile.id} className="mt-4 border border-white/15 bg-black/30 p-4">
+              <p className="text-sm font-bold text-white">Profil à décider : {anonymizedProfileLabel(profile.id)} — {profile.headline || "profil sourcé"}{profile.location ? ` · ${profile.location}` : ""}{profile.source ? ` · source ${profile.source}` : ""}</p>
+              <p className="mt-1 text-sm text-white/60">Accepter = dossier créé et processus lancé. Refuser = motif journalisé, aucun contact.</p>
+              <TrouvailleDecisionButtons kind="PROFILE" id={profile.id} label={anonymizedProfileLabel(profile.id)} />
+            </div>
+          ))}
         </div>
       ) : null}
 
@@ -82,6 +111,9 @@ export default async function AlertesInesPage() {
                     <p className="mt-1 text-sm text-white/55">{alert.message}</p>
                     <p className="mt-2 text-sm font-semibold text-[#f1ce8b]">{step}</p>
                     <p className="mt-1 text-sm text-white/70">{next}</p>
+                    {offer && ["DETECTED", "A_QUALIFIER", "QUALIFYING", "QUALIFIED", "MATCHING"].includes(offer.status) ? (
+                      <TrouvailleDecisionButtons kind="OFFER" id={offer.id} label={offer.title} />
+                    ) : null}
                     <div className="mt-4 flex flex-wrap gap-2">
                       {actions.map((action) => (
                         <Link key={action.label} href={action.href} className={action.primary ? "inline-flex min-h-11 items-center bg-[#F97316] px-4 py-2 text-sm font-bold text-white hover:bg-[#e85b0b] focus:outline-none focus:ring-2 focus:ring-white" : "inline-flex min-h-11 items-center border border-[#c7a15a]/60 px-4 py-2 text-sm font-semibold text-[#f1ce8b] hover:bg-[#c7a15a]/10 focus:outline-none focus:ring-2 focus:ring-white"}>{action.label}</Link>

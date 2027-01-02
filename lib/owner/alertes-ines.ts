@@ -121,7 +121,7 @@ export function ownerAlertStep(category: OwnerAlertCategory, offerStatus: string
   if (offerStatus && ["DETECTED", "A_QUALIFIER", "QUALIFYING", "QUALIFIED", "MATCHING"].includes(offerStatus)) {
     return {
       step: "Étape actuelle : offre trouvée, en attente de votre décision.",
-      next: "Prochaine action : cliquez « Accepter / refuser cette offre ». Acceptée = dossier créé et processus lancé directement par Ines.",
+      next: "Prochaine action : cliquez directement « Accepter — créer le dossier » ou « Refuser » sur cette alerte. Acceptée = dossier créé et processus lancé directement par Ines.",
     };
   }
   if (offerStatus === "INTEGRATED_DRAFT") {
@@ -135,7 +135,7 @@ export function ownerAlertStep(category: OwnerAlertCategory, offerStatus: string
   }
   switch (category) {
     case "TROUVAILLE":
-      return { step: "Étape actuelle : trouvaille en attente de votre décision.", next: "Prochaine action : acceptez ou refusez dans les Trouvailles à valider." };
+      return { step: "Étape actuelle : trouvaille en attente de votre décision.", next: "Prochaine action : cliquez « Accepter — créer le dossier » ou « Refuser » dans Décisions à prendre maintenant, en haut de cette page." };
     case "DOSSIER":
       return { step: "Étape actuelle : dossier créé, processus lancé.", next: "Prochaine action : voir les propositions ou suivre le dossier." };
     case "MATCHING":
@@ -160,7 +160,7 @@ export function ownerAlertActions(
   const id = documentId && ID_PATTERN.test(documentId) ? encodeURIComponent(documentId) : null;
   const actions: OwnerAlertAction[] = [];
   if (offerStatus && ["DETECTED", "A_QUALIFIER", "QUALIFYING", "QUALIFIED", "MATCHING"].includes(offerStatus)) {
-    actions.push({ label: "✅ Accepter / refuser cette offre", href: id ? `/espace/owner/offres-vivier/${id}` : "/espace/owner/ines/trouvailles", primary: true });
+    actions.push({ label: "👁️ Voir l'offre", href: id ? `/espace/owner/offres-vivier/${id}` : "/espace/owner/ines/trouvailles" });
     if (id) actions.push({ label: "📂 Suivre le dossier", href: `/espace/owner/offres-vivier/${id}/dossier` });
     actions.push({ label: "👥 Voir les propositions", href: id ? `/espace/owner/offres-vivier/${id}/propositions` : "/espace/presentations" });
     return actions;
@@ -171,6 +171,13 @@ export function ownerAlertActions(
     actions.push({ label: "✅ Accepter / refuser une proposition", href: "/espace/presentations" });
     return actions;
   }
-  actions.push({ label: "Ouvrir l'action →", href: ownerAlertHref(category, category, documentId), primary: true });
+  const clear: Partial<Record<OwnerAlertCategory, OwnerAlertAction>> = {
+    TROUVAILLE: { label: "✅ Décider maintenant ↑", href: "/espace/owner/alertes-ines", primary: true },
+    DOCUMENT: { label: "✅ Valider les CV en attente →", href: "/espace/owner/cv-en-attente", primary: true },
+    INSCRIPTION: { label: "👁️ Voir les nouvelles inscriptions →", href: "/espace/owner/nouvelles-inscriptions", primary: true },
+    DECISION: { label: "✅ Décider maintenant ↑", href: "/espace/owner/alertes-ines", primary: true },
+    EVOLUTION: { label: "📂 Suivre les dossiers →", href: "/espace/owner/offres-vivier", primary: true },
+  };
+  actions.push(clear[category] ?? { label: "📂 Suivre les dossiers →", href: "/espace/owner/offres-vivier", primary: true });
   return actions;
 }
