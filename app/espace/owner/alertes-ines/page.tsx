@@ -6,15 +6,37 @@ import { prisma } from "@/lib/prisma";
 import MarkAlertReadButton from "./MarkAlertReadButton";
 import TrouvailleDecisionButtons from "@/components/owner/TrouvailleDecisionButtons";
 import { PENDING_OFFER_STATUSES, PENDING_PROFILE_STATUSES, QUALIFYING_OFFER_STATUSES, anonymizedProfileLabel } from "@/lib/owner/ines-trouvailles";
+import { acceptQuarantinedDocument, refuseQuarantinedDocument } from "@/app/espace/owner/cv-en-attente/actions";
+import { QUARANTINE_FOLDER } from "@/lib/security/document-quarantine";
 
 export const dynamic = "force-dynamic";
+
+function DocumentDecisionButtons({ doc }: { doc: { id: string; name: string; docType: string; candidate: { user: { name: string | null } } } }) {
+  return (
+    <div className="mt-3">
+      <p className="text-sm font-bold text-white">Document à décider : {doc.candidate.user.name || "Candidat"} — {doc.docType} · {doc.name}</p>
+      <div className="mt-2 flex flex-wrap items-center gap-3">
+        <form action={acceptQuarantinedDocument}>
+          <input type="hidden" name="documentId" value={doc.id} />
+          <input type="hidden" name="force" value="1" />
+          <button type="submit" className="inline-flex min-h-11 items-center bg-emerald-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-emerald-500 focus:outline-none focus:ring-2 focus:ring-white">✅ Accepter — valider ce document</button>
+        </form>
+        <form action={refuseQuarantinedDocument} className="flex flex-wrap items-center gap-2">
+          <input type="hidden" name="documentId" value={doc.id} />
+          <input name="reason" required minLength={3} placeholder="Motif du refus (obligatoire)" className="min-h-11 border border-white/20 bg-black/40 px-3 py-2 text-sm text-white placeholder:text-white/40" />
+          <button type="submit" className="inline-flex min-h-11 items-center border border-red-400/70 px-5 py-2.5 text-sm font-bold text-red-200 hover:bg-red-500/20 focus:outline-none focus:ring-2 focus:ring-white">Refuser</button>
+        </form>
+      </div>
+    </div>
+  );
+}
 
 // Centre d'alertes Ines : toute évolution, trouvaille et décision de la
 // plateforme en ligne, lien direct vers l'action, marquer lu. OWNER seul.
 export default async function AlertesInesPage() {
   const session = await auth();
   if (!session?.user?.id || session.user.role !== "OWNER") redirect("/connexion");
-  const [alerts, pending, pendingOffers, pendingProfiles] = await Promise.all([
+  const [alerts, pending, pendingOffers, pendingProfiles, pendingDocs] = await Promise.all([
     listOwnerAlerts(100),
     pendingDecisionCounts(),
     prisma.externalJobOpportunity.findMany({
@@ -26,6 +48,11 @@ export default async function AlertesInesPage() {
       where: { status: { in: [...PENDING_PROFILE_STATUSES] } },
       orderBy: [{ matchingScore: "desc" }, { createdAt: "desc" }], take: 50,
       select: { id: true, headline: true, location: true, source: true },
+    }).catch(() => []),
+    prisma.candidateDocument.findMany({
+      where: { folderPath: { startsWith: QUARANTINE_FOLDER }, fileData: { not: null } },
+      orderBy: { createdAt: "asc" }, take: 50,
+      select: { id: true, name: true, docType: true, candidate: { select: { user: { select: { name: true } } } } },
     }).catch(() => []),
   ]);
   const unread = alerts.filter((a) => a.status === "UNREAD").length;
@@ -80,6 +107,11 @@ export default async function AlertesInesPage() {
               <TrouvailleDecisionButtons kind="PROFILE" id={profile.id} label={anonymizedProfileLabel(profile.id)} />
             </div>
           ))}
+          {pendingDocs.map((doc) => (
+            <div key={doc.id} className="mt-4 border border-white/15 bg-black/30 p-4">
+              <DocumentDecisionButtons doc={doc} />
+            </div>
+          ))}
         </div>
       ) : null}
 
@@ -111,6 +143,7 @@ export default async function AlertesInesPage() {
                     <p className="mt-1 text-sm text-white/55">{alert.message}</p>
                     <p className="mt-2 text-sm font-semibold text-[#f1ce8b]">{step}</p>
                     <p className="mt-1 text-sm text-white/70">{next}</p>
+                    {alert.category === "DOCUMENT" ? (pendingDocs.filter((d) => d.id === alert.documentId).length ? pendingDocs.filter((d) => d.id === alert.documentId) : pendingDocs).map((doc) => <DocumentDecisionButtons key={doc.id} doc={doc} />) : null}
                     {offer && ["DETECTED", "A_QUALIFIER", "QUALIFYING", "QUALIFIED", "MATCHING"].includes(offer.status) ? (
                       <TrouvailleDecisionButtons kind="OFFER" id={offer.id} label={offer.title} />
                     ) : null}

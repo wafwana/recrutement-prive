@@ -121,7 +121,7 @@ export function ownerAlertStep(category: OwnerAlertCategory, offerStatus: string
   if (offerStatus && ["DETECTED", "A_QUALIFIER", "QUALIFYING", "QUALIFIED", "MATCHING"].includes(offerStatus)) {
     return {
       step: "Étape actuelle : offre trouvée, en attente de votre décision.",
-      next: "Prochaine action : cliquez directement « Accepter — créer le dossier » ou « Refuser » sur cette alerte. Acceptée = dossier créé et processus lancé directement par Ines.",
+      next: "Prochaine action : Accepter / refuser cette offre directement sur cette alerte, boutons « Accepter — créer le dossier » ou « Refuser ». Acceptée = dossier créé et processus lancé directement par Ines.",
     };
   }
   if (offerStatus === "INTEGRATED_DRAFT") {
@@ -143,7 +143,7 @@ export function ownerAlertStep(category: OwnerAlertCategory, offerStatus: string
     case "PROPOSITION":
       return { step: "Étape actuelle : proposition candidat à décider.", next: "Prochaine action : acceptez ou refusez la proposition dans les présentations." };
     case "DOCUMENT":
-      return { step: "Étape actuelle : document en attente de votre contrôle.", next: "Prochaine action : acceptez ou refusez le document." };
+      return { step: "Étape actuelle : document en attente de votre contrôle.", next: "Prochaine action : cliquez directement « Accepter — valider ce document » ou « Refuser » sur cette alerte." };
     case "INSCRIPTION":
       return { step: "Étape actuelle : nouvelle inscription arrivée.", next: "Prochaine action : ouvrez la fiche de l'inscrit." };
     default:
