@@ -75,6 +75,15 @@ export default async function OwnerMatchingPage() {
         <Link href="/espace/owner/offres-vivier" className="border border-[#F97316] px-4 py-3 text-xs uppercase tracking-wider text-[#F97316]">Retour au Vivier</Link>
       </div>
 
+      <nav aria-label="Actions rapides" className="mt-8 flex flex-wrap gap-2">
+        <Link href="/espace/owner/ines/trouvailles" className="inline-flex min-h-12 items-center bg-emerald-600 px-5 py-3 text-base font-bold text-white">🚀 Tout lancer en une fois →</Link>
+        <Link href="/espace/owner/offres-vivier" className="inline-flex min-h-12 items-center border border-white/30 px-5 py-3 text-sm font-semibold text-white">💼 Offres</Link>
+        <Link href="/espace/owner/candidats" className="inline-flex min-h-12 items-center border border-white/30 px-5 py-3 text-sm font-semibold text-white">👥 Candidats</Link>
+        <Link href="/espace/owner/crm" className="inline-flex min-h-12 items-center border border-white/30 px-5 py-3 text-sm font-semibold text-white">🏢 Entreprises</Link>
+        <Link href="/espace/presentations" className="inline-flex min-h-12 items-center border border-white/30 px-5 py-3 text-sm font-semibold text-white">📨 Propositions et réponses</Link>
+        <Link href="/espace/owner/documents-contrats" className="inline-flex min-h-12 items-center border border-white/30 px-5 py-3 text-sm font-semibold text-white">📑 Contrats et prix</Link>
+      </nav>
+      <p className="mt-3 text-sm text-white/60">Lancement global contrôlé : dossiers et propositions préparés par lot, aperçu exact avant chaque envoi, aucun envoi sans votre validation.</p>
       <div className="mt-8 grid gap-3 sm:grid-cols-3">
         <div className="border border-white/10 bg-[#111] p-5"><p className="text-xs text-white/45">Offres avec rapprochement</p><p className="mt-2 font-serif text-3xl text-[#c7a15a]">{parsed.length}</p></div>
         <div className="border border-white/10 bg-[#111] p-5"><p className="text-xs text-white/45">Candidats internes proposés</p><p className="mt-2 font-serif text-3xl text-[#c7a15a]">{new Set(parsed.flatMap(({matches}) => matches.filter(m => m.candidateType === "PLATFORM_CANDIDATE").map(m => m.candidateId).filter(Boolean))).size}</p></div>
