@@ -13,6 +13,8 @@
 // Déduplication source + externalId, réimport idempotent, offre déjà
 // décidée jamais rouverte.
 
+import { araigneePourOffre } from "./araignee-secteurs";
+
 export const INDEED_SOURCE = "INDEED_OWNER";
 export const INDEED_MAIL_PAUSE_UNTIL = "2027-01-04";
 export const INDEED_EXCLUDED_EXPIRED = 1;
@@ -69,7 +71,7 @@ export function indeedOfferStillValid(offer: IndeedOffer, now = new Date()): boo
 export function indeedRawData(offer: IndeedOffer) {
   return {
     provenance: "Indeed — fichiers offres-indeed-tout-en-un-28-decembre-2026.pdf et offres-emploi-conservees-2-janvier-2027.pdf transmis par l'OWNER",
-    entrepriseProspect: { companyName: offer.companyName, dossier: offer.dossier, activiteEtBesoins: offer.description, noteProspection: offer.note, contactPolicy: "Aucun contact inventé, aucun envoi sans aperçu validé par l'OWNER, pause mail jusqu'au 04/01/2027" },
+    entrepriseProspect: { companyName: offer.companyName, dossier: offer.dossier, activiteEtBesoins: offer.description, noteProspection: offer.note, contactPolicy: "Aucun contact inventé, aucun envoi sans aperçu validé par l'OWNER, pause mail jusqu'au 04/01/2027", araignee: araigneePourOffre(offer) },
     dossier: offer.dossier, note: offer.note,
     mailPauseUntil: INDEED_MAIL_PAUSE_UNTIL,
     ownerValidationBeforeAnySend: true, nothingPromised: true,

@@ -15,6 +15,8 @@ assert.ok(JOBSORA_OFFERS.every((o) => jobsoraOfferStillValid(o, now)));
 assert.ok(JOBSORA_OFFERS.every((o) => !o.description.includes("@")));
 assert.ok(INDEED_OFFERS.every((o) => indeedRawData(o).entrepriseProspect.companyName === o.companyName));
 assert.ok(JOBSORA_OFFERS.every((o) => jobsoraRawData(o).entrepriseProspect.dossier === o.dossier));
+assert.ok(INDEED_OFFERS.every((o) => indeedRawData(o).entrepriseProspect.araignee.regles.includes("aucun envoi")));
+assert.ok(JOBSORA_OFFERS.some((o) => jobsoraRawData(o).entrepriseProspect.araignee.ciblesSourcees.length > 0));
 const route = readFileSync("app/api/owner/ines/indeed-import/route.ts", "utf8");
 assert.match(route, /isInesAvailableForRole/);
 assert.match(route, /createOwnerAlert/);

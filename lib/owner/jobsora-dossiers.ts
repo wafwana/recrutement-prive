@@ -10,6 +10,8 @@
 // Déduplication : source + externalId stable (unique en base), réimport
 // idempotent, une offre déjà décidée n'est jamais rouverte.
 
+import { araigneePourOffre } from "./araignee-secteurs";
+
 export const JOBSORA_SOURCE = "JOBSORA";
 export const JOBSORA_MAIL_PAUSE_UNTIL = "2027-01-04";
 
@@ -344,7 +346,7 @@ export function jobsoraOfferStillValid(offer: JobsoraOffer, now = new Date()): b
 export function jobsoraRawData(offer: JobsoraOffer) {
   return {
     provenance: "Jobsora — Dossiers_Jobsora_PDF.pdf et offres-emploi-conservees-2-janvier-2027.pdf transmis par l'OWNER",
-    entrepriseProspect: { companyName: offer.companyName, dossier: offer.dossier, activiteEtBesoins: offer.description, noteProspection: offer.note, contactPolicy: "Aucun contact inventé, aucun envoi sans aperçu validé par l'OWNER, pause mail jusqu'au 04/01/2027" },
+    entrepriseProspect: { companyName: offer.companyName, dossier: offer.dossier, activiteEtBesoins: offer.description, noteProspection: offer.note, contactPolicy: "Aucun contact inventé, aucun envoi sans aperçu validé par l'OWNER, pause mail jusqu'au 04/01/2027", araignee: araigneePourOffre(offer) },
     dossier: offer.dossier,
     note: offer.note,
     mailPauseUntil: JOBSORA_MAIL_PAUSE_UNTIL,
