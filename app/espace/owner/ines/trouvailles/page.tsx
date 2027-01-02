@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import BackButton from "@/components/navigation/BackButton";
 import TrouvailleDecisionButtons from "@/components/owner/TrouvailleDecisionButtons";
 import FileQuotidienneLot from "@/components/owner/FileQuotidienneLot";
+import ToutSelectionner from "@/components/owner/ToutSelectionner";
 import { joursAttente, lotPrioritaire, propositionAutoPrete, resumeObjectif, trierFilePrioritaire } from "@/lib/owner/file-quotidienne";
 import JobsoraImportButton from "@/components/owner/JobsoraImportButton";
 import IndeedImportButton from "@/components/owner/IndeedImportButton";
@@ -174,6 +175,8 @@ export default async function InesTrouvaillesPage() {
       <div className="mt-8 flex flex-wrap gap-3"><a href="#offres-a-decider" className="inline-flex min-h-11 items-center bg-emerald-600 px-5 py-2.5 text-sm font-bold text-white">✅ Décider les offres ({pendingOffers.length})</a><a href="#profils-a-decider" className="inline-flex min-h-11 items-center bg-[#F97316] px-5 py-2.5 text-sm font-bold text-white">👥 Décider les profils ({pendingProfiles.length})</a></div>
       <h2 id="offres-a-decider" className="mt-12 scroll-mt-24 font-serif text-3xl">1 · Offres trouvées par Ines ({pendingOffers.length})</h2>
       {pendingOffers.length ? (
+        <>
+        <ToutSelectionner name="lot-offre" label="offres" />
         <div className="mt-5 space-y-4">
           {offresPrioritaires.map((offer, rang) => {
             const matchCount = offer.matchCount;
@@ -200,6 +203,7 @@ export default async function InesTrouvaillesPage() {
             );
           })}
         </div>
+        </>
       ) : (
         <p className="mt-5 border border-white/10 bg-[#111] p-6 text-sm text-white/55">
           Aucune offre qualifiée en attente. Ines continue le sourcing :{" "}
@@ -211,6 +215,8 @@ export default async function InesTrouvaillesPage() {
       <h2 id="profils-a-decider" className="mt-12 scroll-mt-24 font-serif text-3xl">2 · Profils trouvés par Ines ({pendingProfiles.length}) — acceptez ou refusez chaque profil</h2>
       <p className="mt-2 text-sm text-white/50">Profils anonymisés dans cette file : aucune identité, aucun contact automatique.</p>
       {pendingProfiles.length ? (
+        <>
+        <ToutSelectionner name="lot-profil" label="profils / candidats" />
         <div className="mt-5 space-y-4">
           {profilsPrioritaires.map((profile) => (
             <article key={profile.id} className="border border-white/10 bg-[#0d1117] p-5">
@@ -235,6 +241,7 @@ export default async function InesTrouvaillesPage() {
             </article>
           ))}
         </div>
+        </>
       ) : (
         <p className="mt-5 border border-white/10 bg-[#111] p-6 text-sm text-white/55">
           Aucun profil en attente. Ines continue la recherche :{" "}
