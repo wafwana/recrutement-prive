@@ -7,6 +7,8 @@ import BackButton from "@/components/navigation/BackButton";
 import IntegrateExternalOfferButton from "@/components/owner/IntegrateExternalOfferButton";
 import TrouvailleDecisionButtons from "@/components/owner/TrouvailleDecisionButtons";
 import OwnerActionCandidatureButton from "@/components/owner/OwnerActionCandidatureButton";
+import EnvoyerCandidatAnonymise from "./components/EnvoyerCandidatAnonymise";
+import { apercuEnvoiAnonymise } from "@/lib/owner/envoi-anonymise";
 
 function formatDate(value: Date | null) {
   if (!value) return "Non renseignée";
@@ -97,7 +99,11 @@ export default async function OwnerOfferDetailPage({
     orderBy: { presentedAt: "desc" }, take: 50,
     select: { id: true, state: true, candidateAlias: true, presentedAt: true, unlockedAt: true, completedAt: true },
   }).catch(() => []) : [];
+  const integratedCompanyId = typeof integration.companyId === "string" ? integration.companyId : null;
+  const integratedCompany = integratedCompanyId ? await prisma.company.findUnique({ where: { id: integratedCompanyId }, select: { contactEmail: true } }).catch(() => null) : null;
+  const contactEmail = integratedCompany?.contactEmail?.trim() || null;
   const rawRoot = offer.rawData && typeof offer.rawData === "object" && !Array.isArray(offer.rawData) ? offer.rawData as Record<string, unknown> : {};
+  const envois = Array.isArray(rawRoot.envoisAnonymises) ? rawRoot.envoisAnonymises as Record<string, unknown>[] : [];
   const propositionOwner = rawRoot.propositionOwner && typeof rawRoot.propositionOwner === "object" ? rawRoot.propositionOwner as Record<string, unknown> : null;
   const isActionRrhOffer = (offer.companyName || "").trim().toLowerCase() === "action" && `${offer.title} ${offer.description || ""} ${offer.city || ""}`.toLowerCase().includes("lille") && /responsable (ressources humaines|rh)|rrh/i.test(`${offer.title} ${offer.description || ""}`);
   const acceptableOffer = ["DETECTED", "A_QUALIFIER", "QUALIFYING", "QUALIFIED", "MATCHING"].includes(offer.status);
@@ -133,7 +139,9 @@ export default async function OwnerOfferDetailPage({
         <ol className="mt-3 list-decimal space-y-1 pl-5 text-sm leading-6 text-white/80">
           <li><strong className="text-white">Acceptez</strong> cette offre : le dossier est créé et Ines lance le processus (sourcing + matching).</li>
           <li><strong className="text-white">Voyez les propositions</strong> : les candidats rapprochés par Ines, avec leur score, juste en dessous.</li>
-          <li><strong className="text-white">Proposez un candidat</strong> seulement après votre validation. Aucun contact automatique.</li>
+          <li><strong className="text-white">Choisissez un candidat</strong> ci-dessous.</li>
+          <li><strong className="text-white">Cliquez « Envoyer ce candidat anonymisé »</strong>, vérifiez le mail, validez. Aucun contact automatique.</li>
+          <li><strong className="text-white">Suivez la réponse</strong> dans le dossier.</li>
         </ol>
         <div className="mt-4 flex flex-wrap gap-3">
           <Link href={`/espace/owner/offres-vivier/${offer.id}/propositions`} className="inline-flex min-h-11 items-center bg-[#F97316] px-5 py-2.5 text-sm font-bold text-white">👥 Voir les propositions ({dossierPresentations.length || topMatches.length}) →</Link>
@@ -260,7 +268,7 @@ export default async function OwnerOfferDetailPage({
                     {source === "PLATFORM_CANDIDATE" && candidateId ? (
                       <Link href={`/espace/owner/candidats/${candidateId}`} className="inline-flex min-h-11 items-center bg-[#F97316] px-4 py-2 text-sm font-bold text-white">👤 Ouvrir la fiche candidat →</Link>
                     ) : null}
-                    <Link href="/espace/owner/matching" className="inline-flex min-h-11 items-center bg-emerald-600 px-4 py-2 text-sm font-bold text-white">✅ Proposer ce candidat →</Link>
+                    {candidateId ? (() => { const ap = apercuEnvoiAnonymise({ offerTitle: offer.title, companyName: offer.companyName, alias: `Candidat anonymisé — score ${score}/100`, score, matchedSkills: matched, missingSkills: missing, destinataire: contactEmail }); const env = envois.find((e) => e.candidateId === candidateId); return <EnvoyerCandidatAnonymise offerId={offer.id} candidateId={candidateId} alias="Candidat anonymisé" objet={ap.objet} corps={ap.corps} destinataire={contactEmail} statutActuel={typeof env?.statut === "string" ? env.statut : null} />; })() : null}
                   </div>
                   <p className="mt-2 text-xs text-white/40">Proposition anonymisée, seulement après votre validation dans le matching. Aucun contact automatique.</p>
                 </article>

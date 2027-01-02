@@ -12,7 +12,7 @@ test("détail offre vivier : bandeau Que faire maintenant, actions directes, jam
   assert.match(page, /Suivre le dossier/);
   assert.match(page, /Retour au vivier/);
   assert.match(page, /id="propositions"/);
-  assert.match(page, /Proposer ce candidat/);
+  assert.match(page, /EnvoyerCandidatAnonymise/);
   assert.match(page, /\{score\}\/100/);
   assert.match(page, /Aucun contact automatique/);
 });
