@@ -101,9 +101,9 @@ export default async function InesTrouvaillesPage() {
 
 
       <div className="mt-8 border border-[#F97316]/70 bg-[#F97316]/10 p-5">
-        <p className="text-base font-bold text-white">🔔 Offres Indeed du 28 décembre à traiter ({INDEED_OFFERS.length} offres triées)</p>
+        <p className="text-base font-bold text-white">🔔 Offres Indeed à traiter (fichier du 2 janvier 2027) ({INDEED_OFFERS.length} offres triées)</p>
         <p className="mt-2 max-w-3xl text-sm leading-6 text-white/70">
-          Fichier transmis par l’OWNER le 28/12/2026 : 29 offres lues, 28 récentes dédupliquées mises à traiter,
+          Fichiers transmis par l’OWNER : 47 offres au total (33 Indeed + 14 Jobsora), offres récentes dédupliquées mises à traiter avec dossier prospect par entreprise,
           1 ancienne écartée (publiée en février 2026). Un clic les rentre ci-dessous et sur la banderole Alertes Ines :
           vous acceptez chaque offre, Ines lance directement le processus complet (sourcing, rematching, propositions,
           dossier suivi). Aucun envoi avant le 04/01/2027 et votre validation, rien promis.
@@ -114,7 +114,7 @@ export default async function InesTrouvaillesPage() {
       <div className="mt-8 border border-[#F97316]/70 bg-[#F97316]/10 p-5">
         <p className="text-base font-bold text-white">🔔 Dossiers Jobsora à traiter ({JOBSORA_OFFERS.length} offres triées)</p>
         <p className="mt-2 max-w-3xl text-sm leading-6 text-white/70">
-          Heineken Anzin (2 stages), SNCF Lille, Rubix Avelin, APEI du Valenciennois, Armée de l’Air et de l’Espace Lille —
+          Heineken, SNCF, Rubix, APEI, Armée de l’Air, plus fiches du 2 janvier 2027 (soudeurs, médecins Denain, IAD, Migen…) avec dossier prospect par entreprise —
           alertes Jobsora des 26 et 27 décembre 2026, dédupliquées, provenance conservée. Un clic les met à traiter
           ci-dessous et sur la banderole Alertes Ines : vous acceptez, Ines lance directement le processus.
           Aucun envoi avant le 04/01/2027 et votre validation, rien promis.
