@@ -4,6 +4,8 @@ import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import BackButton from "@/components/navigation/BackButton";
 import TrouvailleDecisionButtons from "@/components/owner/TrouvailleDecisionButtons";
+import FileQuotidienneLot from "@/components/owner/FileQuotidienneLot";
+import { joursAttente, lotPrioritaire, propositionAutoPrete, resumeObjectif, trierFilePrioritaire } from "@/lib/owner/file-quotidienne";
 import JobsoraImportButton from "@/components/owner/JobsoraImportButton";
 import IndeedImportButton from "@/components/owner/IndeedImportButton";
 import { JOBSORA_OFFERS } from "@/lib/owner/jobsora-dossiers";
@@ -87,6 +89,17 @@ export default async function InesTrouvaillesPage() {
   ]);
 
   const pendingTotal = pendingOffers.length + pendingProfiles.length;
+  const matchCountOf = (offer: (typeof pendingOffers)[number]) => {
+    const m = asRecord(asRecord(offer.rawData).matching).topMatches;
+    return Array.isArray(m) ? m.length : 0;
+  };
+  const offresPrioritaires = trierFilePrioritaire(pendingOffers.map((o) => ({ ...o, matchCount: matchCountOf(o) })));
+  const lotOffres = lotPrioritaire(offresPrioritaires);
+  const profilsPrioritaires = [...pendingProfiles].sort((a, b) => (b.matchingScore ?? 0) - (a.matchingScore ?? 0));
+  const debutJour = new Date(); debutJour.setHours(0, 0, 0, 0);
+  const dossiersAujourdhui = acceptedOffers.filter((o) => new Date(o.updatedAt) >= debutJour).length;
+  const propositionsPretes = offresPrioritaires.filter((o) => propositionAutoPrete(o)).length;
+  const objectif = resumeObjectif(dossiersAujourdhui, propositionsPretes);
 
   return (
     <section className="mx-auto w-[min(1280px,calc(100%-32px))] py-10 md:py-14">
@@ -99,6 +112,19 @@ export default async function InesTrouvaillesPage() {
         refusé = motif journalisé. Aucun contact automatique, aucune identité exposée avant votre validation.
       </p>
 
+
+      <div className="mt-8 border border-emerald-500/60 bg-emerald-500/10 p-5">
+        <p className="text-base font-bold text-white">🎯 File prioritaire du jour — objectif 10 contrats/jour</p>
+        <p className="mt-2 max-w-3xl text-sm leading-6 text-white/75">{objectif.message}</p>
+        <p className="mt-2 text-sm text-white/65">
+          {pendingTotal} proposition(s) en attente non traitée(s) · {propositionsPretes} proposition(s) Ines déjà préparée(s) automatiquement (dossiers en attente avec candidats matchés) ·
+          {" "}<Link href="/espace/owner/offres-vivier?status=INTEGRATED_DRAFT#fiches" className="text-emerald-300 underline underline-offset-4">suivre les dossiers et contrats →</Link>
+        </p>
+        <FileQuotidienneLot
+          offres={lotOffres.map((o) => ({ kind: "OFFER" as const, id: o.id, label: o.title }))}
+          profils={profilsPrioritaires.slice(0, 10).map((pr) => ({ kind: "PROFILE" as const, id: pr.id, label: pr.headline || "Profil" }))}
+        />
+      </div>
 
       <div className="mt-8 border border-[#F97316]/70 bg-[#F97316]/10 p-5">
         <p className="text-base font-bold text-white">🔔 Offres Indeed à traiter (fichier du 2 janvier 2027) ({INDEED_OFFERS.length} offres triées)</p>
@@ -123,39 +149,44 @@ export default async function InesTrouvaillesPage() {
       </div>
 
       <div className="mt-8 grid gap-3 sm:grid-cols-4">
-        <div className="border border-[#F97316]/60 bg-[#F97316]/10 p-5">
+        <a href="#offres-a-decider" className="block border border-[#F97316]/60 bg-[#F97316]/10 p-5 hover:bg-[#F97316]/20">
           <p className="text-xs text-white/55">Trouvailles en attente de votre décision</p>
           <p className="mt-2 font-serif text-3xl text-[#F97316]">{pendingTotal}</p>
-        </div>
+          <p className="mt-1 text-[9px] uppercase tracking-[0.14em] text-white/40">Voir les fiches →</p>
+        </a>
         <div className="border border-white/10 bg-[#111] p-5">
           <p className="text-xs text-white/45">Offres en qualification — décidables dès maintenant</p>
           <p className="mt-2 font-serif text-3xl text-[#c7a15a]">{qualifyingCount}</p>
           <Link href="/espace/owner/offres-vivier" className="mt-2 inline-block text-xs text-[#f1ce8b] underline underline-offset-4">Voir le vivier des offres →</Link>
         </div>
-        <div className="border border-white/10 bg-[#111] p-5">
+        <a href="#dossiers-en-cours" className="block border border-white/10 bg-[#111] p-5 hover:border-[#c7a15a]/60">
           <p className="text-xs text-white/45">Dossiers offres en cours</p>
           <p className="mt-2 font-serif text-3xl text-[#c7a15a]">{acceptedOffers.length}</p>
-        </div>
-        <div className="border border-white/10 bg-[#111] p-5">
+          <p className="mt-1 text-[9px] uppercase tracking-[0.14em] text-white/40">Voir les fiches →</p>
+        </a>
+        <a href="#dossiers-en-cours" className="block border border-white/10 bg-[#111] p-5 hover:border-[#c7a15a]/60">
           <p className="text-xs text-white/45">Dossiers profils en cours</p>
           <p className="mt-2 font-serif text-3xl text-[#c7a15a]">{acceptedProfiles.length}</p>
-        </div>
+          <p className="mt-1 text-[9px] uppercase tracking-[0.14em] text-white/40">Voir les fiches →</p>
+        </a>
       </div>
 
       <div className="mt-8 flex flex-wrap gap-3"><a href="#offres-a-decider" className="inline-flex min-h-11 items-center bg-emerald-600 px-5 py-2.5 text-sm font-bold text-white">✅ Décider les offres ({pendingOffers.length})</a><a href="#profils-a-decider" className="inline-flex min-h-11 items-center bg-[#F97316] px-5 py-2.5 text-sm font-bold text-white">👥 Décider les profils ({pendingProfiles.length})</a></div>
       <h2 id="offres-a-decider" className="mt-12 scroll-mt-24 font-serif text-3xl">1 · Offres trouvées par Ines ({pendingOffers.length})</h2>
       {pendingOffers.length ? (
         <div className="mt-5 space-y-4">
-          {pendingOffers.map((offer) => {
-            const matches = asRecord(asRecord(offer.rawData).matching).topMatches;
-            const matchCount = Array.isArray(matches) ? matches.length : 0;
+          {offresPrioritaires.map((offer, rang) => {
+            const matchCount = offer.matchCount;
+            const attente = joursAttente(offer.updatedAt);
             return (
               <article key={offer.id} className="border border-white/10 bg-[#0d1117] p-5">
                 <p className="text-[10px] uppercase tracking-[0.18em] text-[#c7a15a]">
                   Offre {offer.status === "MATCHING" ? "matchée" : "qualifiée"} · {offer.categoryCode || "métier à préciser"}
                   {offer.subCategoryCode ? ` / ${offer.subCategoryCode}` : ""} · source {offer.source}
                 </p>
-                <h3 className="mt-2 text-xl text-white">{offer.title}</h3>
+                <h3 className="mt-2 text-xl text-white">{rang < 10 ? <span className="mr-2 border border-emerald-500/60 bg-emerald-500/10 px-2 py-0.5 text-xs font-bold text-emerald-300">Priorité du jour #{rang + 1}</span> : null}{offer.title}</h3>
+                <label className="mt-2 flex items-center gap-2 text-sm text-white/70"><input type="checkbox" name="lot-offre" value={offer.id} data-label={offer.title} className="h-5 w-5 accent-emerald-500" /> Cocher pour accepter par lot</label>
+                {propositionAutoPrete(offer) ? <p className="mt-2 border border-[#F97316]/50 bg-[#F97316]/10 p-3 text-sm text-[#fdba74]">🤖 En attente depuis {attente} jour(s) sans traitement : Ines a préparé la proposition automatiquement ({matchCount} candidat(s) matché(s)). <Link href={`/espace/owner/offres-vivier/${offer.id}/propositions`} className="font-semibold underline underline-offset-4">Voir l'aperçu et valider l'envoi →</Link></p> : null}
                 <p className="mt-1 text-sm text-white/65">
                   {offer.companyName || "Entreprise non renseignée"} · {[offer.city, offer.country].filter(Boolean).join(", ") || "lieu non précisé"}
                   {offer.salary ? ` · ${offer.salary}` : ""}
@@ -181,13 +212,14 @@ export default async function InesTrouvaillesPage() {
       <p className="mt-2 text-sm text-white/50">Profils anonymisés dans cette file : aucune identité, aucun contact automatique.</p>
       {pendingProfiles.length ? (
         <div className="mt-5 space-y-4">
-          {pendingProfiles.map((profile) => (
+          {profilsPrioritaires.map((profile) => (
             <article key={profile.id} className="border border-white/10 bg-[#0d1117] p-5">
               <p className="text-[10px] uppercase tracking-[0.18em] text-[#c7a15a]">
                 {anonymizedProfileLabel(profile.id)} · source {profile.source}
                 {typeof profile.matchingScore === "number" ? ` · compatibilité ${profile.matchingScore}/100` : ""}
               </p>
               <h3 className="mt-2 text-xl text-white">{profile.headline || "Profil sourcé sans intitulé"}</h3>
+              <label className="mt-2 flex items-center gap-2 text-sm text-white/70"><input type="checkbox" name="lot-profil" value={profile.id} data-label={profile.headline || "Profil"} className="h-5 w-5 accent-[#F97316]" /> Cocher pour accepter par lot</label>
               <p className="mt-1 text-sm text-white/65">
                 {profile.location || "Lieu non précisé"}
                 {profile.experienceYears !== null ? ` · ${profile.experienceYears} an(s) d’expérience` : ""}
