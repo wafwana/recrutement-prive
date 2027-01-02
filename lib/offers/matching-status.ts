@@ -102,10 +102,12 @@ export function getOfferMatchingStatus(offer: {
     FILLED: { label: "Pourvue", colorClass: "text-emerald-400", badgeStyle: "border-emerald-500/50 text-emerald-400" },
     ARCHIVED: { label: "Archivée", colorClass: "text-white/30", badgeStyle: "border-white/20 text-white/30" },
     REJECTED: { label: "Écartée", colorClass: "text-rose-400/70", badgeStyle: "border-rose-500/30 text-rose-400/70" },
+    INTEGRATING: { label: "Intégration en cours", colorClass: "text-[#c7a15a]", badgeStyle: "border-[#c7a15a]/50 text-[#c7a15a]" },
+    INTEGRATED_DRAFT: { label: "Dossier créé — brouillon interne", colorClass: "text-emerald-400", badgeStyle: "border-emerald-500/50 text-emerald-400" },
   };
 
   const std = standardLabels[status] || {
-    label: status,
+    label: "État à vérifier",
     colorClass: "text-[#c7a15a]",
     badgeStyle: "border-[#c7a15a]/50 text-[#c7a15a]",
   };
