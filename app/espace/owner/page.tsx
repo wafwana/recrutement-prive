@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { recordTechnicalIncident } from "@/lib/monitoring/incident-history";
 import OwnerLogoutButton from "./OwnerLogoutButton";
 import PoleLogo from "@/app/components/PoleLogo";
+import { dossiersEpingles, rechercherDossiers } from "@/lib/owner/recherche-globale";
 
 const applicationLabels: Record<string, string> = {
   SUBMITTED: "Soumises",
@@ -15,8 +16,10 @@ const applicationLabels: Record<string, string> = {
   HIRED: "Recrutées",
 };
 
-export default async function OwnerPage({ searchParams }: { searchParams: Promise<{ entreprise?: string }> }) {
-  const entrepriseId = (await searchParams).entreprise;
+export default async function OwnerPage({ searchParams }: { searchParams: Promise<{ entreprise?: string; q?: string }> }) {
+  const params = await searchParams;
+  const entrepriseId = params.entreprise;
+  const requete = (params.q ?? "").trim();
   const session = await auth();
   const role = session?.user?.role;
   if (!session?.user?.id || role !== "OWNER") redirect("/connexion");
@@ -75,6 +78,69 @@ export default async function OwnerPage({ searchParams }: { searchParams: Promis
           <span className="border border-[#c7a15a]/30 px-4 py-3 text-[10px] uppercase tracking-[0.18em] text-[#c7a15a]">{role}</span>
         </div>
       </div>
+
+      <section aria-label="Retrouver et diriger" className="mt-6 border-2 border-[#F97316] bg-[#0b0f14] p-6">
+        <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#F97316]">🎯 Retrouver et diriger — dès l’entrée</p>
+        <h2 className="mt-2 font-serif text-2xl text-white">Que voulez-vous retrouver ou lancer maintenant ?</h2>
+        <form method="get" action="/espace/owner" className="mt-4 flex flex-col gap-3 sm:flex-row">
+          <input name="q" defaultValue={requete} placeholder="Tapez un nom, une entreprise, un métier, une ville… ex. Cigognes, aide chef, cuisine" className="min-h-12 flex-1 border border-white/20 bg-[#111] px-4 text-sm text-white placeholder:text-white/35 focus:outline-none focus:ring-2 focus:ring-[#F97316]" />
+          <button type="submit" className="min-h-12 bg-[#F97316] px-6 text-sm font-bold text-white hover:bg-[#e85b0b]">🔎 Rechercher</button>
+        </form>
+        {requete && (() => {
+          const resultats = rechercherDossiers(requete, {
+            jobs: jobs.map((j) => ({ id: j.id, title: j.title, companyName: j.company.name })),
+            companies: companies.map((c) => ({ id: c.id, name: c.name })),
+            users: users.map((u) => ({ id: u.id, name: u.name, email: u.email, role: u.role })),
+            sourced: sourcedCandidates.map((s) => ({ id: s.id, name: s.name, source: s.source })),
+          });
+          return (
+            <div className="mt-4 space-y-2">
+              <p className="text-sm text-white/70">{resultats.length} résultat(s) pour « {requete} »</p>
+              {resultats.map((r, i) => (
+                <Link key={i} href={r.href} className="flex flex-col gap-1 border border-[#F97316]/40 bg-[#111] p-4 hover:border-[#F97316] sm:flex-row sm:items-center sm:justify-between">
+                  <span><span className="block text-sm font-semibold text-white">{r.titre}</span><span className="mt-1 block text-xs text-white/50">{r.detail}</span></span>
+                  <span className="shrink-0 text-xs font-bold text-[#F97316]">{r.action} →</span>
+                </Link>
+              ))}
+              {resultats.length === 0 && <p className="border border-white/10 p-4 text-sm text-white/55">Rien trouvé avec ces mots. <Link href="/espace/owner/ines/trouvailles" className="text-[#F97316] underline">Ouvrir Ines · Trouvailles</Link> ou <Link href="/espace/owner/recherche-proactive" className="text-[#F97316] underline">lancer une recherche proactive</Link> — jamais un cul-de-sac.</p>}
+            </div>
+          );
+        })()}
+        <div className="mt-5 grid gap-3 lg:grid-cols-2">
+          <div>
+            <p className="text-[10px] uppercase tracking-[0.18em] text-[#c7a15a]">📌 Dossiers prioritaires épinglés</p>
+            <div className="mt-2 space-y-2">
+              {dossiersEpingles().map((d, i) => (
+                <Link key={i} href={d.href} className="block border border-[#c7a15a]/50 bg-[#111] p-4 hover:border-[#c7a15a]">
+                  <span className="block text-sm font-semibold text-white">{d.titre}</span>
+                  <span className="mt-1 block text-xs leading-5 text-white/50">{d.detail}</span>
+                  <span className="mt-2 block text-xs font-bold text-[#F97316]">{d.action} →</span>
+                </Link>
+              ))}
+              <Link href="/espace/owner/ines/trouvailles" className="block border border-white/10 bg-[#111] p-4 text-sm text-white/80 hover:border-[#F97316]/60">🎯 File prioritaire du jour — objectif 10 contrats <span className="font-bold text-[#F97316]">Accepter le lot →</span></Link>
+              <Link href="/espace/owner/alertes-ines" className="block border border-white/10 bg-[#111] p-4 text-sm text-white/80 hover:border-[#F97316]/60">🔔 Alertes Ines — décisions à prendre <span className="font-bold text-[#F97316]">Accepter / Refuser →</span></Link>
+            </div>
+          </div>
+          <div>
+            <p className="text-[10px] uppercase tracking-[0.18em] text-[#c7a15a]">🕘 Dossiers récents</p>
+            <div className="mt-2 space-y-2">
+              {jobs.slice(0, 5).map((job) => (
+                <Link key={job.id} href="/espace/owner/offres-vivier" className="flex items-center justify-between gap-3 border border-white/10 bg-[#111] p-4 hover:border-[#F97316]/60">
+                  <span className="text-sm text-white/85">{job.title} <span className="text-white/40">· {job.company.name}</span></span>
+                  <span className="shrink-0 text-xs font-bold text-[#F97316]">Travailler →</span>
+                </Link>
+              ))}
+              {companies.slice(0, 3).map((company) => (
+                <Link key={company.id} href={`/espace/owner?entreprise=${company.id}#entreprises`} className="flex items-center justify-between gap-3 border border-white/10 bg-[#111] p-4 hover:border-[#F97316]/60">
+                  <span className="text-sm text-white/85">{company.name} <span className="text-white/40">· {company._count.jobs} offre(s)</span></span>
+                  <span className="shrink-0 text-xs font-bold text-[#F97316]">Ouvrir →</span>
+                </Link>
+              ))}
+              {jobs.length === 0 && companies.length === 0 && <p className="border border-white/10 p-4 text-sm text-white/50">Aucun dossier récent. <Link href="/espace/owner/ines/trouvailles" className="text-[#F97316] underline">Voir les trouvailles Ines</Link>.</p>}
+            </div>
+          </div>
+        </div>
+      </section>
 
       <section aria-label="Espace indépendant du Pôle 2" className="mt-6 border border-[#c7a15a]/30 bg-[#0b0f14] p-6 md:flex md:items-center md:justify-between md:gap-8">
         <div>
