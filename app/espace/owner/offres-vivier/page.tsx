@@ -43,6 +43,7 @@ export default async function OfferPoolPage({
   const params = await searchParams;
   const q = params.q?.trim().toLowerCase() || "";
   const statusFilter = params.status?.trim() || "";
+  const statusFilters = statusFilter ? statusFilter.split(",").map((v) => v.trim()).filter(Boolean) : [];
   const countryFilter = params.country?.trim() || "";
 
   const [offers, total, toQualify, qualified, matching, rejected, integratedDraft] = await Promise.all([
@@ -66,7 +67,7 @@ export default async function OfferPoolPage({
   const countries = extractOfferCountries(offers);
 
   const filtered = offers.filter((offer) => {
-    if (statusFilter && offer.status !== statusFilter) return false;
+    if (statusFilters.length && !statusFilters.includes(offer.status)) return false;
     if (countryFilter && !matchOfferCountry(offer.country, countryFilter)) return false;
     if (!q) return true;
     return [offer.title, offer.companyName, offer.country, offer.city, offer.categoryCode, offer.subCategoryCode]
@@ -114,40 +115,49 @@ export default async function OfferPoolPage({
         <div className="mt-5 grid gap-3 md:grid-cols-4">
           {[
             ["SOURCE","Offres détectées · provenance conservée","text-[#c7a15a]","DETECTED"],
-            ["QUALIFICATION","Offres en attente de qualification","text-white/70","A_QUALIFIER"],
+            ["QUALIFICATION","Offres en attente de qualification","text-white/70","DETECTED,A_QUALIFIER,QUALIFYING,INTEGRATING"],
             ["MATCHING","Offres dont le rapprochement a été traité","text-[#F97316]","MATCHING"],
             ["VIVIER","Offres qualifiées prêtes pour le travail RP","text-[#c7a15a]","QUALIFIED"],
           ].map(([title,desc,color,status]) => (
             <Link
               key={title}
-              href={`/espace/owner/offres-vivier?status=${status}`}
+              href={`/espace/owner/offres-vivier?status=${status}#fiches`}
               aria-current={statusFilter === status ? "page" : undefined}
               className={`block border bg-[#111] p-4 transition hover:border-[#c7a15a]/60 hover:bg-[#151515] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c7a15a] ${statusFilter === status ? "border-[#c7a15a]/70" : "border-white/10"}`}
             >
               <p className={`text-[10px] font-semibold uppercase tracking-[0.16em] ${color}`}>{title}</p>
               <p className="mt-2 text-xs leading-5 text-white/45">{desc}</p>
-              <p className="mt-3 text-[9px] uppercase tracking-[0.16em] text-white/30">Afficher les offres →</p>
+              <p className="mt-3 text-[9px] uppercase tracking-[0.16em] text-white/30">Voir les fiches →</p>
             </Link>
           ))}
         </div>
         <p className="mt-5 text-xs leading-6 text-white/35">La source affichée sur chaque offre indique l'origine réelle. Le statut MATCHING ne signifie pas « offre sourcée » : il indique qu'un rapprochement offre ↔ candidat a été traité.</p>
       </div>
 
-      <div className="mt-8 grid gap-px bg-white/10 sm:grid-cols-2 lg:grid-cols-6">
-        {[
-          ["Offres conservées", total],
-          ["À qualifier / En cours", toQualify],
-          ["Qualifiées", qualified],
-          ["Matchings traités", matching],
-          ["Écartées", rejected],
-          ["Brouillons internes", integratedDraft],
-        ].map(([label, value]) => (
-          <div key={String(label)} className="bg-[#111] p-5">
-            <p className="text-[10px] uppercase tracking-[0.16em] text-white/35">{label}</p>
-            <p className="mt-2 font-serif text-3xl text-[#c7a15a]">{value}</p>
-          </div>
-        ))}
-      </div>
+      <nav aria-label="Onglets des fiches offres" className="mt-8 grid gap-px bg-white/10 sm:grid-cols-2 lg:grid-cols-6">
+        {([
+          ["Offres conservées", total, ""],
+          ["À qualifier / En cours", toQualify, "DETECTED,A_QUALIFIER,QUALIFYING,INTEGRATING"],
+          ["Qualifiées", qualified, "QUALIFIED"],
+          ["Matchings traités", matching, "MATCHING"],
+          ["Écartées", rejected, "REJECTED"],
+          ["Brouillons internes", integratedDraft, "INTEGRATED_DRAFT"],
+        ] as [string, number, string][]).map(([label, value, status]) => {
+          const active = statusFilter === status;
+          return (
+            <Link
+              key={label}
+              href={status ? `/espace/owner/offres-vivier?status=${status}#fiches` : "/espace/owner/offres-vivier#fiches"}
+              aria-current={active ? "page" : undefined}
+              className={`group block p-5 transition hover:bg-[#181818] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c7a15a] ${active ? "bg-[#1d1710] outline outline-1 outline-[#c7a15a]/70" : "bg-[#111]"}`}
+            >
+              <p className="text-[10px] uppercase tracking-[0.16em] text-white/35">{label}</p>
+              <p className="mt-2 font-serif text-3xl text-[#c7a15a]">{value}</p>
+              <p className={`mt-2 text-[9px] uppercase tracking-[0.14em] ${active ? "text-[#c7a15a]" : "text-white/30 group-hover:text-[#c7a15a]"}`}>{active ? "● Onglet affiché ci-dessous" : "Voir les fiches →"}</p>
+            </Link>
+          );
+        })}
+      </nav>
 
       <div className="mt-8 border border-[#F97316]/30 bg-[#F97316]/5 p-5">
         <p className="text-xs uppercase tracking-[0.16em] text-[#F97316]">Priorité automatique</p>
@@ -163,6 +173,7 @@ export default async function OfferPoolPage({
         <input name="q" defaultValue={params.q || ""} placeholder="Titre, entreprise, ville, métier…" className="border border-white/10 bg-transparent px-4 py-3 text-sm outline-none" />
         <select name="status" defaultValue={statusFilter} className="border border-white/10 bg-[#111] px-4 py-3 text-sm">
           <option value="">Tous les statuts</option>
+          <option value="DETECTED,A_QUALIFIER,QUALIFYING,INTEGRATING">À qualifier / En cours (toutes)</option>
           {Object.entries(statusLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </select>
         <select name="country" defaultValue={params.country || ""} className="border border-white/10 bg-[#111] px-4 py-3 text-sm">
@@ -172,7 +183,12 @@ export default async function OfferPoolPage({
         <button className="border border-[#c7a15a] px-5 py-3 text-[10px] uppercase tracking-[0.18em] text-[#c7a15a]">Rechercher</button>
       </form>
 
-      <div className="mt-8 overflow-hidden border border-white/10">
+      <div id="fiches" role="status" className="mt-8 flex flex-wrap items-center justify-between gap-3 border border-[#c7a15a]/40 bg-[#c7a15a]/5 px-5 py-4 scroll-mt-24">
+        <p className="text-sm text-white/80">📂 <strong>{filtered.length} fiche(s) affichée(s)</strong>{statusFilters.length ? ` — ${statusFilters.map((st) => statusLabels[st] || st).join(" · ")}` : " — toutes les offres conservées"}{q || countryFilter ? " (recherche/pays appliqués)" : ""}. Cliquez une fiche pour ouvrir son détail complet.</p>
+        {(statusFilters.length || q || countryFilter) && <Link href="/espace/owner/offres-vivier#fiches" className="border border-[#c7a15a] px-4 py-2 text-[10px] uppercase tracking-[0.16em] text-[#c7a15a]">Tout afficher</Link>}
+      </div>
+
+      <div className="mt-4 overflow-hidden border border-white/10">
         <div className="hidden border-b border-white/10 bg-[#111] px-5 py-4 text-[10px] uppercase tracking-[0.16em] text-white/35 md:grid md:grid-cols-[2fr_1.1fr_1fr_1fr_1fr]">
           <span>Offre / salaire</span><span>Entreprise</span><span>Localisation</span><span>Métier</span><span>État · provenance · matching</span>
         </div>
@@ -222,7 +238,7 @@ export default async function OfferPoolPage({
             </article>
           );
         })}
-        {!filtered.length && <div className="px-5 py-12 text-center text-sm text-white/35">Aucune offre ne correspond aux critères.</div>}
+        {!filtered.length && <div className="px-5 py-12 text-center text-sm text-white/35">Aucune fiche dans cet onglet pour ces critères. <Link href="/espace/owner/offres-vivier#fiches" className="text-[#c7a15a] underline underline-offset-4">Voir toutes les offres conservées →</Link></div>}
       </div>
     </section>
   );

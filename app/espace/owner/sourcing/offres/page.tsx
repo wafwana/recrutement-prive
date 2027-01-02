@@ -66,14 +66,16 @@ export default async function AdminEnterpriseOfferSourcingPage() {
       </div>
 
       <div className="mt-8 grid gap-3 sm:grid-cols-3">
-        <div className="border border-white/10 bg-[#111] p-5">
+        <Link href="#fiches-offres" className="group block border border-white/10 bg-[#111] p-5 transition hover:border-[#c7a15a]/60 hover:bg-[#151515] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c7a15a]">
           <p className="text-[10px] uppercase tracking-[0.15em] text-white/35">Offres détectées</p>
           <p className="mt-2 font-serif text-3xl text-[#c7a15a]">{offers.length}</p>
-        </div>
-        <div className="border border-white/10 bg-[#111] p-5">
+          <p className="mt-2 text-[9px] uppercase tracking-[0.14em] text-white/30 group-hover:text-[#c7a15a]">Voir les fiches →</p>
+        </Link>
+        <Link href="/espace/owner/sourcing" className="group block border border-white/10 bg-[#111] p-5 transition hover:border-[#c7a15a]/60 hover:bg-[#151515] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c7a15a]">
           <p className="text-[10px] uppercase tracking-[0.15em] text-white/35">Sources actives</p>
           <p className="mt-2 font-serif text-3xl text-[#c7a15a]">{jobSources.length}</p>
-        </div>
+          <p className="mt-2 text-[9px] uppercase tracking-[0.14em] text-white/30 group-hover:text-[#c7a15a]">Voir les sources →</p>
+        </Link>
         <div className="border border-white/10 bg-[#111] p-5">
           <p className="text-[10px] uppercase tracking-[0.15em] text-white/35">Dernier passage</p>
           <p className="mt-2 text-sm text-white/65">{lastJobAudit ? new Date(lastJobAudit.createdAt).toLocaleString("fr-FR") : "Aucun historique"}</p>
@@ -86,7 +88,7 @@ export default async function AdminEnterpriseOfferSourcingPage() {
         </div>
       ) : null}
 
-      <section className="mt-8 overflow-hidden border border-white/10">
+      <section id="fiches-offres" className="mt-8 overflow-hidden border border-white/10 scroll-mt-24">
         <div className="grid grid-cols-1 gap-2 border-b border-white/10 bg-[#111] px-5 py-4 text-[10px] uppercase tracking-[0.14em] text-white/35 md:grid-cols-[2fr_1.2fr_1fr_1fr_1fr]">
           <span>Offre</span><span>Entreprise</span><span>Localisation</span><span>Qualification</span><span>Source</span>
         </div>
