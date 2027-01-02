@@ -12,6 +12,12 @@ import { processOwnerRawOffer } from "@/app/espace/owner/offres/nouvelle/raw-act
 
 async function submitRawOffer(formData: FormData) { "use server"; await processOwnerRawOffer(formData); }
 
+const sourceLabels: Record<string, string> = {
+  OWNER_RAW: "Rentrée par Emery (OWNER)",
+  OWNER: "Rentrée par Emery (OWNER)",
+  MANUAL: "Ajoutée manuellement",
+};
+
 const statusLabels: Record<string, string> = {
   DETECTED: "Nouvelle",
   A_QUALIFIER: "À qualifier",
@@ -231,9 +237,14 @@ export default async function OfferPoolPage({
               <p className="text-xs text-white/55">{offer.categoryCode || "À qualifier"}{offer.subCategoryCode ? " · " + offer.subCategoryCode : ""}</p>
               <div>
                 <p className={`text-xs font-medium ${matchingStatus.colorClass}`}>{matchingStatus.label}</p>
-                <p className="mt-1 text-[10px] uppercase tracking-[0.12em] text-white/30">{offer.source}</p>
+                <p className="mt-1 text-[10px] uppercase tracking-[0.12em] text-white/30">{sourceLabels[offer.source] || offer.source}</p>
                 {offer.sourceUrl && <a href={offer.sourceUrl} target="_blank" rel="noreferrer" className="mt-1 inline-block text-[10px] text-[#F97316] hover:underline">Source</a>}
-                <form action={submitRawOffer} className="mt-2"><input type="hidden" name="externalJobId" value={offer.id}/><button className="border border-[#c7a15a]/70 px-3 py-2 text-[9px] uppercase tracking-[0.12em] text-[#c7a15a]">Rentrer une offre</button></form>
+                <div className="mt-3 flex flex-col gap-2">
+                  <Link href={"/espace/owner/offres-vivier/" + offer.id + "/dossier"} className="border border-emerald-500/70 bg-emerald-500/10 px-3 py-2 text-center text-[10px] font-semibold uppercase tracking-[0.12em] text-emerald-300">🎯 Matcher des candidats</Link>
+                  <Link href={"/espace/owner/offres-vivier/" + offer.id + "/propositions"} className="border border-[#F97316]/70 bg-[#F97316]/10 px-3 py-2 text-center text-[10px] font-semibold uppercase tracking-[0.12em] text-[#F97316]">📨 Proposer un candidat</Link>
+                  <Link href={"/espace/owner/offres-vivier/" + offer.id + "/dossier"} className="border border-[#c7a15a]/70 px-3 py-2 text-center text-[10px] uppercase tracking-[0.12em] text-[#c7a15a]">📂 Dossier de l'offre</Link>
+                  <form action={submitRawOffer}><input type="hidden" name="externalJobId" value={offer.id}/><button className="w-full border border-white/20 px-3 py-2 text-[9px] uppercase tracking-[0.12em] text-white/60">✅ Accepter — créer le dossier</button></form>
+                </div>
               </div>
             </article>
           );

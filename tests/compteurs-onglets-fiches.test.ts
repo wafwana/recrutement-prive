@@ -25,3 +25,14 @@ test("sourcing offres : compteurs cliquables vers les fiches et les sources", ()
   assert.match(s, /id="fiches-offres"/);
   assert.match(s, /Voir les sources →/);
 });
+
+test("chaque ligne d'offre : Matcher, Proposer, Dossier, statuts français", () => {
+  const s = read("app/espace/owner/offres-vivier/page.tsx");
+  assert.match(s, /🎯 Matcher des candidats/);
+  assert.match(s, /📨 Proposer un candidat/);
+  assert.match(s, /📂 Dossier de l'offre/);
+  assert.match(s, /Rentrée par Emery \(OWNER\)/);
+  const lib = read("lib/offers/matching-status.ts");
+  assert.match(lib, /Dossier créé — brouillon interne/);
+  assert.doesNotMatch(lib, /label: status,/);
+});
