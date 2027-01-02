@@ -53,6 +53,8 @@ export default async function OwnerCompanyFichePage({ params }: { params: Promis
           <Link href="/espace/owner/matching" className="inline-flex min-h-11 items-center bg-emerald-600 px-5 py-2.5 text-sm font-bold text-white">✅ Proposer des candidats (matching)</Link>
           <Link href="/espace/owner/offres-vivier" className="inline-flex min-h-11 items-center bg-[#F97316] px-5 py-2.5 text-sm font-bold text-white">💼 Offres et dossiers</Link>
           <Link href="/espace/presentations" className="inline-flex min-h-11 items-center border border-white/30 px-5 py-2.5 text-sm font-semibold text-white">📨 Propositions en cours</Link>
+          <Link href="/espace/owner/documents-contrats" className="inline-flex min-h-11 items-center border border-white/30 px-5 py-2.5 text-sm font-semibold text-white">📑 Préparer contrat et prix →</Link>
+          <Link href="/espace/owner/sourcing/qualification" className="inline-flex min-h-11 items-center border border-white/30 px-5 py-2.5 text-sm font-semibold text-white">🔎 Chercher / qualifier des profils adaptés →</Link>
           <Link href="/espace/owner/facturation" className="inline-flex min-h-11 items-center border border-white/30 px-5 py-2.5 text-sm font-semibold text-white">🧾 Facturation</Link>
           <Link href="/espace/owner/crm" className="inline-flex min-h-11 items-center border border-white/30 px-5 py-2.5 text-sm font-semibold text-white">← Retour CRM entreprises</Link>
         </div>
