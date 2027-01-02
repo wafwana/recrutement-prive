@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { hasPermission } from "@/lib/auth/permissions";
+import { statutOffreFr, prochaineActionDossier, propositionsPrepareesFromMatches } from "@/lib/owner/dossier-processus";
 
 function asRecord(v: unknown): Record<string, unknown> { return v && typeof v === "object" && !Array.isArray(v) ? v as Record<string, unknown> : {}; }
 function fmt(d: Date | null) { return d ? new Intl.DateTimeFormat("fr-FR", { dateStyle: "long" }).format(d) : "Non renseignée"; }
@@ -22,39 +23,89 @@ async function loadOffer(id: string) {
     select: { id: true, state: true, candidateAlias: true, presentedAt: true, unlockedAt: true, completedAt: true, securityDetails: true },
   }).catch(() => []) : [];
   const topMatches = Array.isArray(asRecord(raw.matching).topMatches) ? (asRecord(raw.matching).topMatches as unknown[]).filter((i): i is Record<string, unknown> => Boolean(i) && typeof i === "object") : [];
-  return { offer, raw, jobId, presentations, topMatches, role };
+  const preparees = Array.isArray(raw.propositionsPreparees)
+    ? (raw.propositionsPreparees as Record<string, unknown>[])
+    : propositionsPrepareesFromMatches(topMatches) as unknown as Record<string, unknown>[];
+  return { offer, raw, jobId, presentations, topMatches, preparees, role };
 }
 
 export default async function OfferDossierPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { offer, raw, jobId, presentations } = await loadOffer(id);
+  const { offer, raw, jobId, presentations, topMatches, preparees } = await loadOffer(id);
   const suivi = asRecord(raw.dossierSuivi);
   const propositionOwner = asRecord(raw.propositionOwner);
+  const rapproches = topMatches.filter((m) => typeof m.score === "number" && m.score >= 25);
+  const prochaine = prochaineActionDossier({
+    presentations: presentations.length, propositionsPreparees: preparees.length,
+    candidatsRapproches: rapproches.length,
+    suiviStatut: typeof suivi.statut === "string" ? suivi.statut : null,
+  });
   return (
     <section className="mx-auto w-[min(1100px,calc(100%-40px))] py-10 md:py-16">
-      <p className="text-[10px] uppercase tracking-[0.3em] text-emerald-300">Dossier suivi — page distincte</p>
+      <p className="text-[10px] uppercase tracking-[0.3em] text-emerald-300">Dossier suivi — une offre, un dossier</p>
       <h1 className="mt-3 font-serif text-3xl text-white md:text-5xl">📂 Dossier : {offer.title}</h1>
-      <p className="mt-3 text-sm text-white/60">{offer.companyName || "Entreprise à vérifier"} · {[offer.city, offer.country].filter(Boolean).join(", ")} · statut offre {offer.status}</p>
-      <div className="mt-5 flex flex-wrap gap-3">
-        <Link href={`/espace/owner/offres-vivier/${offer.id}/propositions`} className="inline-flex min-h-11 items-center bg-[#F97316] px-5 py-2.5 text-sm font-bold text-white">👥 Voir les propositions ({presentations.length}) →</Link>
-        <Link href={`/espace/owner/offres-vivier/${offer.id}`} className="inline-flex min-h-11 items-center border border-white/30 px-5 py-2.5 text-sm font-semibold text-white">← Détail de l’offre</Link>
-        <Link href="/espace/owner/ines/trouvailles" className="inline-flex min-h-11 items-center border border-white/30 px-5 py-2.5 text-sm font-semibold text-white">🔔 Tous les dossiers en cours →</Link>
-      </div>
+      <p className="mt-3 text-sm text-white/60">{offer.companyName || "Entreprise à vérifier"} · {[offer.city, offer.country].filter(Boolean).join(", ")} · {statutOffreFr(offer.status)}</p>
+
+      <section className="mt-6 border-2 border-[#F97316]/60 bg-[#F97316]/5 p-5 md:p-8">
+        <h2 className="font-serif text-2xl text-white">Que faire maintenant</h2>
+        <p className="mt-3 text-sm text-white/85">{prochaine}</p>
+        <div className="mt-5 flex flex-wrap gap-3">
+          <Link href={`/espace/owner/offres-vivier/${offer.id}/propositions`} className="inline-flex min-h-11 items-center bg-[#F97316] px-5 py-2.5 text-sm font-bold text-white">👥 Voir les propositions ({preparees.length} préparée(s), {presentations.length} envoyée(s)) →</Link>
+          <Link href="/espace/owner/matching" className="inline-flex min-h-11 items-center bg-emerald-600 px-5 py-2.5 text-sm font-bold text-white">🔁 Relancer la recherche de candidats →</Link>
+          <Link href={`/espace/owner/offres-vivier/${offer.id}`} className="inline-flex min-h-11 items-center border border-white/30 px-5 py-2.5 text-sm font-semibold text-white">← Détail de l’offre</Link>
+          <Link href="/espace/owner/ines/trouvailles" className="inline-flex min-h-11 items-center border border-white/30 px-5 py-2.5 text-sm font-semibold text-white">🔔 Tous les dossiers en cours →</Link>
+        </div>
+      </section>
+
       <section className="mt-8 border-2 border-emerald-500/50 bg-emerald-500/5 p-5 md:p-8">
         <h2 className="font-serif text-2xl text-white">État du dossier</h2>
         <ul className="mt-4 space-y-2 text-sm text-white/80">
-          <li>{jobId ? "✅ Dossier créé, processus lancé." : "⏳ Dossier pas encore créé : acceptez l’offre sur sa fiche, le dossier se crée immédiatement."}</li>
-          <li>Qualification : {offer.categoryCode || "à préciser dans le dossier"}{offer.subCategoryCode ? ` · ${offer.subCategoryCode}` : ""}</li>
-          <li>Propositions : {presentations.length} envoyée(s) / enregistrée(s), trois anonymisés à la fois, un seul choisi à la fois, garantie remplacement.</li>
+          <li>{jobId ? "✅ Dossier créé, processus lancé : rematching et sourcing actifs." : "⏳ Dossier pas encore créé : acceptez l’offre sur sa fiche, le dossier se crée immédiatement et le rematching se lance."}</li>
+          <li>Qualification : {offer.categoryCode || "métier à préciser dans le dossier"}{offer.subCategoryCode ? ` · ${offer.subCategoryCode}` : ""}</li>
+          <li>Candidats rapprochés par Ines : {rapproches.length}. Propositions anonymisées préparées : {preparees.length} (trois à la fois, un seul choisi à la fois, garantie remplacement). Envoyées : {presentations.length}.</li>
           {typeof suivi.statut === "string" ? <li className="text-emerald-200">Suivi : {suivi.statut === "MAIL_ENVOYE_ATTENTE_REPONSE" ? "mail déjà envoyé, en attente de réponse — ne pas renvoyer" : suivi.statut}{typeof suivi.reference === "string" ? ` · réf. ${suivi.reference}` : ""}</li> : null}
           {typeof propositionOwner.candidateAlias === "string" ? <li>Proposition OWNER : {propositionOwner.candidateAlias}</li> : null}
-          <li>Prochaine action : {typeof suivi.prochaineAction === "string" ? suivi.prochaineAction : presentations.length ? "Suivre la réponse de l’entreprise ; si ça ne convient pas, relancer un autre candidat." : "Valider un candidat dans les propositions, puis lancer l’envoi anonymisé."}</li>
         </ul>
         <div className="mt-5 flex flex-wrap gap-3">
           <Link href="/espace/presentations" className="inline-flex min-h-11 items-center bg-[#F97316] px-5 py-2.5 text-sm font-bold text-white">📨 Envois, réponses et levées d’anonymat →</Link>
-          <Link href="/espace/owner/matching" className="inline-flex min-h-11 items-center border border-white/30 px-5 py-2.5 text-sm font-semibold text-white">🔁 Rematching →</Link>
           <Link href="/espace/owner/documents-contrats" className="inline-flex min-h-11 items-center border border-white/30 px-5 py-2.5 text-sm font-semibold text-white">📑 Contrats →</Link>
         </div>
+      </section>
+
+      <section className="mt-6 border border-white/10 p-5 md:p-8">
+        <h2 className="font-serif text-2xl text-white">Propositions anonymisées préparées ({preparees.length})</h2>
+        {preparees.length ? <div className="mt-4 grid gap-3 md:grid-cols-2">{preparees.map((pr, i) => (
+          <article key={String(pr.candidateId || i)} className="border border-white/10 bg-black/20 p-4 text-sm text-white/80">
+            <strong className="text-white">{String(pr.alias || `Candidat anonymisé ${i + 1}`)}</strong>
+            <span className="block mt-1">Score {typeof pr.score === "number" ? pr.score : 0}/100 · à valider avant envoi, aucun contact pris.</span>
+            {Array.isArray(pr.missingSkills) && pr.missingSkills.length ? <span className="block mt-1 text-white/50">Écarts : {(pr.missingSkills as string[]).slice(0, 4).join(", ")}</span> : null}
+            <div className="mt-3 flex flex-wrap gap-2">
+              {typeof pr.candidateId === "string" && pr.candidateType !== "SOURCED_CANDIDATE" ? <Link href={`/espace/owner/candidats/${pr.candidateId}`} className="inline-flex min-h-11 items-center bg-[#F97316] px-4 py-2 text-sm font-bold text-white">👤 Fiche candidat →</Link> : null}
+              <Link href={`/espace/owner/offres-vivier/${offer.id}/propositions`} className="inline-flex min-h-11 items-center bg-emerald-600 px-4 py-2 text-sm font-bold text-white">✅ Valider et proposer →</Link>
+            </div>
+          </article>
+        ))}</div> : (
+          <div className="mt-3 text-sm text-white/70">
+            <p>Aucune proposition préparée pour l’instant : ce n’est pas un cul-de-sac, la recherche continue.</p>
+            <div className="mt-4 flex flex-wrap gap-3">
+              <Link href="/espace/owner/matching" className="inline-flex min-h-11 items-center bg-emerald-600 px-5 py-2.5 text-sm font-bold text-white">🔁 Rematching élargi →</Link>
+              <Link href="/espace/owner/candidats" className="inline-flex min-h-11 items-center border border-white/30 px-5 py-2.5 text-sm font-semibold text-white">🗂️ Chercher dans la CVthèque →</Link>
+              <Link href="/espace/owner/ines/trouvailles" className="inline-flex min-h-11 items-center border border-white/30 px-5 py-2.5 text-sm font-semibold text-white">👥 Profils trouvés par Ines →</Link>
+            </div>
+          </div>
+        )}
+      </section>
+
+      <section className="mt-6 border border-white/10 p-5 md:p-8">
+        <h2 className="font-serif text-2xl text-white">Offre et entreprise</h2>
+        <ul className="mt-4 space-y-2 text-sm text-white/80">
+          <li>Entreprise : {offer.companyName || "à vérifier"}{offer.city || offer.country ? ` · ${[offer.city, offer.country].filter(Boolean).join(", ")}` : ""}</li>
+          {offer.salary ? <li>Salaire annoncé : {offer.salary}</li> : null}
+          <li>Source : {offer.source}{offer.publishedAt ? ` · publiée le ${fmt(offer.publishedAt)}` : ""}</li>
+          {offer.sourceUrl ? <li><a href={offer.sourceUrl} target="_blank" rel="noreferrer" className="text-[#f1ce8b] underline">Voir l’annonce source →</a></li> : null}
+        </ul>
+        {offer.description ? <p className="mt-4 whitespace-pre-line text-sm leading-6 text-white/70">{offer.description.slice(0, 3000)}</p> : <p className="mt-4 text-sm text-white/60">Description à compléter dans le détail de l’offre.</p>}
+        <p className="mt-4 text-sm text-white/60">Contrat de mise en relation : présélection 3 candidats 99 € + 80 € + 70 €, plafond 249 € TTC, imputé sur les honoraires si embauche. Modèles dans Documents &amp; contrats.</p>
       </section>
     </section>
   );

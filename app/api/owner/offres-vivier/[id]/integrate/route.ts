@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { auth, getActiveSessionContext } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { normalizeTaxonomyPair } from "@/lib/taxonomy/normalize-pair";
+import { runDossierRematching } from "@/lib/owner/dossier-rematching";
 
 type RouteParams = { params: Promise<{ id: string }> };
 
@@ -126,7 +127,8 @@ export async function POST(request: Request, { params }: RouteParams) {
         const candidature = await ensureOwnerActionCandidature(userId, id, existingJob.id, jobFull!.companyId);
         return NextResponse.json({ ok: true, alreadyIntegrated: true, job: existingJob, candidature, message: "Candidature anonymisée enregistrée dans le dossier suivi. Mail déjà envoyé le 26/12/2026, en attente de réponse, aucun renvoi." });
       }
-      return NextResponse.json({ ok: true, alreadyIntegrated: true, job: existingJob });
+      const rematching = await runDossierRematching(id, userId).catch(() => null);
+      return NextResponse.json({ ok: true, alreadyIntegrated: true, job: existingJob, rematching });
     }
     return NextResponse.json({ error: "Une référence d’intégration existe, mais l’offre interne est introuvable. Vérification Owner requise." }, { status: 409 });
   }
@@ -248,7 +250,9 @@ export async function POST(request: Request, { params }: RouteParams) {
       return { job, companyId: company.id, integratedAt };
     });
     const candidature = ownerCandidatureAction ? await ensureOwnerActionCandidature(userId, id, result.job.id, result.companyId) : undefined;
-    return NextResponse.json({ ok: true, alreadyIntegrated: false, ...result, candidature, metierAPreciser, message: metierAPreciser ? "Dossier créé : métier à préciser, à compléter dans le dossier. L’entreprise reste suspendue et l’offre n’est pas publiée." : "Brouillon interne créé. L’entreprise reste suspendue et l’offre n’est pas publiée." });
+    // Acceptation = processus lancé : rematching + propositions préparées.
+    const rematching = await runDossierRematching(id, userId).catch(() => null);
+    return NextResponse.json({ ok: true, alreadyIntegrated: false, ...result, candidature, metierAPreciser, rematching, message: metierAPreciser ? "Dossier créé : métier à préciser, à compléter dans le dossier. L’entreprise reste suspendue et l’offre n’est pas publiée." : "Brouillon interne créé. L’entreprise reste suspendue et l’offre n’est pas publiée." });
   } catch (error) {
     await prisma.externalJobOpportunity.updateMany({
       where: { id, status: "INTEGRATING", updatedAt: lockedOffer.updatedAt },
@@ -266,7 +270,8 @@ export async function POST(request: Request, { params }: RouteParams) {
         const candidature = await ensureOwnerActionCandidature(userId, id, existingJob.id, jobFull!.companyId);
         return NextResponse.json({ ok: true, alreadyIntegrated: true, job: existingJob, candidature, message: "Candidature anonymisée enregistrée dans le dossier suivi. Mail déjà envoyé le 26/12/2026, en attente de réponse, aucun renvoi." });
       }
-      return NextResponse.json({ ok: true, alreadyIntegrated: true, job: existingJob });
+      const rematching = await runDossierRematching(id, userId).catch(() => null);
+      return NextResponse.json({ ok: true, alreadyIntegrated: true, job: existingJob, rematching });
     }
       }
     }
