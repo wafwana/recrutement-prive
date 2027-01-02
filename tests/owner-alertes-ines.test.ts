@@ -44,3 +44,15 @@ test("banderole en haut OWNER, aucune alerte vide, centre et marquage lu OWNER s
   assert.match(read("app/api/owner/ines/trouvailles/route.ts"), /createOwnerAlert\(/);
   assert.match(read("lib/owner/alertes-ines.ts"), /pendingDecisionCounts/);
 });
+
+test("chaque décision affiche Accepter/Refuser directement dans les alertes", () => {
+  const page = read("app/espace/owner/alertes-ines/page.tsx");
+  assert.match(page, /TrouvailleDecisionButtons kind="OFFER"/);
+  assert.match(page, /TrouvailleDecisionButtons kind="PROFILE"/);
+  assert.match(page, /Offre à décider/);
+  assert.match(page, /Profil à décider/);
+  const lib = read("lib/owner/alertes-ines.ts");
+  assert.match(lib, /Valider les CV en attente/);
+  assert.match(lib, /Suivre les dossiers/);
+  assert.doesNotMatch(lib, /Ouvrir l'action/);
+});
