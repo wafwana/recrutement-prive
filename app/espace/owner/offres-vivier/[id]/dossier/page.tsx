@@ -53,7 +53,7 @@ export default async function OfferDossierPage({ params }: { params: Promise<{ i
 
       
       <section className="mt-6 border border-white/15 bg-black/20 p-5">
-        <h2 className="font-serif text-xl text-white">Comment ça marche, en 5 étapes simples</h2>
+        <h2 className="font-serif text-xl text-white">Que faire maintenant — en 5 étapes simples</h2>
         <ol className="mt-3 list-decimal space-y-1 pl-5 text-sm text-white/80">
           <li>Accepter l’offre : le dossier se crée.</li>
           <li>Ines cherche les candidats qui correspondent.</li>
@@ -97,7 +97,7 @@ export default async function OfferDossierPage({ params }: { params: Promise<{ i
             {Array.isArray(pr.missingSkills) && pr.missingSkills.length ? <span className="block mt-1 text-white/50">Écarts : {(pr.missingSkills as string[]).slice(0, 4).join(", ")}</span> : null}
             <div className="mt-3 flex flex-wrap gap-2">
               {typeof pr.candidateId === "string" && pr.candidateType !== "SOURCED_CANDIDATE" ? <Link href={`/espace/owner/candidats/${pr.candidateId}`} className="inline-flex min-h-11 items-center bg-[#F97316] px-4 py-2 text-sm font-bold text-white">👤 Fiche candidat →</Link> : null}
-              {typeof pr.candidateId === "string" ? (() => { const ap = apercuEnvoiAnonymise({ offerTitle: offer.title, companyName: offer.companyName, alias: String(pr.alias || "Candidat anonymisé"), score: typeof pr.score === "number" ? pr.score : 0, matchedSkills: Array.isArray(pr.matchedSkills) ? pr.matchedSkills as string[] : [], missingSkills: Array.isArray(pr.missingSkills) ? pr.missingSkills as string[] : [], destinataire: contactEmail }); const env = envois.find((e) => e.candidateId === pr.candidateId); return <EnvoyerCandidatAnonymise offerId={offer.id} candidateId={pr.candidateId} alias={String(pr.alias || "Candidat anonymisé")} objet={ap.objet} corps={ap.corps} destinataire={contactEmail} statutActuel={typeof env?.statut === "string" ? env.statut : null} />; })() : null}
+              {typeof pr.candidateId === "string" ? (() => { const ap = apercuEnvoiAnonymise({ offerTitle: offer.title, companyName: offer.companyName, alias: String(pr.alias || "Candidat anonymisé"), score: typeof pr.score === "number" ? pr.score : 0, matchedSkills: Array.isArray(pr.matchedSkills) ? pr.matchedSkills as string[] : [], missingSkills: Array.isArray(pr.missingSkills) ? pr.missingSkills as string[] : [], destinataire: contactEmail }); const env = envois.find((e) => e.candidateId === pr.candidateId); return <EnvoyerCandidatAnonymise offerId={offer.id} candidateId={String(pr.candidateId)} alias={String(pr.alias || "Candidat anonymisé")} objet={ap.objet} corps={ap.corps} destinataire={contactEmail} statutActuel={typeof env?.statut === "string" ? env.statut : null} />; })() : null}
             </div>
           </article>
         ))}</div> : (
@@ -115,6 +115,8 @@ export default async function OfferDossierPage({ params }: { params: Promise<{ i
       
       <section className="mt-6 border border-white/10 p-5 md:p-8">
         <h2 className="font-serif text-2xl text-white">Étape 5 — Suivi des réponses ({envois.length})</h2>
+        <p className="mt-3 text-sm text-white/70">Si l’entreprise dit oui : contrat de mise en relation puis facture, modèles prêts dans Documents &amp; contrats. Si ça ne convient pas : envoyez le candidat suivant, garantie remplacement.</p>
+        <div className="mt-4 flex flex-wrap gap-3"><Link href="/espace/owner/documents-contrats" className="inline-flex min-h-11 items-center bg-[#F97316] px-5 py-2.5 text-sm font-bold text-white">📑 Contrats et facturation →</Link><Link href="/espace/presentations" className="inline-flex min-h-11 items-center border border-white/30 px-5 py-2.5 text-sm font-semibold text-white">📨 Réponses et levées d’anonymat →</Link></div>
         {envois.length ? <ul className="mt-4 space-y-3">{envois.map((e, i) => <li key={String(e.candidateId || i)} className="border border-white/10 bg-black/20 p-4 text-sm text-white/80"><strong className="text-white">{String(e.alias || "Candidat anonymisé")}</strong> · {statutEnvoiFr(String(e.statut || ""))}{typeof e.prochaineAction === "string" ? <span className="block mt-1">{e.prochaineAction}</span> : null}</li>)}</ul> : <p className="mt-3 text-sm text-white/60">Rien envoyé pour l’instant. Étape suivante : cliquez « Envoyer ce candidat anonymisé » sur un candidat ci-dessus.</p>}
       </section>
       <section className="mt-6 border border-white/10 p-5 md:p-8">
