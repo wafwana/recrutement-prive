@@ -5,10 +5,10 @@ import { JOBSORA_OFFERS, JOBSORA_SOURCE, jobsoraOfferStillValid } from "../lib/o
 
 const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 
-test("dossiers Jobsora : 6 offres triées, externalId uniques, provenance conservée", () => {
+test("dossiers Jobsora : 20 offres triées, externalId uniques, provenance conservée", () => {
   assert.equal(JOBSORA_SOURCE, "JOBSORA");
-  assert.equal(JOBSORA_OFFERS.length, 6);
-  assert.equal(new Set(JOBSORA_OFFERS.map((o) => o.externalId)).size, 6);
+  assert.equal(JOBSORA_OFFERS.length, 20);
+  assert.equal(new Set(JOBSORA_OFFERS.map((o) => o.externalId)).size, 20);
   const companies = JOBSORA_OFFERS.map((o) => o.companyName);
   for (const name of ["HEINEKEN ENTREPRISE", "SNCF", "Rubix France", "APEI du Valenciennois", "Armée de l'Air et de l'Espace"]) {
     assert.ok(companies.includes(name), name);
@@ -20,8 +20,8 @@ test("dossiers Jobsora : 6 offres triées, externalId uniques, provenance conser
   }
 });
 
-test("validité dates : récentes au 27/12/2026, écartées après 90 jours", () => {
-  const now = new Date("2026-12-27T12:00:00.000Z");
+test("validité dates : récentes au 02/01/2027, écartées après 90 jours", () => {
+  const now = new Date("2027-01-02T12:00:00.000Z");
   for (const offer of JOBSORA_OFFERS) assert.equal(jobsoraOfferStillValid(offer, now), true, offer.externalId);
   const later = new Date("2027-06-01T12:00:00.000Z");
   for (const offer of JOBSORA_OFFERS) assert.equal(jobsoraOfferStillValid(offer, later), false, offer.externalId);
@@ -68,3 +68,5 @@ test("profils trouvés : boutons décider visibles, ancre directe depuis alertes
   assert.match(alertes, /trouvailles#profils-a-decider/);
   assert.match(alertes, /Décider les profils/);
 });
+
+// Relance CI 02/01/2027 : verify échoué en 37 s avant les tests (npm ci/audit), OWNER Gate et Vercel verts sur head précédent.
