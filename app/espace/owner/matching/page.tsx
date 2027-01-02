@@ -4,6 +4,7 @@ import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { hasPermission } from "@/lib/auth/permissions";
 import BackButton from "@/components/navigation/BackButton";
+import TrouvailleDecisionButtons from "@/components/owner/TrouvailleDecisionButtons";
 
 type StoredMatch = {
   candidateId?: string;
@@ -98,6 +99,18 @@ export default async function OwnerMatchingPage() {
                 </div>
               </div>
             </div>
+            {(() => { const best = Math.max(0, ...matches.map((m) => typeof m.score === "number" ? m.score : 0)); const pertinent = best >= 50; return (
+              <div className="border-b-2 border-emerald-500/50 bg-emerald-500/10 p-5 md:p-6">
+                <h3 className="font-serif text-2xl text-white">👉 Que faire maintenant, concrètement et rentable ?</h3>
+                <p className="mt-2 text-sm leading-6 text-white/80">{pertinent ? `Meilleur candidat à ${best} % : envoyez-le anonymisé à ${offer.companyName || "l’entreprise"}, aperçu avant envoi, réponse suivie dans le dossier.` : `Meilleur candidat seulement à ${best} %${matches.length ? ", aucune compétence commune confirmée" : ""} : ne l’envoyez pas tel quel. Cherchez des candidats adaptés, prospectez l’entreprise, préparez contrat et prix — ou écartez cette offre faible.`}</p>
+                <div className="mt-4 flex flex-wrap gap-3">
+                  {pertinent ? <Link href={`/espace/owner/offres-vivier/${offer.id}/propositions`} className="inline-flex min-h-12 items-center bg-emerald-600 px-5 py-3 text-base font-bold text-white">📨 Envoyer le candidat anonymisé →</Link> : null}
+                  <Link href={`/espace/owner/offres-vivier/${offer.id}/dossier`} className={`inline-flex min-h-12 items-center px-5 py-3 text-base font-bold text-white ${pertinent ? "border border-white/30" : "bg-emerald-600"}`}>🔎 Chercher des candidats adaptés (rematching + sourcing élargi) →</Link>
+                  <Link href="/espace/owner/crm" className="inline-flex min-h-12 items-center border border-white/30 px-5 py-3 text-sm font-semibold text-white">🏢 Prospecter {offer.companyName || "l’entreprise"} →</Link>
+                  <Link href="/espace/owner/documents-contrats" className="inline-flex min-h-12 items-center border border-white/30 px-5 py-3 text-sm font-semibold text-white">📑 Préparer contrat et prix →</Link>
+                </div>
+                <div className="mt-4"><p className="mb-2 text-xs text-white/60">Offre pas rentable ? Écartez-la, Ines passera à la suivante :</p><TrouvailleDecisionButtons kind="OFFER" id={offer.id} label={`l’offre ${offer.title}`} /></div>
+              </div> ); })()}
             {matches.length ? (
               <div className="grid gap-3 p-4 md:grid-cols-2 md:p-5">
                 {matches.map((match, index) => {
