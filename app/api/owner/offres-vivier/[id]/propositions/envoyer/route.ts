@@ -96,9 +96,9 @@ export async function POST(request: Request, { params }: RouteParams) {
   const entry = { candidateId, candidateType, alias, score, statut, destinataire, objet: apercu.objet, presentationId, enregistreLe: new Date().toISOString(), prochaineAction: decision.geste };
   await prisma.externalJobOpportunity.update({
     where: { id },
-    data: { rawData: { ...raw, envoisAnonymises: [...envois.filter((e) => e.candidateId !== candidateId), entry], dossierSuivi: { ...asRecord(raw.dossierSuivi), statut, prochaineAction: decision.geste } } },
+    data: { rawData: { ...raw, envoisAnonymises: [...envois.filter((e) => e.candidateId !== candidateId), entry], dossierSuivi: { ...asRecord(raw.dossierSuivi), statut, prochaineAction: decision.geste } } as never },
   }).catch(() => undefined);
-  await prisma.auditLog.create({ data: { actorUserId: userId, actorRole: "OWNER", action: "OWNER_PROPOSITION_ANONYMISEE_ENVOYEE", targetType: "EXTERNAL_JOB_OPPORTUNITY", targetId: id, details: { candidateId, candidateType, statut, presentationId } } }).catch(() => undefined);
+  await prisma.auditLog.create({ data: { actorUserId: userId, actorRole: "OWNER", action: "OWNER_PROPOSITION_ANONYMISEE_ENVOYEE", targetType: "EXTERNAL_JOB_OPPORTUNITY", targetId: id, details: { candidateId, candidateType, statut, presentationId } as never } }).catch(() => undefined);
   await createOwnerAlert("PROPOSITION", `Proposition anonymisée : ${offer.title}`, message, id).catch(() => undefined);
   return NextResponse.json({ ok: true, statut, message, apercu });
 }
