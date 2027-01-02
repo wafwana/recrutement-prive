@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 // Onglet « Tout sélectionner » réutilisable sur toutes les listes OWNER à
 // cases (offres, profils/candidats, entreprises, propositions) : sélection
@@ -10,18 +10,17 @@ export default function ToutSelectionner({ name, label }: { name: string; label:
   const [total, setTotal] = useState(0);
   const [checked, setChecked] = useState(0);
 
-  function recount() {
+  const recount = useCallback(() => {
     const boxes = Array.from(document.querySelectorAll<HTMLInputElement>(`input[name="${name}"]`));
     setTotal(boxes.length);
     setChecked(boxes.filter((b) => b.checked).length);
-  }
+  }, [name]);
 
   useEffect(() => {
-    recount();
+    const frame = requestAnimationFrame(recount);
     document.addEventListener("change", recount);
-    return () => document.removeEventListener("change", recount);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [name]);
+    return () => { cancelAnimationFrame(frame); document.removeEventListener("change", recount); };
+  }, [recount]);
 
   function setAll(value: boolean) {
     document.querySelectorAll<HTMLInputElement>(`input[name="${name}"]`).forEach((b) => {
