@@ -17,8 +17,8 @@ export default function FileQuotidienneLot({ offres, profils }: { offres: Item[]
     setPending(true);
     let ok = 0;
     const echecs: string[] = [];
-    for (const item of items.slice(0, 25)) {
-      setResult(`${nom} : ${ok + echecs.length + 1}/${Math.min(items.length, 25)} — ${item.label}…`);
+    for (const item of items) {
+      setResult(`${nom} : ${ok + echecs.length + 1}/${items.length} — ${item.label}…`);
       try {
         const r = await fetch("/api/owner/ines/trouvailles", {
           method: "POST",
@@ -62,7 +62,7 @@ export default function FileQuotidienneLot({ offres, profils }: { offres: Item[]
           👥 Accepter les profils cochés
         </button>
       </div>
-      <p className="mt-2 text-xs text-white/45">Cochez les fiches à traiter ensemble, ou lancez le lot prioritaire du jour. Chaque candidat, offre et entreprise reste aussi travaillable indépendamment ci-dessous.</p>
+      <p className="mt-2 text-xs text-white/45">Utilisez « Tout sélectionner » au-dessus de chaque liste, cochez les fiches à traiter ensemble, puis acceptez la sélection. Ou lancez le lot prioritaire du jour. Chaque candidat, offre et entreprise reste aussi travaillable indépendamment ci-dessous.</p>
       {result ? <p role="status" className="mt-3 border border-emerald-500/40 bg-emerald-500/10 p-4 text-sm text-emerald-100">{result}</p> : null}
     </div>
   );

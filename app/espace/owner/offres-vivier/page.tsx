@@ -8,6 +8,8 @@ import { extractOfferCountries, matchOfferCountry } from "@/lib/offers/country";
 import { getOfferMatchingStatus } from "@/lib/offers/matching-status";
 import BackButton from "@/components/navigation/BackButton";
 import BatchProcessOffersButton from "@/components/owner/BatchProcessOffersButton";
+import ToutSelectionner from "@/components/owner/ToutSelectionner";
+import SelectionLotActions from "@/components/owner/SelectionLotActions";
 import { processOwnerRawOffer } from "@/app/espace/owner/offres/nouvelle/raw-actions";
 
 async function submitRawOffer(formData: FormData) { "use server"; await processOwnerRawOffer(formData); }
@@ -194,6 +196,8 @@ export default async function OfferPoolPage({
         {(statusFilters.length || q || countryFilter) && <Link href="/espace/owner/offres-vivier#fiches" className="border border-[#c7a15a] px-4 py-2 text-[10px] uppercase tracking-[0.16em] text-[#c7a15a]">Tout afficher</Link>}
       </div>
 
+      <ToutSelectionner name="lot-vivier" label="offres / entreprises affichées" />
+      <SelectionLotActions name="lot-vivier" kind="OFFER" label="offres / entreprises" />
       <div className="mt-4 overflow-hidden border border-white/10">
         <div className="hidden border-b border-white/10 bg-[#111] px-5 py-4 text-[10px] uppercase tracking-[0.16em] text-white/35 md:grid md:grid-cols-[2fr_1.1fr_1fr_1fr_1fr]">
           <span>Offre / salaire</span><span>Entreprise</span><span>Localisation</span><span>Métier</span><span>État · provenance · matching</span>
@@ -209,6 +213,7 @@ export default async function OfferPoolPage({
             <article key={offer.id} id={`offre-${offer.id}`} className={`grid grid-cols-1 gap-3 border-b border-white/10 px-5 py-5 last:border-b-0 md:grid-cols-[2fr_1.1fr_1fr_1fr_1fr] md:items-center ${params.offreId===offer.id?"bg-emerald-500/10 outline outline-1 outline-emerald-500/50":""}`}>
               <div>
                 <p className="text-sm text-white/85">{offer.title}</p>
+                <label className="mt-2 flex items-center gap-2 text-sm text-white/70"><input type="checkbox" name="lot-vivier" value={offer.id} data-label={offer.title} className="h-5 w-5 accent-emerald-500" /> Cocher pour traiter par lot</label>
                 <Link href={"/espace/owner/offres-vivier/" + offer.id} className="mt-2 inline-block text-[10px] uppercase tracking-[0.12em] text-[#c7a15a] underline underline-offset-4">Consulter le détail complet</Link>
                 {offer.salary ? (
                   <p className="mt-1 text-sm font-medium text-[#F97316]">{offer.salary}</p>
