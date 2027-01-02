@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { hasPermission } from "@/lib/auth/permissions";
+import { propositionsPrepareesFromMatches } from "@/lib/owner/dossier-processus";
 
 function asRecord(v: unknown): Record<string, unknown> { return v && typeof v === "object" && !Array.isArray(v) ? v as Record<string, unknown> : {}; }
 function fmt(d: Date | null) { return d ? new Intl.DateTimeFormat("fr-FR", { dateStyle: "long" }).format(d) : "Non renseignée"; }
@@ -22,12 +23,13 @@ async function loadOffer(id: string) {
     select: { id: true, state: true, candidateAlias: true, presentedAt: true, unlockedAt: true, completedAt: true, securityDetails: true },
   }).catch(() => []) : [];
   const topMatches = Array.isArray(asRecord(raw.matching).topMatches) ? (asRecord(raw.matching).topMatches as unknown[]).filter((i): i is Record<string, unknown> => Boolean(i) && typeof i === "object") : [];
-  return { offer, raw, jobId, presentations, topMatches, role };
+  const preparees = Array.isArray(raw.propositionsPreparees) ? (raw.propositionsPreparees as Record<string, unknown>[]) : propositionsPrepareesFromMatches(topMatches) as unknown as Record<string, unknown>[];
+  return { offer, raw, jobId, presentations, topMatches, preparees, role };
 }
 
 export default async function OfferPropositionsPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { offer, presentations, topMatches } = await loadOffer(id);
+  const { offer, presentations, topMatches, preparees } = await loadOffer(id);
   return (
     <section className="mx-auto w-[min(1100px,calc(100%-40px))] py-10 md:py-16">
       <p className="text-[10px] uppercase tracking-[0.3em] text-[#F97316]">Propositions — page distincte</p>
@@ -47,7 +49,20 @@ export default async function OfferPropositionsPage({ params }: { params: Promis
             {typeof sec.status === "string" ? <span className="block mt-1 text-emerald-200">Statut : {sec.status === "MAIL_ENVOYE_ATTENTE_REPONSE" ? "mail déjà envoyé, en attente de réponse — ne pas renvoyer" : sec.status}</span> : null}
             <span className="block mt-1 text-white/50">{pr.unlockedAt ? `Identité débloquée le ${fmt(pr.unlockedAt)}` : "Identité protégée (anonymisée)"}</span>
           </li>;
-        })}</ul> : <p className="mt-3 text-sm text-white/60">Aucune proposition envoyée pour cette offre. Validez un candidat rapproché ci-dessous, puis lancez l’envoi anonymisé.</p>}
+        })}</ul> : <p className="mt-3 text-sm text-white/60">Aucune proposition envoyée pour cette offre. {preparees.length ? "Validez une proposition préparée ci-dessous, puis lancez l’envoi anonymisé après aperçu." : "Aucun candidat rapproché pour l’instant : relancez la recherche ci-dessous, Ines continue de chercher."}</p>}
+      </section>
+      <section className="mt-6 border-2 border-emerald-500/50 bg-emerald-500/5 p-5 md:p-8">
+        <h2 className="font-serif text-2xl text-white">Propositions anonymisées préparées par Ines ({preparees.length})</h2>
+        {preparees.length ? <div className="mt-4 grid gap-3 md:grid-cols-2">{preparees.map((pr, i) => (
+          <article key={String(pr.candidateId || i)} className="border border-white/10 bg-black/20 p-4 text-sm text-white/80">
+            <strong className="text-white">{String(pr.alias || `Candidat anonymisé ${i + 1}`)}</strong>
+            <span className="block mt-1">Score {typeof pr.score === "number" ? pr.score : 0}/100 · à valider avant envoi, un seul à la fois, garantie remplacement.</span>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {typeof pr.candidateId === "string" && pr.candidateType !== "SOURCED_CANDIDATE" ? <Link href={`/espace/owner/candidats/${pr.candidateId}`} className="inline-flex min-h-11 items-center bg-[#F97316] px-4 py-2 text-sm font-bold text-white">👤 Fiche candidat →</Link> : null}
+              <Link href="/espace/owner/matching" className="inline-flex min-h-11 items-center bg-emerald-600 px-4 py-2 text-sm font-bold text-white">✅ Valider et proposer →</Link>
+            </div>
+          </article>
+        ))}</div> : <div className="mt-3 text-sm text-white/70"><p>Aucune proposition préparée : recherche en cours, pas un cul-de-sac.</p><div className="mt-4 flex flex-wrap gap-3"><Link href="/espace/owner/matching" className="inline-flex min-h-11 items-center bg-emerald-600 px-5 py-2.5 text-sm font-bold text-white">🔁 Relancer la recherche →</Link><Link href="/espace/owner/candidats" className="inline-flex min-h-11 items-center border border-white/30 px-5 py-2.5 text-sm font-semibold text-white">🗂️ CVthèque →</Link></div></div>}
       </section>
       <section className="mt-6 border border-white/10 p-5 md:p-8">
         <h2 className="font-serif text-2xl text-white">Candidats rapprochés par Ines ({topMatches.length})</h2>

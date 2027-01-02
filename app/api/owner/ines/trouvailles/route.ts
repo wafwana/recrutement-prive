@@ -100,7 +100,9 @@ export async function POST(request: Request) {
         decision: "ACCEPT",
         dossierHref: dossierHrefFor(input),
         message:
-          payload.metierAPreciser === true
+          (payload.rematching as { propositionsPreparees?: number } | null)?.propositionsPreparees
+            ? `Trouvaille acceptée : dossier créé, rematching lancé, ${(payload.rematching as { propositionsPreparees: number }).propositionsPreparees} proposition(s) anonymisée(s) préparée(s) dans le dossier à valider avant envoi.`
+            : payload.metierAPreciser === true
             ? "Trouvaille acceptée : dossier créé directement, métier à préciser et à compléter dans le dossier. Le processus est lancé ; le dossier est dans « Dossiers en cours »."
             : "Trouvaille acceptée : dossier créé directement (entreprise en attente de vérification, offre en brouillon interne, aucune publication, aucun contact automatique). Le processus est lancé ; le dossier est dans « Dossiers en cours ».",
       },
